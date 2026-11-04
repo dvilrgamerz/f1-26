@@ -16,6 +16,15 @@ try {
   await page.locator('#team-grid .team-card').first().waitFor({ timeout: 45000 });
   assert.equal(await page.locator('#team-grid .team-card').count(), 6);
   assert.equal(await page.locator('#viewport canvas').count(), 1);
+  assert.equal(await page.locator('#circuit-grid .circuit-card').count(), 4);
+  const apexMap = await page.locator('#circuit-preview').evaluate(canvas => canvas.toDataURL());
+  await page.locator('[data-circuit="harbor"]').click();
+  assert.equal(await page.locator('#minimap-title').innerText(), 'HARBOR SPRINT');
+  const harborMap = await page.locator('#circuit-preview').evaluate(canvas => canvas.toDataURL());
+  assert.notEqual(harborMap, apexMap, 'each selectable circuit must have its own map');
+  await page.locator('[data-circuit="canyon"]').click();
+  assert.equal(await page.locator('#track-brand').innerText(), 'CANYON CREST');
+  await page.locator('[data-circuit="apex"]').click();
   await page.getByRole('button', { name: 'Select VOLT MOTORSPORT' }).click();
   assert.equal(await page.getByRole('button', { name: 'Select VOLT MOTORSPORT' }).getAttribute('aria-pressed'), 'true');
   await page.getByRole('button', { name: '5 LAPS' }).click();
@@ -67,6 +76,16 @@ try {
   assert.equal(stop.wear, 0);
   assert.ok(await page.locator('#pit-hud').isVisible());
   await page.screenshot({ path: '/tmp/f1-26-desktop.png' });
+  // The same game also starts a genuinely solo time trial with no AI grid.
+  await page.keyboard.press('p');
+  await page.locator('#garage-from-pause').click();
+  await page.locator('[data-mode="time-trial"]').click();
+  await page.getByRole('button', { name: /START RACE/ }).click();
+  await page.waitForFunction(() => document.querySelector('#countdown').classList.contains('hidden'),
+    null, { timeout: 45000 });
+  await page.waitForFunction(() => document.querySelectorAll('#leader-list .driver-row').length === 1,
+    null, { timeout: 15000 });
+  assert.match(await page.locator('#position').innerText(), /1/);
   assert.deepEqual(errors, [], 'Browser runtime errors');
   console.log('PASS: desktop boot, teams, race countdown, acceleration, camera, pause/resume.');
   await page.close();
