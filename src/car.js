@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { COMPOUNDS } from './pit.js';
 
 export { TEAMS } from './teams.js';
@@ -105,6 +106,53 @@ function buildWheel(car, x, z, isFront, brightColor, highDetail) {
     caliper.rotation.z = -0.3;
   }
   return { pivot, roll, isFront };
+}
+
+
+/**
+ * Rival-only draw-call reduction: combine non-animated body meshes that
+ * share a material. Wheels, front/rear active aero and tire animations remain
+ * separate. Target is functional performance scaling for 22-car grids.
+ */
+function optimizeRivalCar(root, animated) {
+  const batches=new Map();
+  for(const child of [...root.children]) {
+    if(!child.isMesh || animated.has(child))continue;
+    const mat=child.material;
+    if(Array.isArray(mat)||!mat)continue;
+    if(!batches.has(mat))batches.set(mat,[]);
+    batches.get(mat).push(child);
+  }
+  for(const [material,objects] of batches){
+    if(objects.length<2)continue;
+    const prepared=[];
+    for(const obj of objects){
+      obj.updateMatrix();
+      let geometry=obj.geometry.clone();
+      if(geometry.index){
+        const flat=geometry.toNonIndexed();
+        geometry.dispose();
+        geometry=flat;
+      }
+      for(const attribute of Object.keys(geometry.attributes)) {
+        if(attribute!=='position'&&attribute!=='normal')geometry.deleteAttribute(attribute);
+      }
+      if(!geometry.getAttribute('normal'))geometry.computeVertexNormals();
+      geometry.applyMatrix4(obj.matrix);
+      prepared.push(geometry);
+    }
+    const mergedGeometry=mergeGeometries(prepared,false);
+    for(const geo of prepared)geo.dispose();
+    if(!mergedGeometry)continue; // keep originals on incompatible geometry
+    for(const obj of objects){
+      root.remove(obj);
+      obj.geometry.dispose();
+    }
+    const combined=new THREE.Mesh(mergedGeometry,material);
+    combined.castShadow=true;combined.receiveShadow=true;
+    combined.name='Rival merged body';
+    root.add(combined);
+  }
 }
 
 export function createCar(team, number = team.drivers?.[0]?.number ?? 26, highDetail = true) {
@@ -249,6 +297,7 @@ export function createCar(team, number = team.drivers?.[0]?.number ?? 26, highDe
     }
   }
 
+  if(!highDetail)optimizeRivalCar(group,new Set([flap,...frontFlaps]));
   group.userData = {
     wheels, flap, spin: 0, number, compound: 'medium',
     setCompound(next) {
