@@ -131,6 +131,7 @@ function createTeamCards() {
 function destroyCar(car) {
   if (!car) return;
   scene.remove(car);
+  car.userData.dispose?.();
   car.traverse(obj => {
     if (obj.isMesh && obj.geometry) obj.geometry.dispose();
     // Materials shared between car instances are intentionally retained.
@@ -539,10 +540,12 @@ function updateHUD() {
 }
 
 const lookAtVector = new THREE.Vector3();
+const cameraDesired = new THREE.Vector3();
+const cameraTarget = new THREE.Vector3();
 function updateCamera(dt, elapsed) {
   if (!playerModel) return;
-  const desired = new THREE.Vector3();
-  const target = new THREE.Vector3();
+  const desired = cameraDesired;
+  const target = cameraTarget;
   if (phase === 'menu') {
     const orbit = elapsed * 0.17;
     playerModel.localToWorld(desired.set(-10 + 2.5 * Math.cos(orbit), 5 + Math.sin(orbit) * 0.9, 12 + Math.sin(orbit) * 2));

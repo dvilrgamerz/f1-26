@@ -121,6 +121,8 @@ export function createCar(team, number = team.number, highDetail = true) {
   const darkPrimary = new THREE.MeshStandardMaterial({ color: team.color, metalness: 0.25, roughness: 0.73 });
   const tireStripe = new THREE.MeshStandardMaterial({ color: '#ffdc42', roughness: 0.75 });
   const glass = new THREE.MeshStandardMaterial({ color: '#111e30', metalness: 0.4, roughness: 0.16 });
+  // Materials shared across cars are module-level; dispose only materials owned by this instance.
+  const ownedMaterials = new Set([primary, accent, darkPrimary, tireStripe, glass]);
 
   // Floor, survival cell, tapered nose, aerodynamic sidepods.
   box(group, 4.9, 0.13, 1.52, carbon, 0.05, 0.42, 0);
@@ -229,6 +231,7 @@ export function createCar(team, number = team.number, highDetail = true) {
   if (highDetail) {
     // Team number panels and sidepod vents.
     const decal = new THREE.MeshBasicMaterial({ map: numberTexture(number, team.color), side: THREE.DoubleSide });
+    ownedMaterials.add(decal);
     for (const sign of [-1, 1]) {
       const panel = mesh(group, new THREE.PlaneGeometry(0.59, 0.52), decal, -0.76, 0.79, sign * 1.007);
       if (sign === -1) panel.rotation.y = Math.PI;
@@ -249,6 +252,12 @@ export function createCar(team, number = team.number, highDetail = true) {
 
   group.userData = {
     wheels, flap, spin: 0, number,
+    dispose() {
+      for (const material of ownedMaterials) {
+        material.map?.dispose();
+        material.dispose();
+      }
+    },
     update(speed, steering, dt, drs = false) {
       this.spin -= (speed / 0.65) * dt;
       for (const wheel of wheels) {
