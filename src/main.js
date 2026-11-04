@@ -536,7 +536,7 @@ window.addEventListener('resize', onResize);
 
 function animate(stamp) {
   requestAnimationFrame(animate);
-  const dt = Math.min(0.04, lastStamp ? (stamp - lastStamp) / 1000 : 0.016);
+  const dt = Math.min(0.25, lastStamp ? (stamp - lastStamp) / 1000 : 0.016);
   lastStamp = stamp;
   tick += dt;
   if (phase === 'countdown') {
@@ -550,7 +550,13 @@ function animate(stamp) {
       $('countdown').textContent = String(Math.ceil(countdownRemaining));
     }
   } else if (phase === 'racing') {
-    raceTick(dt);
+    // Simulate elapsed wall time in safe substeps instead of slowing the race on low FPS devices.
+    let remaining = dt;
+    while (remaining > 0.000001 && phase === 'racing') {
+      const substep = Math.min(remaining, 0.04);
+      raceTick(substep);
+      remaining -= substep;
+    }
   }
   if (phase !== 'paused') {
     updateCars(phase === 'racing' ? dt : 0);
