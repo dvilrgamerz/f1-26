@@ -3,7 +3,7 @@ import { createCircuit, CIRCUIT_NAME } from './world.js';
 import { TEAMS, createCar } from './car.js';
 import {
   clamp, kmh, formatTime, raceLap, createDriverState,
-  stepPlayer, stepAI, getStandings, preventOverlaps
+  stepPlayer, stepAI, getStandings, preventOverlaps, steeringAxis
 } from './physics.js';
 
 const $ = id => document.getElementById(id);
@@ -192,7 +192,7 @@ function hideAllOverlays() {
 }
 
 function setGameplayHUD(visible) {
-  for (const id of ['race-top', 'leaderboard', 'minimap-panel', 'telemetry']) {
+  for (const id of ['race-top', 'leaderboard', 'minimap-panel', 'telemetry', 'corner-advisor']) {
     $(id).classList.toggle('hidden', !visible);
   }
   $('touch-controls').classList.toggle('hidden', !visible || !mobile);
@@ -291,9 +291,9 @@ function resetToTrack() {
 }
 
 function changeCamera() {
-  cameraMode = (cameraMode + 1) % 2;
+  cameraMode = (cameraMode + 1) % 3;
   $('camera-btn').classList.toggle('active', cameraMode === 1);
-  if (phase !== 'menu') toast(cameraMode ? 'COCKPIT CAMERA' : 'CHASE CAMERA');
+  if (phase !== 'menu') toast(['CHASE CAMERA', 'COCKPIT CAMERA', 'REAR-CHASE TV CAMERA'][cameraMode]);
 }
 
 function toggleSound() {
@@ -365,7 +365,7 @@ function currentInputs() {
   return {
     throttle: keys.has('KeyW') || keys.has('ArrowUp') || pressed.throttle,
     brake: keys.has('KeyS') || keys.has('ArrowDown') || keys.has('Space') || pressed.brake,
-    steer: Number(steerLeft) - Number(steerRight),
+    steer: steeringAxis(steerLeft, steerRight),
     ers: keys.has('ShiftLeft') || keys.has('ShiftRight') || keys.has('KeyE') || pressed.ers,
     drs: drsRequest
   };
@@ -406,7 +406,7 @@ function raceTick(dt) {
 function updateCars(dt) {
   if (playerModel) {
     setModelPosition(playerModel, player.distance, player.offset, player.heading);
-    playerModel.userData.update(player.speed, currentInputs().steer, dt, player.drs);
+    playerModel.userData.update(player.speed, player.steer, dt, player.drs);
   }
   for (const ai of rivals) {
     setModelPosition(ai.model, ai.distance, ai.offset);
@@ -486,6 +486,15 @@ function updateHUD() {
   indicator.classList.toggle('on', player.drs);
   $('surface-status').textContent = player.offTrack ? 'GRAVEL' : 'TRACK';
   $('surface-status').style.color = player.offTrack ? '#ffd34d' : '#b1c0ce';
+  const steering = currentInputs().steer;
+  $('steering-indicator').textContent = steering < 0 ? '← LEFT' : steering > 0 ? 'RIGHT →' : 'STRAIGHT';
+  $('steering-indicator').dataset.direction = steering < 0 ? 'left' : steering > 0 ? 'right' : 'straight';
+  const corner = track.curvatureAt(player.distance + 52);
+  const cornerLabel = Math.abs(corner) > 0.004
+    ? (corner > 0 ? 'RIGHT' : 'LEFT') + ' TURN'
+    : 'STRAIGHT';
+  $('corner-advisor').textContent = cornerLabel;
+  $('corner-advisor').classList.toggle('corner', Math.abs(corner) > 0.004);
 
   const list = $('leader-list');
   list.replaceChildren();
@@ -514,9 +523,12 @@ function updateCamera(dt, elapsed) {
   } else if (cameraMode === 0) {
     playerModel.localToWorld(desired.set(-14 - player.speed * 0.048, 6.1 + player.speed * 0.011, 0));
     playerModel.localToWorld(target.set(7.5 + player.speed * 0.05, 1.3, 0));
-  } else {
+  } else if (cameraMode === 1) {
     playerModel.localToWorld(desired.set(0.27, 1.79, 0));
     playerModel.localToWorld(target.set(19, 1.42, 0));
+  } else {
+    playerModel.localToWorld(desired.set(-6.5, 3.1, 0));
+    playerModel.localToWorld(target.set(16, 1.0, 0));
   }
   const response = (cameraMode === 1 && phase !== 'menu') ? 16 : 5;
   camera.position.lerp(desired, 1 - Math.exp(-response * Math.min(dt, 0.2)));

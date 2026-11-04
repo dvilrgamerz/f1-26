@@ -30,6 +30,14 @@ try {
   await page.keyboard.up('w');
   const speed = Number(await page.locator('#speed').innerText());
   assert.ok(speed > 0, 'Car should accelerate when W is pressed; got ' + speed);
+  await page.keyboard.down('d');
+  await page.waitForFunction(() => document.querySelector('#steering-indicator')?.dataset.direction === 'right',
+    null, { timeout: 15000 });
+  await page.keyboard.up('d');
+  await page.keyboard.down('a');
+  await page.waitForFunction(() => document.querySelector('#steering-indicator')?.dataset.direction === 'left',
+    null, { timeout: 15000 });
+  await page.keyboard.up('a');
   await page.keyboard.press('c');
   await page.keyboard.press('p');
   assert.equal(await page.locator('#pause-overlay').isVisible(), true);

@@ -47,8 +47,8 @@ The static output is in `dist/`. Deploy that directory to a static hosting provi
 | --- | --- |
 | W / Up Arrow | Accelerate |
 | S / Down Arrow / Space | Brake |
-| A / Left Arrow | Steer left |
-| D / Right Arrow | Steer right |
+| A / Left Arrow | Steer left (toward car's left side) |
+| D / Right Arrow | Steer right (toward car's right side) |
 | Left/Right Shift or E (hold) | Deploy ERS battery boost |
 | F | Arm/disarm DRS; active on fast straight sections |
 | C | Switch chase / cockpit camera |

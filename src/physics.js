@@ -6,6 +6,9 @@
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 export const mod = (value, period) => ((value % period) + period) % period;
 export const kmh = metresPerSecond => Math.round(metresPerSecond * 3.6);
+// +1 moves toward the right edge of the player's forward-facing car,
+// -1 toward the left. Right and left pressed together cancel.
+export const steeringAxis = (left, right) => Number(Boolean(right)) - Number(Boolean(left));
 export const raceLap = (distance, circuitLength, laps = 3) =>
   clamp(Math.floor(Math.max(0, distance) / circuitLength) + 1, 1, laps);
 export const isFinished = (distance, circuitLength, laps = 3) =>
@@ -24,7 +27,8 @@ export function formatTime(seconds) {
 export function createDriverState(distance = 0, offset = 0) {
   return {
     distance, offset, speed: 0, heading: 0, ers: 100, drs: false,
-    finished: false, collisions: 0, offTrack: false, justReset: false
+    finished: false, collisions: 0, offTrack: false, justReset: false,
+    steer: 0, lateralG: 0, grip: 1
   };
 }
 
@@ -32,11 +36,13 @@ export function stepPlayer(state, input, dt, track) {
   if (state.finished) return state;
   dt = clamp(dt, 0, 0.05);
   const turn = clamp(input.steer || 0, -1, 1);
+  // Physically stable input transition: reduces instant lane jumps on mobile.
+  state.steer += (turn - state.steer) * Math.min(1, dt * (state.speed < 10 ? 6.5 : 4.2));
   const curvature = Math.abs(track.curvatureAt(state.distance));
   const onRoad = Math.abs(state.offset) <= track.width / 2 + 0.7;
-  const drsAllowed = onRoad && curvature < 0.0042 && state.speed >= 32;
+  const drsAllowed = onRoad && !input.brake && curvature < 0.0042 && state.speed >= 32;
   state.drs = !!input.drs && drsAllowed;
-  const useErs = !!input.ers && state.ers > 2 && state.speed > 5;
+  const useErs = !!input.ers && !!input.throttle && !input.brake && state.ers > 2 && state.speed > 5;
   state.ers = clamp(state.ers + (useErs ? -19 : input.brake ? 15 : 3.2) * dt, 0, 100);
 
   const aero = state.drs ? 0.00048 : 0.00077;
@@ -59,8 +65,10 @@ export function stepPlayer(state, input, dt, track) {
   // Steering assist follows the circuit curvature while allowing real lane changes.
   // It makes both keyboard and touch play achievable without a force-feedback wheel.
   const speedRatio = clamp(state.speed / 92, 0, 1);
-  const desiredHeading = turn * (0.13 - 0.065 * speedRatio);
-  state.heading += (desiredHeading - state.heading) * Math.min(1, dt * 5.8);
+  const desiredHeading = state.steer * (0.15 - 0.085 * speedRatio) * (onRoad ? 1 : 0.72);
+  state.heading += (desiredHeading - state.heading) * Math.min(1, dt * (onRoad ? 5.6 : 3.4));
+  state.lateralG = Math.abs(curvature) * state.speed * state.speed / 9.81;
+  state.grip = clamp(1 - Math.max(0, state.lateralG - 4.2) * 0.12 - (onRoad ? 0 : 0.3), 0.42, 1);
   state.offset += Math.sin(state.heading) * state.speed * dt;
   state.distance += Math.cos(state.heading) * state.speed * dt;
 

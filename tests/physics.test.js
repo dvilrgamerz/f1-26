@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   clamp, mod, kmh, raceLap, isFinished, formatTime, createDriverState,
-  stepPlayer, stepAI, getStandings
+  stepPlayer, stepAI, getStandings, steeringAxis
 } from '../src/physics.js';
 
 const track = { width: 18, length: 1000, laps: 3, curvatureAt: () => 0.001 };
@@ -60,4 +60,21 @@ test('AI advances independently and standings are distance ordered', () => {
   assert.ok(ai.distance > 20);
   const standings = getStandings(p, [ai]);
   assert.equal(standings[0].name, 'YOU');
+});
+
+test('A and Left Arrow steer left; D and Right Arrow steer right', () => {
+  assert.equal(steeringAxis(true, false), -1);
+  assert.equal(steeringAxis(false, true), 1);
+  assert.equal(steeringAxis(true, true), 0);
+  const left = createDriverState();
+  const right = createDriverState();
+  left.speed = 34;
+  right.speed = 34;
+  for (let i = 0; i < 25; i++) {
+    stepPlayer(left, { steer: steeringAxis(true, false), throttle: true }, 0.02, track);
+    stepPlayer(right, { steer: steeringAxis(false, true), throttle: true }, 0.02, track);
+  }
+  assert.ok(left.offset < -0.01, 'A must move toward left of racing direction');
+  assert.ok(right.offset > 0.01, 'D must move toward right of racing direction');
+  assert.ok(Math.abs(left.offset + right.offset) < 0.05, 'left/right have symmetric response');
 });
