@@ -60,6 +60,7 @@ The static output is in `dist/`. Deploy that directory to a static hosting provi
 | D / Right Arrow | Steer right (toward car's right side) |
 | Left/Right Shift or E (hold) | Deploy the battery-powered Boost Mode |
 | F | Arm/disarm 2026 Active Aero Straight Mode on fast straight sections |
+| O (hold) | Deploy 2026-style Overtake Mode if unlocked near an opponent |
 | C | Switch chase / cockpit / rear chase camera |
 | M | Mute/unmute engine |
 | P / Escape | Pause/resume |
@@ -68,7 +69,7 @@ The static output is in `dist/`. Deploy that directory to a static hosting provi
 | 1 / 2 / 3 | Select soft / medium / hard compound for next pit stop |
 | Enter (team screen) | Start race |
 
-On touch devices, hold **steering**, **throttle**, **brake**, or **BOOST**. Tap **AERO** to arm/disarm Straight Mode. Active Aero only opens on a fast powered straight above 115 km/h and closes under braking. Tap the header camera and sound buttons for the remaining actions.
+On touch devices, hold **steering**, **throttle**, **brake**, **BOOST**, or **OVT** when available. Tap **AERO** to arm/disarm Straight Mode. Active Aero only opens on a fast powered straight above 115 km/h and closes under braking. Tap the header camera and sound buttons for the remaining actions.
 
 ## Pit-stop instructions
 
@@ -116,3 +117,7 @@ The handling update adds a speed-dependent bicycle steering approximation (3.4 m
 The legacy DRS function has been replaced with **Active Aero / Straight Mode**. The F key controls simplified opening of the front and rear aero flaps on straight sections; brakes and cornering close them. Shift / E is **Boost**, drawing from the energy store. This is game behavior, not an FIA ECU simulation.
 
 [Official Formula 1 2026 terminology update](https://corp.formula1.com/f1-2026-regulations-terminology-update/).
+
+### 2026 Overtake Mode (simplified)
+
+The game has a fictional detection point at **92% of every lap**. Cross it within one second of a car ahead, and Overtake Mode unlocks for the *following lap*. Hold **O** (or **OVT** on mobile) while accelerating to deploy extra power, consuming additional battery energy. Without eligibility or throttle, there is no additional power. The exact FIA recharge and energy allowance rules are not modeled.

@@ -127,3 +127,9 @@
 #minimap{width:280px;height:220px;max-width:100%;border-radius:5px;margin-top:8px;border:1px solid #ffffff19}
 @media(max-width:900px){.minimap-panel{width:205px;bottom:14px;padding:7px}.minimap-panel #minimap{width:187px;height:auto}}
 @media(max-width:530px){.minimap-panel{width:157px;bottom:119px;left:7px;padding:6px}.minimap-panel #minimap{width:143px}.minimap-panel .panel-title{font-size:8px;padding-bottom:4px}}
+
+/* 2026 Overtake Mode status in the battery management HUD */
+#overtake-indicator{font:900 11px 'Barlow Condensed',sans-serif;color:#8396ab}
+#overtake-indicator.on{color:#76ffc3}
+.touch-btn.utility[data-action="overtake"]{background:#264468c9;border-color:#73a8db}
+@media(max-width:660px){.telemetry-left #overtake-indicator{font-size:9px}.touch-power{max-width:105px;flex-wrap:wrap;justify-content:center}}

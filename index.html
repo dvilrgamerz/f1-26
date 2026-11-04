@@ -75,7 +75,7 @@
           <div class="menu-facts"><span>11 REAL TEAM NAMES</span><span>22 DRIVER OPTIONS</span><span>4 CIRCUITS</span><span>MANUAL DRIVING</span></div>
           <button id="start-btn" class="primary-button">START RACE <span>→</span></button>
         </div>
-        <div class="controls-help"><strong>KEYBOARD:</strong> W/↑ accelerate · S/↓ brake · A/D steer · Shift BOOST · F ACTIVE AERO · C camera · P pause · R reset · T pit stop · 1/2/3 tire choice. <strong>MOBILE:</strong> on-screen buttons.</div>
+        <div class="controls-help"><strong>KEYBOARD:</strong> W/↑ accelerate · S/↓ brake · A/D steer · Shift BOOST · F ACTIVE AERO · O OVERTAKE · C camera · P pause · R reset · T pit stop · 1/2/3 tire choice. <strong>MOBILE:</strong> on-screen buttons.</div>
       </div>
     </section>
 
@@ -113,7 +113,7 @@
     </aside>
 
     <div id="telemetry" class="telemetry hidden">
-      <div class="telemetry-left"><span class="hud-label">ACTIVE AERO</span><strong id="aero-indicator">CORNER</strong><span class="hud-label">ERS BATTERY</span><div class="battery"><div id="battery-fill"></div></div><span id="ers-pct">100%</span></div>
+      <div class="telemetry-left"><span class="hud-label">ACTIVE AERO</span><strong id="aero-indicator">CORNER</strong><span class="hud-label">OVERTAKE</span><strong id="overtake-indicator">LOCKED</strong><span class="hud-label">ENERGY STORE</span><div class="battery"><div id="battery-fill"></div></div><span id="ers-pct">100%</span></div>
       <div class="speed-wrap"><span class="hud-label">SPEED</span><div><span id="speed">000</span><span class="speed-unit">KM/H</span></div><div class="rev-meter"><div id="rev-fill"></div></div></div>
       <div class="gear-wrap"><span class="hud-label">GEAR</span><strong id="gear">N</strong><span id="surface-status">TRACK</span><span id="steering-indicator" data-direction="straight">STRAIGHT</span></div>
       <div class="driver-telemetry"><span>GRIP <b id="telemetry-grip">100%</b></span><span>TYRE <b id="telemetry-tire-temp">85°C</b></span><span>LOAD <b id="telemetry-g">0.0G</b></span><span id="telemetry-slip">GRIP</span></div>
@@ -127,6 +127,7 @@
       <div class="touch-power">
         <button class="touch-btn utility" data-action="aero" aria-label="Toggle active aero straight mode">AERO</button>
         <button class="touch-btn utility" data-action="ers" aria-label="Deploy electric boost">BOOST</button>
+        <button class="touch-btn utility" data-action="overtake" aria-label="Deploy overtake mode when eligible">OVT</button>
         <button class="touch-btn utility pit-touch" data-action="pit" aria-label="Request pit stop">PIT</button>
       </div>
       <div class="touch-pedals">

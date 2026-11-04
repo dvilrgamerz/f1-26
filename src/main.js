@@ -15,6 +15,7 @@ import {
   stepPlayer, stepAI, getStandings, preventOverlaps, steeringAxis
 } from './physics.js';
 import { estimateGear } from './vehicle-dynamics.js';
+import {createOvertakeState,updateOvertakeStatus} from './overtake.js';
 
 const $ = id => document.getElementById(id);
 const viewport = $('viewport');
@@ -78,10 +79,11 @@ let tick = 0;
 let lastStamp = 0;
 let hudAccumulator = 0;
 let aeroRequest = false;
+let overtakeState=createOvertakeState();
 let pit = createPitState();
 let pitRequest = false;
 let audioMuted = false;
-const pressed = { throttle: false, brake: false, left: false, right: false, ers: false };
+const pressed = { throttle: false, brake: false, left: false, right: false, ers: false, overtake:false };
 const keys = new Set();
 const clock = new THREE.Clock();
 
@@ -338,6 +340,7 @@ function clearInputs() {
 function startRace() {
   hideAllOverlays();
   pit = createPitState();
+  overtakeState=createOvertakeState();
   pitRequest = false;
   track.laps = selectedLaps;
   populateGrid();
@@ -380,6 +383,7 @@ function goToGarage() {
   aeroRequest = false;
   pitRequest = false;
   pit = createPitState();
+  overtakeState=createOvertakeState();
   setGameplayHUD(false);
   $('menu').classList.remove('hidden');
   populateGrid();
@@ -589,11 +593,15 @@ function currentInputs() {
     steer: steeringAxis(steerLeft, steerRight),
     handling: selectedHandling,
     ers: keys.has('ShiftLeft') || keys.has('ShiftRight') || keys.has('KeyE') || pressed.ers,
-    aero: aeroRequest
+    aero: aeroRequest,
+    overtake: keys.has('KeyO') || pressed.overtake,
+    overtakeEligible: overtakeState.available
   };
 }
 
 function raceTick(dt) {
+  const energyEvent=updateOvertakeStatus(overtakeState,player,rivals,track.length);
+  if(energyEvent==='available')toast('OVERTAKE UNLOCKED · HOLD O');
   const input = currentInputs();
   let pitEvent = null;
   if (pit.status === 'servicing') {
@@ -606,6 +614,7 @@ function raceTick(dt) {
     pitRequest = false;
   }
   if (pitEvent === 'started') {
+    player.overtakeActive=false;
     aeroRequest = false;
     toast('PIT STOP · CREW MOVING · CHANGING FOUR TYRES');
   } else if (pitEvent === 'tires-changed') {
@@ -854,6 +863,9 @@ function updateHUD() {
   $('rev-fill').style.width = (20 + (player.speed / 98) * 80) + '%';
   $('battery-fill').style.width = player.ers.toFixed(0) + '%';
   $('ers-pct').textContent = Math.round(player.ers) + '%';
+  $('overtake-indicator').textContent = player.overtakeActive ? 'DEPLOYING' :
+    overtakeState.available ? 'READY · O' : 'LOCKED';
+  $('overtake-indicator').classList.toggle('on',overtakeState.available);
   const available = Math.abs(track.curvatureAt(player.distance)) < 0.0042 && player.speed >= 32 && !player.offTrack && !pit.inLane;
   const indicator = $('aero-indicator');
   indicator.textContent = player.aeroOpen ? 'STRAIGHT' : available ? 'ARM · F' : 'CORNER';

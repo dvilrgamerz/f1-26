@@ -33,7 +33,7 @@ export function createDriverState(distance = 0, offset = 0) {
     finished: false, collisions: 0, offTrack: false, justReset: false,
     steer: 0, lateralG: 0, grip: 1, contactCooldown: 0,
     compound: 'medium', tireWear: 0, tireTemp: 85, brakeTemp: 315,
-    yawRate: 0, slip: 0, throttleLevel: 0
+    yawRate: 0, slip: 0, throttleLevel: 0, overtakeActive:false
   };
 }
 
@@ -50,9 +50,13 @@ export function stepPlayer(state, input, dt, track) {
   const aeroAllowed = onRoad && !inPitLane && !input.brake && !!input.throttle && curvature < 0.0042 && state.speed >= 32;
   state.aeroOpen = !!input.aero && aeroAllowed;
   const useErs = !!input.ers && !!input.throttle && !input.brake && state.ers > 2 && state.speed > 5;
+  const useOvertake=!!input.overtake && !!input.overtakeEligible &&
+    !!input.throttle && !input.brake && state.ers > 4;
+  state.overtakeActive=useOvertake;
   state.throttleLevel += ((input.throttle && !input.brake ? 1 : 0) - state.throttleLevel) *
     (1-Math.exp(-dt*(input.handling==='precision'?12:9)));
-  state.ers = clamp(state.ers + (useErs ? -19 : input.brake ? 15 : 3.2) * dt, 0, 100);
+  state.ers = clamp(state.ers +
+    ((useErs?-19:input.brake?15:3.2)-(useOvertake?12:0))*dt,0,100);
 
   const aero = state.aeroOpen ? 0.00048 : 0.00077;
   const drag = aero * state.speed * state.speed + 0.023 * state.speed + (input.throttle ? 0 : 1.7);
@@ -61,7 +65,7 @@ export function stepPlayer(state, input, dt, track) {
   const engine = (input.throttle && !input.brake ? state.throttleLevel : 0) * Math.max(4.7, 14.8 - 0.061 * state.speed) *
     (state.speed < 20 ? .85 + .15*usableTraction : 1);
   const braking = input.brake ? (21 + 0.13*state.speed)*usableTraction : 0;
-  const ersBoost = useErs && input.throttle ? 3.5 : 0;
+  const ersBoost = (useErs && input.throttle ? 3.5 : 0) + (useOvertake ? 2.8 : 0);
   const offRoadPenalty = onRoad ? 0 : 8.2;
   state.speed = clamp(
     state.speed + (engine + ersBoost - drag - braking - offRoadPenalty) * dt,
