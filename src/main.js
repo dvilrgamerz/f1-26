@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { createCircuit, CIRCUIT_NAME } from './world.js';
+import { createCircuit } from './world.js';
+import { CIRCUITS, SECTOR_FRACTIONS } from './circuits.js';
+import { readBestLap, saveBestLap } from './records.js';
 import { TEAMS, createCar } from './car.js';
 import { createPitCrew } from './pit-crew.js';
 import {
@@ -42,12 +44,16 @@ sunlight.shadow.camera.near = 5;
 sunlight.shadow.camera.far = 650;
 sunlight.shadow.bias = -0.00025;
 scene.add(sunlight);
-const track = createCircuit(scene);
-const pitCrew = createPitCrew(scene,track);
+let trackWorld = new THREE.Group();
+scene.add(trackWorld);
+let track = createCircuit(trackWorld, 'apex');
+let pitCrew = createPitCrew(trackWorld, track);
 
 let teamIndex = 0;
 let selectedLaps = 3;
 let selectedDifficulty = 'pro';
+let selectedCircuitId = 'apex';
+let selectedMode = 'race';
 const DIFFICULTY = {rookie: 0.86, pro: 1, expert: 1.1};
 let player = null;
 let playerModel = null;
@@ -171,7 +177,7 @@ function populateGrid() {
   const opponentTeams = TEAMS.filter((_, index) => index !== teamIndex);
   const names = ['HART', 'SATO', 'REYES', 'KELLER', 'VALE'];
   const lanes = [-5.4, 4.8, -4.8, 4.2, -3.7];
-  opponentTeams.forEach((team, index) => {
+  if (selectedMode === 'race') opponentTeams.forEach((team, index) => {
     const ai = createDriverState(16 + 14 * index, lanes[index]);
     ai.team = team;
     ai.name = names[index];
@@ -185,6 +191,80 @@ function populateGrid() {
     scene.add(ai.model);
     setModelPosition(ai.model, ai.distance, ai.offset);
   });
+}
+
+/** Rebuild all scene objects and timing geometry when choosing another course. */
+function disposeTrackWorld(root) {
+  const geometries = new Set();
+  const materials = new Set();
+  const textures = new Set();
+  root.traverse(object => {
+    if (!object.isMesh) return;
+    if (object.geometry) geometries.add(object.geometry);
+    for (const material of (Array.isArray(object.material) ? object.material : [object.material])) {
+      if (material) materials.add(material);
+    }
+  });
+  for (const material of materials) {
+    if (material.map) textures.add(material.map);
+    material.dispose();
+  }
+  for (const geometry of geometries) geometry.dispose();
+  for (const texture of textures) texture.dispose();
+}
+
+function updateCircuitSelection() {
+  for (const button of document.querySelectorAll('[data-circuit]')) {
+    const selected = button.dataset.circuit === selectedCircuitId;
+    button.classList.toggle('selected', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  }
+  $('circuit-count').textContent =
+    String(CIRCUITS.findIndex(c => c.id === selectedCircuitId) + 1).padStart(2, '0') +
+    ' / ' + String(CIRCUITS.length).padStart(2, '0');
+  const personalBest = readBestLap(track.id);
+  $('circuit-description').textContent =
+    track.description + ' · ' + Math.round(track.length) + ' m · PB ' +
+    (personalBest === null ? '—' : formatTime(personalBest));
+  $('minimap-title').textContent = track.name;
+  $('track-brand').textContent = track.name;
+}
+
+function selectCircuit(id) {
+  if (phase !== 'menu' || id === selectedCircuitId || !CIRCUITS.some(c => c.id === id)) return;
+  destroyCar(playerModel);
+  playerModel = null;
+  for (const rival of rivals) destroyCar(rival.model);
+  rivals = [];
+  scene.remove(trackWorld);
+  disposeTrackWorld(trackWorld);
+  selectedCircuitId = id;
+  trackWorld = new THREE.Group();
+  scene.add(trackWorld);
+  track = createCircuit(trackWorld, selectedCircuitId);
+  pitCrew = createPitCrew(trackWorld, track);
+  scene.background.set(track.profile.sky);
+  scene.fog.color.set(track.profile.fog);
+  sunlight.color.set(track.profile.landscape === 'desert' ? '#ffe1bf' : '#fff0cf');
+  rebuildMinimap();
+  populateGrid();
+  updateCircuitSelection();
+}
+
+function createCircuitCards() {
+  const grid = $('circuit-grid');
+  grid.replaceChildren();
+  CIRCUITS.forEach(circuit => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'circuit-card';
+    button.dataset.circuit = circuit.id;
+    button.innerHTML = '<span>' + circuit.name + '</span><small>' + circuit.region + '</small>';
+    button.addEventListener('click', () => selectCircuit(circuit.id));
+    grid.appendChild(button);
+  });
+  updateCircuitSelection();
+  drawCircuitPreview();
 }
 
 function selectTeam(index) {
@@ -276,12 +356,14 @@ function finishRace() {
   $('countdown').classList.add('hidden');
   const standings = getStandings(player, rivals);
   const position = standings.findIndex(driver => driver.isPlayer) + 1;
-  $('finish-title').textContent = position === 1 ? 'RACE WINNER' : 'P' + position + ' · FINISHED';
-  $('finish-message').textContent = position === 1
-    ? 'You took the chequered flag in first place. Championship drive.'
+  $('finish-title').textContent = selectedMode === 'time-trial'
+    ? 'TIME TRIAL COMPLETE' : position === 1 ? 'RACE WINNER' : 'P' + position + ' · FINISHED';
+  $('finish-message').textContent = selectedMode === 'time-trial'
+    ? track.name + ': ' + selectedLaps + ' timed laps complete. Best: ' + formatTime(bestLap) + '.'
+    : position === 1 ? 'You took the chequered flag in first place. Championship drive.'
     : selectedLaps + ' laps complete. Try a cleaner racing line and use ERS on the straights.';
   $('finish-stats').innerHTML =
-    '<div><small>FINISH POSITION</small><strong>P' + position + ' / 6</strong></div>' +
+    '<div><small>SESSION</small><strong>' + (selectedMode === 'race' ? 'P' + position + ' / 6' : 'SOLO') + '</strong></div>' +
     '<div><small>RACE TIME</small><strong>' + formatTime(raceTime) + '</strong></div>' +
     '<div><small>BEST LAP</small><strong>' + formatTime(bestLap) + '</strong></div>' +
     '<div><small>CONTACTS</small><strong>' + player.collisions + '</strong></div>' +
@@ -374,6 +456,18 @@ function bindControls() {
         peer.classList.toggle('selected', selected);
         peer.setAttribute('aria-pressed', String(selected));
       }
+    });
+  }
+  for (const button of document.querySelectorAll('[data-mode]')) {
+    button.addEventListener('click', () => {
+      if (phase !== 'menu') return;
+      selectedMode = button.dataset.mode;
+      for (const peer of document.querySelectorAll('[data-mode]')) {
+        const selected = peer.dataset.mode === selectedMode;
+        peer.classList.toggle('selected', selected);
+        peer.setAttribute('aria-pressed', String(selected));
+      }
+      populateGrid();
     });
   }
   for (const button of document.querySelectorAll('[data-difficulty]')) {
@@ -490,6 +584,7 @@ function raceTick(dt) {
       const lapTime = raceTime - lapStartTime;
       lapTimes.push(lapTime);
       bestLap = Math.min(bestLap, lapTime);
+      if (saveBestLap(track.id, lapTime)) toast('NEW ' + track.name + ' LAP RECORD');
       lapStartTime = raceTime;
       completedLaps++;
     }
@@ -522,19 +617,80 @@ function updateCars(dt) {
 
 const mini = $('minimap');
 const minimapCtx = mini.getContext('2d');
-const route = [];
-for (let i = 0; i <= 210; i++) {
-  const pt = track.sample(track.length * i / 210).position;
-  route.push({ x: pt.x, z: pt.z });
+const preview = $('circuit-preview');
+const previewCtx = preview.getContext('2d');
+let route = [];
+let mapBounds = null;
+
+function mapPoint(position, width, height, padding) {
+  const rangeX = Math.max(1, mapBounds.maxX - mapBounds.minX);
+  const rangeZ = Math.max(1, mapBounds.maxZ - mapBounds.minZ);
+  const scale = Math.min((width - padding * 2) / rangeX, (height - padding * 2) / rangeZ);
+  return {
+    x: width * 0.5 + (position.x - (mapBounds.minX + mapBounds.maxX) * 0.5) * scale,
+    y: height * 0.5 + (position.z - (mapBounds.minZ + mapBounds.maxZ) * 0.5) * scale
+  };
 }
-const minX = Math.min(...route.map(p => p.x));
-const maxX = Math.max(...route.map(p => p.x));
-const minZ = Math.min(...route.map(p => p.z));
-const maxZ = Math.max(...route.map(p => p.z));
-const toMap = p => ({
-  x: 13 + (p.x - minX) / (maxX - minX) * 184,
-  y: 12 + (p.z - minZ) / (maxZ - minZ) * 155
-});
+
+const toMap = position => mapPoint(position, mini.width, mini.height, 12);
+const toPreview = position => mapPoint(position, preview.width, preview.height, 10);
+
+function rebuildMinimap() {
+  route = [];
+  for (let i = 0; i <= 260; i++) {
+    const p = track.sample(track.length * i / 260).position;
+    route.push({ x: p.x, z: p.z });
+  }
+  mapBounds = {
+    minX: Math.min(...route.map(p => p.x)),
+    maxX: Math.max(...route.map(p => p.x)),
+    minZ: Math.min(...route.map(p => p.z)),
+    maxZ: Math.max(...route.map(p => p.z))
+  };
+  drawCircuitPreview();
+}
+
+function drawCircuitPreview() {
+  if (!route.length) return;
+  const ctx = previewCtx;
+  const backgrounds = {
+    woodland: '#142b30', coastal: '#0d3445',
+    desert: '#3c2922', alpine: '#182e3b'
+  };
+  ctx.fillStyle = backgrounds[track.profile.landscape] || '#0c2030';
+  ctx.fillRect(0, 0, preview.width, preview.height);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  route.forEach((point, index) => {
+    const p = toPreview(point);
+    if (index === 0) ctx.moveTo(p.x, p.y);
+    else ctx.lineTo(p.x, p.y);
+  });
+  ctx.strokeStyle = '#4b6b7b';
+  ctx.lineWidth = 10;
+  ctx.stroke();
+  ctx.strokeStyle = '#e5eff4';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  for (const fraction of SECTOR_FRACTIONS.slice(1)) {
+    const p = toPreview(track.sample(track.length * fraction).position);
+    ctx.beginPath();
+    ctx.fillStyle = '#64d7f2';
+    ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const start = toPreview(track.sample(0).position);
+  ctx.fillStyle = '#fb5067';
+  ctx.fillRect(start.x - 4, start.y - 4, 8, 8);
+  const pitBox = toPreview(track.sample(PIT.box, PIT.offset).position);
+  ctx.fillStyle = '#6bffb3';
+  ctx.beginPath();
+  ctx.arc(pitBox.x, pitBox.y, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+rebuildMinimap();
 
 function drawMinimap() {
   if (phase === 'menu') return;
@@ -553,6 +709,17 @@ function drawMinimap() {
   ctx.strokeStyle = '#9fb0ba';
   ctx.lineWidth = 5;
   ctx.stroke();
+  // Numbered sector marks remain aligned with the currently selected course.
+  ctx.font = '800 10px Inter,sans-serif';
+  ctx.textAlign = 'center';
+  SECTOR_FRACTIONS.slice(1).forEach((fraction, index) => {
+    const p = toMap(track.sample(track.length * fraction).position);
+    ctx.fillStyle = '#5de1f7';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillText('S' + (index + 2), p.x, p.y - 8);
+  });
   // Pit lane and stop location are separate from the racing line.
   ctx.beginPath();
   for(let i=0;i<=62;i++) {
@@ -567,14 +734,14 @@ function drawMinimap() {
   ctx.fillStyle='#5cffbe';
   ctx.fillRect(pitMarker.x-4,pitMarker.y-4,8,8);
   for (const ai of rivals) {
-    const p = toMap(track.sample(ai.distance).position);
+    const p = toMap(track.sample(ai.distance, ai.offset).position);
     ctx.fillStyle = ai.team.color;
     ctx.beginPath();
     ctx.arc(p.x, p.y, 4.2, 0, 2 * Math.PI);
     ctx.fill();
   }
   if (player) {
-    const p = toMap(track.sample(player.distance).position);
+    const p = toMap(track.sample(player.distance, player.offset).position);
     ctx.fillStyle = '#ffffff';
     ctx.strokeStyle = '#f94358';
     ctx.lineWidth = 3;
@@ -589,7 +756,7 @@ function updateHUD() {
   if (!player) return;
   const standings = getStandings(player, rivals);
   const rank = standings.findIndex(d => d.isPlayer) + 1;
-  $('position').innerHTML = rank + ' <span>/ 6</span>';
+  $('position').innerHTML = rank + ' <span>/ ' + (selectedMode === 'race' ? 6 : 1) + '</span>';
   $('lap').innerHTML = raceLap(player.distance, track.length, track.laps) + ' <span>/ ' + track.laps + '</span>';
   $('race-time').textContent = formatTime(raceTime);
   $('best-lap').textContent = formatTime(bestLap);
@@ -772,6 +939,7 @@ if(import.meta.env.DEV && new URLSearchParams(location.search).has('pitSmoke')) 
   };
 }
 createTeamCards();
+createCircuitCards();
 bindControls();
 setGameplayHUD(false);
 camera.position.set(-12, 8, 14);

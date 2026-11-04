@@ -1,17 +1,10 @@
 import * as THREE from 'three';
 import { PIT, pitLocalDistance, pitOffsetAt } from './pit.js';
+import { getCircuit, SECTOR_FRACTIONS } from './circuits.js';
 
 export const CIRCUIT_NAME = 'APEX CIRCUIT';
 export const CIRCUIT_WIDTH = 18;
 export const RACE_LAPS = 3;
-
-const POINTS = [
-  [-245, -70], [-220, -140], [-155, -176], [-70, -164],
-  [18, -168], [115, -179], [215, -137], [255, -73],
-  [260, 3], [196, 47], [166, 109], [92, 148],
-  [7, 141], [-66, 113], [-127, 153], [-208, 144],
-  [-270, 86], [-286, -2]
-];
 
 function makeRibbon(curve, width, offset, y, segments, material, colorful = false) {
   const positions = [];
@@ -136,7 +129,7 @@ function seededRandom() {
 
 function addTrees(scene, track) {
   const rng = seededRandom();
-  const n = 164;
+  const n = track.profile.trees;
   const trunkGeom = new THREE.CylinderGeometry(0.52, 0.65, 4.7, 5);
   const leafGeom = new THREE.ConeGeometry(3.2, 10, 7);
   const trunk = new THREE.InstancedMesh(trunkGeom, new THREE.MeshStandardMaterial({ color: '#6b5236' }), n);
@@ -350,10 +343,8 @@ function addTracksideDetails(scene, track) {
   }
 
   // Distant low-poly terrain provides a more convincing horizon without dense meshes.
-  const hillMaterials = [
-    new THREE.MeshStandardMaterial({color:'#50745e',roughness:1,flatShading:true}),
-    new THREE.MeshStandardMaterial({color:'#5a7c65',roughness:1,flatShading:true})
-  ];
+  const hillMaterials = track.profile.hill.map(color =>
+    new THREE.MeshStandardMaterial({ color, roughness: 1, flatShading: true }));
   for (let i = 0; i < 26; i++) {
     const angle = i * Math.PI * 2 / 26;
     const radius = 635 + (i % 3) * 37;
@@ -448,10 +439,61 @@ function addPitLane(scene,track) {
   }
 }
 
+/** Visible sector timing lines and map split locations. */
+function addSectorLines(scene, track) {
+  const stripeMaterial = new THREE.MeshBasicMaterial({ color: '#49c7ee', side: THREE.DoubleSide });
+  for (const fraction of SECTOR_FRACTIONS.slice(1)) {
+    const { frame, yaw } = getLocalFrame(track, track.length * fraction, 0);
+    const group = new THREE.Group();
+    group.position.copy(frame.position);
+    group.rotation.y = yaw;
+    scene.add(group);
+    const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.4, track.width - 0.6), stripeMaterial);
+    stripe.rotation.x = -Math.PI / 2;
+    stripe.position.y = 0.082;
+    group.add(stripe);
+  }
+}
+
+/** Procedural track-specific horizon and coastal details, away from driveable surfaces. */
+function addRegionalScenery(scene, track) {
+  if (track.profile.landscape === 'coastal') {
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(1400, 540),
+      new THREE.MeshStandardMaterial({ color: '#3c9fbd', roughness: 0.26, metalness: 0.15 }));
+    water.rotation.x = -Math.PI / 2;
+    water.position.set(0, -0.045, 480);
+    water.receiveShadow = true;
+    scene.add(water);
+    for (let i = 0; i < 13; i++) {
+      box(scene, 23, 1, 38, '#c0a58a', -380 + i * 65, 0.22, 222 + (i % 3) * 9);
+    }
+  }
+  if (track.profile.landscape === 'desert') {
+    const rand = seededRandom();
+    const rockGeom = new THREE.DodecahedronGeometry(3.8, 0);
+    const rockMat = new THREE.MeshStandardMaterial({ color: '#95684f', roughness: 1, flatShading: true });
+    const rocks = new THREE.InstancedMesh(rockGeom, rockMat, 90);
+    const obj = new THREE.Object3D();
+    for (let i = 0; i < rocks.count; i++) {
+      const d = track.length * rand();
+      const p = track.sample(d, (rand() < 0.5 ? -1 : 1) * (58 + rand() * 100)).position;
+      const scale = 0.6 + rand() * 3.3;
+      obj.position.set(p.x, scale * 1.7, p.z);
+      obj.rotation.set(rand(), rand() * Math.PI, rand());
+      obj.scale.set(scale, scale * (0.65 + rand()), scale);
+      obj.updateMatrix();
+      rocks.setMatrixAt(i, obj.matrix);
+    }
+    rocks.instanceMatrix.needsUpdate = true;
+    rocks.castShadow = true;
+    scene.add(rocks);
+  }
+}
+
 function addScenery(scene, track) {
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(1800, 1800),
-    new THREE.MeshStandardMaterial({ color: '#b9d5b0', roughness: 1, map: surfaceTexture('grass') })
+    new THREE.MeshStandardMaterial({ color: track.profile.ground, roughness: 1, map: surfaceTexture('grass') })
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.12;
@@ -459,8 +501,8 @@ function addScenery(scene, track) {
   const grassMap = ground.material.map;
   grassMap.repeat.set(56, 56);
   scene.add(ground);
-  const detail = new THREE.MeshStandardMaterial({ color: '#456b4b', roughness: 1, side: THREE.DoubleSide });
-  const runOff = new THREE.MeshStandardMaterial({ color: '#5b676a', roughness: 1, side: THREE.DoubleSide });
+  const detail = new THREE.MeshStandardMaterial({ color: track.profile.landscape === 'desert' ? '#987c5f' : '#456b4b', roughness: 1, side: THREE.DoubleSide });
+  const runOff = new THREE.MeshStandardMaterial({ color: track.profile.runoff, roughness: 1, side: THREE.DoubleSide });
   const asphalt = new THREE.MeshStandardMaterial({ color: '#bdc4ce', map: surfaceTexture('asphalt'),
     roughness: 0.95, metalness: 0.02, side: THREE.DoubleSide });
   const line = new THREE.MeshBasicMaterial({ color: '#f0f1e5', side: THREE.DoubleSide });
@@ -474,19 +516,27 @@ function addScenery(scene, track) {
     scene.add(makeRibbon(track.curve, 0.17, side * (track.width / 2 - 0.12), 0.052, SEGMENTS, line));
   }
   addStartingLine(scene, track);
+  addSectorLines(scene, track);
   addPitLane(scene,track);
   addCrashBarriers(scene, track);
   addTrees(scene, track);
   addPaddock(scene, track);
   addTracksideDetails(scene, track);
+  addRegionalScenery(scene, track);
 }
 
-export function createCircuit(scene) {
-  const points = POINTS.map(([x, z]) => new THREE.Vector3(x, 0, z));
+export function createCircuit(scene, circuitId = 'apex') {
+  const profile = getCircuit(circuitId);
+  const points = profile.points.map(([x, z]) => new THREE.Vector3(x, 0, z));
   const curve = new THREE.CatmullRomCurve3(points, true, 'centripetal', 0.5);
   curve.arcLengthDivisions = 2000;
   const length = curve.getLength();
   const track = {
+    id: profile.id,
+    name: profile.name,
+    region: profile.region,
+    description: profile.description,
+    profile,
     curve,
     length,
     width: CIRCUIT_WIDTH,

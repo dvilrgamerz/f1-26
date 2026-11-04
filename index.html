@@ -14,7 +14,7 @@
     <div class="vignette" aria-hidden="true"></div>
 
     <header class="game-header">
-      <div class="brand"><span class="brand-mark">F1<span>26</span></span><small>APEX CIRCUIT</small></div>
+      <div class="brand"><span class="brand-mark">F1<span>26</span></span><small id="track-brand">APEX CIRCUIT</small></div>
       <div id="race-top" class="race-top hidden">
         <div><small>POSITION</small><strong id="position">6 <span>/ 6</span></strong></div>
         <div><small>LAP</small><strong id="lap">1 <span>/ 3</span></strong></div>
@@ -32,11 +32,26 @@
       <div class="menu-panel">
         <div class="eyebrow">CHAMPIONSHIP EDITION · 2026</div>
         <h1>OWN THE<br /><em>RACING LINE.</em></h1>
-        <p>Six original racing teams. Detailed open-wheel cars. Full 3D circuit. Real-time opponents. You drive: no autopilot.</p>
+        <p>Four original 3D circuits. Six teams. Real opponents, manual driving, live pit crews and a time-trial mode.</p>
         <div class="select-heading"><span>SELECT YOUR TEAM</span><span id="team-label">01 / 06</span></div>
         <div id="team-grid" class="team-grid" aria-label="Select racing team"></div>
 
+        <div class="circuit-selector">
+          <div class="select-heading"><span>CHOOSE YOUR CIRCUIT</span><span id="circuit-count">01 / 04</span></div>
+          <div class="circuit-picker">
+            <canvas id="circuit-preview" width="220" height="130" aria-label="Overhead preview of selected race circuit"></canvas>
+            <div class="circuit-details">
+              <div id="circuit-grid" class="circuit-grid" role="group" aria-label="Circuit selection"></div>
+              <p id="circuit-description">Select an original circuit to preview its layout.</p>
+            </div>
+          </div>
+        </div>
         <div class="race-options">
+          <div class="option-set" role="group" aria-label="Session mode">
+            <span>RACE MODE</span>
+            <button type="button" class="option-btn selected" data-mode="race" aria-pressed="true">GRAND PRIX</button>
+            <button type="button" class="option-btn" data-mode="time-trial" aria-pressed="false">TIME TRIAL</button>
+          </div>
           <div class="option-set" role="group" aria-label="Race length">
             <span>RACE DISTANCE</span>
             <button type="button" class="option-btn selected" data-laps="3" aria-pressed="true">3 LAPS</button>
@@ -50,7 +65,7 @@
           </div>
         </div>
         <div class="menu-bottom">
-          <div class="menu-facts"><span>MANUAL DRIVING</span><span>6 DRIVERS</span><span>DRS + ERS</span><span>3 CAMERAS</span></div>
+          <div class="menu-facts"><span>4 CIRCUITS</span><span>MANUAL DRIVING</span><span>LIVE PIT CREW</span><span>TIME TRIAL</span></div>
           <button id="start-btn" class="primary-button">START RACE <span>→</span></button>
         </div>
         <div class="controls-help"><strong>KEYBOARD:</strong> W/↑ accelerate · S/↓ brake · A/D steer · Shift ERS · F DRS · C camera · P pause · R reset · T pit stop · 1/2/3 tire choice. <strong>MOBILE:</strong> on-screen buttons.</div>
@@ -86,7 +101,7 @@
     </aside>
 
     <aside id="minimap-panel" class="minimap-panel hidden">
-      <div class="panel-title">APEX CIRCUIT <span>MAP</span></div>
+      <div class="panel-title"><span id="minimap-title">APEX CIRCUIT</span><span>MAP</span></div>
       <canvas id="minimap" width="210" height="180" aria-label="Live overhead circuit map"></canvas>
     </aside>
 

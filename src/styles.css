@@ -58,3 +58,29 @@
   .touch-btn.utility{width:40px;height:45px;font-size:11px}
   .touch-btn.pit-touch{width:40px}
 }
+
+/* Four selectable, independently generated circuit maps. */
+.circuit-selector{margin-top:19px}
+.circuit-picker{display:grid;grid-template-columns:190px minmax(0,1fr);gap:14px;margin-top:11px;align-items:start}
+#circuit-preview{width:100%;height:auto;aspect-ratio:22/13;border-radius:8px;border:1px solid #ffffff40;background:linear-gradient(135deg,#112d36,#071523)}
+.circuit-details{min-width:0}
+.circuit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.circuit-card{padding:9px 8px;min-height:45px;text-align:left;border:1px solid #ffffff36;border-radius:5px;background:#0b2031bb;color:#d3e0ec;font:900 13px 'Barlow Condensed',sans-serif;letter-spacing:.3px}
+.circuit-card:hover{background:#264355}
+.circuit-card.selected{border-color:#fa6171;background:#b72e4680;box-shadow:inset 3px 0 #ff5265;color:#fff}
+.circuit-card small{display:block;font:700 8px Inter,sans-serif;color:#aac2d0;margin-top:4px}
+#circuit-description{margin:8px 0 0;font:600 10px/1.45 Inter,sans-serif;color:#b9cad9}
+#minimap-title{color:#eff5ff;letter-spacing:.4px;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:660px){
+  .circuit-picker{grid-template-columns:105px minmax(0,1fr);gap:8px}
+  .circuit-card{font-size:11px;padding:6px;min-height:38px}
+  .circuit-card small{font-size:7px}
+  .circuit-selector{margin-top:12px}
+  #circuit-description{font-size:9px}
+}
+@media(max-width:380px){.circuit-picker{grid-template-columns:90px minmax(0,1fr)}}
+@media(max-height:600px){
+  .circuit-picker{grid-template-columns:120px minmax(0,1fr)}
+  .circuit-card{min-height:31px;padding:5px}
+  .circuit-selector{margin-top:10px}
+}
