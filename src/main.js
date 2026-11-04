@@ -3,6 +3,7 @@ import { createCircuit } from './world.js';
 import { CIRCUITS, SECTOR_FRACTIONS } from './circuits.js';
 import { readBestLap, saveBestLap } from './records.js';
 import { TEAMS, createCar } from './car.js';
+import { getTeamDriver } from './teams.js';
 import { createPitCrew } from './pit-crew.js';
 import {
   PIT, COMPOUNDS, PIT_COMPOUND_ORDER, pitLocalDistance, pitOffsetAt,
@@ -50,6 +51,7 @@ let track = createCircuit(trackWorld, 'apex');
 let pitCrew = createPitCrew(trackWorld, track);
 
 let teamIndex = 0;
+let driverIndex = 1; // Default Ferrari / Hamilton; user may select any 2026 driver.
 let selectedLaps = 3;
 let selectedDifficulty = 'pro';
 let selectedCircuitId = 'apex';
@@ -134,8 +136,8 @@ function createTeamCards() {
     button.style.setProperty('--team-color', team.color);
     button.setAttribute('aria-label', 'Select ' + team.name);
     button.innerHTML = '<span class="team-color"></span><span class="team-number">' +
-      String(index + 1).padStart(2, '0') + '</span><span class="team-name">' +
-      team.name + '</span><small>' + team.tagline + '</small>';
+      String(index + 1).padStart(2,'0') + '</span><span class="team-name">' +
+      team.name + '</span><small>' + team.short + ' · ' + team.tagline + '</small>';
     button.addEventListener('click', () => selectTeam(index));
     grid.appendChild(button);
   });
@@ -164,29 +166,36 @@ function populateGrid() {
   for (const rival of rivals) destroyCar(rival.model);
   rivals = [];
   const selected = TEAMS[teamIndex];
+  const selectedDriver = getTeamDriver(teamIndex, driverIndex);
   pitCrew.setTeam(selected);
   player = createDriverState(0, 0);
-  player.name = 'YOU';
+  player.name = selectedDriver.code;
+  player.fullName = selectedDriver.name;
   player.team = selected;
-  player.number = selected.number;
-  playerModel = createCar(selected, selected.number, true);
+  player.number = selectedDriver.number;
+  playerModel = createCar(selected, player.number, true);
   playerModel.userData.setCompound(player.compound);
   scene.add(playerModel);
   setModelPosition(playerModel, 0, 0);
 
-  const opponentTeams = TEAMS.filter((_, index) => index !== teamIndex);
-  const names = ['HART', 'SATO', 'REYES', 'KELLER', 'VALE'];
-  const lanes = [-5.4, 4.8, -4.8, 4.2, -3.7];
-  if (selectedMode === 'race') opponentTeams.forEach((team, index) => {
-    const ai = createDriverState(16 + 14 * index, lanes[index]);
+  // One opponent from each of the 10 OTHER real 2026 teams: a scalable
+  // 11-car race grid. Drivers and their numbers are accurate for the season.
+  const opponents = TEAMS.filter((_, index) => index !== teamIndex);
+  if (selectedMode === 'race') opponents.forEach((team, index) => {
+    const driver = team.drivers[(index + teamIndex) % team.drivers.length];
+    const lane = index % 2 ? 4.5 : -4.5;
+    const ai = createDriverState(17 + 12.7 * index, lane);
     ai.team = team;
-    ai.name = names[index];
-    ai.number = team.number;
-    ai.lane = lanes[index];
-    ai.phase = index * 1.73;
-    ai.maxSpeed = (68 + ((index * 7 + 11) % 14)) * DIFFICULTY[selectedDifficulty];
-    ai.skill = (0.88 + (index % 3) * 0.055) * (0.96 + (DIFFICULTY[selectedDifficulty] - 1) * 0.55);
-    ai.model = createCar(team, ai.number, false);
+    ai.name = driver.code;
+    ai.fullName = driver.name;
+    ai.number = driver.number;
+    ai.lane = lane;
+    ai.phase = index * 1.37;
+    const pace = team.performance / 5; // approximate game balancing, not results data
+    ai.maxSpeed = (70 + (index % 5) * 1.35 + 5 * pace) * DIFFICULTY[selectedDifficulty];
+    ai.skill = (0.89 + (index % 3) * 0.038 + .024 * pace) *
+      (0.96 + (DIFFICULTY[selectedDifficulty] - 1) * 0.55);
+    ai.model = createCar(team, driver.number, false);
     rivals.push(ai);
     scene.add(ai.model);
     setModelPosition(ai.model, ai.distance, ai.offset);
@@ -267,15 +276,38 @@ function createCircuitCards() {
   drawCircuitPreview();
 }
 
+function renderDrivers() {
+  const grid = $('driver-grid');
+  grid.replaceChildren();
+  TEAMS[teamIndex].drivers.forEach((driver,index)=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='driver-card'+(driverIndex===index?' selected':'');
+    button.setAttribute('aria-label','Drive as '+driver.name);
+    button.setAttribute('aria-pressed',String(driverIndex===index));
+    button.innerHTML='<span>#'+driver.number+' · '+driver.code+'</span><strong>'+driver.name+'</strong>';
+    button.addEventListener('click',()=>selectDriver(index));
+    grid.appendChild(button);
+  });
+}
+function selectDriver(index) {
+  if (phase !== 'menu' || !TEAMS[teamIndex].drivers[index]) return;
+  driverIndex=index;
+  renderDrivers();
+  populateGrid();
+}
 function selectTeam(index) {
   if (phase !== 'menu') return;
+  if (index!==teamIndex) driverIndex=0;
   teamIndex = index;
   const buttons = $('team-grid').querySelectorAll('.team-card');
   buttons.forEach((btn, n) => {
     btn.classList.toggle('selected', index === n);
     btn.setAttribute('aria-pressed', String(index === n));
   });
-  $('team-label').textContent = String(index + 1).padStart(2, '0') + ' / 06';
+  $('team-label').textContent = String(index + 1).padStart(2, '0') + ' / ' +
+    String(TEAMS.length).padStart(2,'0');
+  renderDrivers();
   populateGrid();
 }
 
@@ -363,7 +395,7 @@ function finishRace() {
     : position === 1 ? 'You took the chequered flag in first place. Championship drive.'
     : selectedLaps + ' laps complete. Try a cleaner racing line and use ERS on the straights.';
   $('finish-stats').innerHTML =
-    '<div><small>SESSION</small><strong>' + (selectedMode === 'race' ? 'P' + position + ' / 6' : 'SOLO') + '</strong></div>' +
+    '<div><small>SESSION</small><strong>' + (selectedMode === 'race' ? 'P' + position + ' / ' + (rivals.length+1) : 'SOLO') + '</strong></div>' +
     '<div><small>RACE TIME</small><strong>' + formatTime(raceTime) + '</strong></div>' +
     '<div><small>BEST LAP</small><strong>' + formatTime(bestLap) + '</strong></div>' +
     '<div><small>CONTACTS</small><strong>' + player.collisions + '</strong></div>' +
@@ -756,7 +788,7 @@ function updateHUD() {
   if (!player) return;
   const standings = getStandings(player, rivals);
   const rank = standings.findIndex(d => d.isPlayer) + 1;
-  $('position').innerHTML = rank + ' <span>/ ' + (selectedMode === 'race' ? 6 : 1) + '</span>';
+  $('position').innerHTML = rank + ' <span>/ ' + (rivals.length+1) + '</span>';
   $('lap').innerHTML = raceLap(player.distance, track.length, track.laps) + ' <span>/ ' + track.laps + '</span>';
   $('race-time').textContent = formatTime(raceTime);
   $('best-lap').textContent = formatTime(bestLap);

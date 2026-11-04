@@ -84,3 +84,28 @@
   .circuit-card{min-height:31px;padding:5px}
   .circuit-selector{margin-top:10px}
 }
+
+/* Real 2026 team and driver selection — original styling, no official logos. */
+.team-grid{grid-template-columns:repeat(4,minmax(0,1fr));max-height:205px;overflow-y:auto;padding-right:3px;scrollbar-width:thin}
+.team-card{min-height:68px;padding:10px 9px;transition:border-color .15s,transform .15s}
+.team-card:hover{border-color:#d8e6fb9a;transform:translateY(-1px)}
+.team-card.selected{border-color:#fff;box-shadow:inset 3px 0 var(--team-color),0 0 0 1px #ffffff1c}
+.team-card .team-name{font-size:13px;letter-spacing:.1px}
+.team-card small{font-size:9px}
+.driver-heading{display:flex;justify-content:space-between;gap:10px;margin-top:12px;color:#f0f5fd;
+  font:800 11px Inter,sans-serif;letter-spacing:1px}
+.driver-heading span{color:#9eb4c8;font-size:9px}
+.driver-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.driver-card{display:flex;flex-direction:column;gap:5px;align-items:flex-start;text-align:left;
+ padding:10px 13px;border-radius:5px;border:1px solid #ffffff2d;background:#0a2036bf;color:#cedceb}
+.driver-card span{font:800 10px Inter,sans-serif;color:#a7c4dd}
+.driver-card strong{font:900 14px 'Barlow Condensed',sans-serif}
+.driver-card.selected{background:#b42e4a80;border-color:#ff788a;color:#fff}
+@media(max-width:660px){
+ .team-grid{grid-template-columns:repeat(3,minmax(0,1fr));max-height:174px}
+ .team-card{min-height:54px;padding:7px 6px}
+ .team-card .team-name{font-size:11px}
+ .team-card small{font-size:8px}
+ .driver-card{padding:7px 9px}
+ .driver-card strong{font-size:12px}
+}

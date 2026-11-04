@@ -1,17 +1,17 @@
-# F1 26 — Four Circuit Edition
+# F1 26 — 2026 Grid Edition
 
 An **original, unofficial 3D open-wheel racing game** for desktop and mobile browsers.
 
 Built with [Three.js](https://threejs.org/) and [Vite](https://vite.dev/). All 3D vehicles, circuit shapes, liveries and game logic are procedurally modeled in code. No paid game assets or Formula One team logos are used.
 
-> **Scope:** This is a playable independent *arcade racing prototype*, **not** a licensed Formula 1 game, official F1 26 product, advanced vehicle simulator, or a production-ready commercial game. It has four original procedural circuits and six fictional teams. It does not include online multiplayer, realistic tire temperatures or fuel strategy, detailed crash damage, licensed tracks, or real F1 drivers.
+> **Scope:** This is a playable independent *arcade racing prototype*, **not** a licensed Formula 1 game, official F1 26 product, advanced vehicle simulator, or a production-ready commercial game. It has four original procedural circuits, and unofficial in-game references to 11 genuine 2026 F1 teams and their 22 regular drivers. It does not include online multiplayer, realistic tire temperatures or fuel strategy, detailed crash damage, licensed tracks, official car liveries or branded logos.
 
 ## Features
 
 - Controllable 3D single-seat, open-wheel racing car with moving wheels, visible steering, suspension, halo, front/rear wings, helmet, mirrors, animated DRS rear flap and compound-colored tire stripes.
-- Six fictional teams with distinct paint schemes and car numbers: **Apex GP**, **Azure Racing**, **Volt Motorsport**, **Nova GP**, **Orbit Racing**, and **Titan Racing**.
+- **11 named 2026 Formula 1 teams, all 22 regular driver choices with their official 2026 numbers**, and original simplified color-based car designs. The names and numbers are factual references; no team logo, official paintwork or affiliation is claimed.
 - Four selectable closed-loop 3D circuits: **Apex Circuit** (woodland), **Harbor Sprint** (coastal), **Canyon Crest** (desert), and **Alpine Ridge** (mountain), each with its own racing geometry, scenery palette, pit area and minimap. Sector lines and pit-box markers are displayed on the course and overhead maps.
-- Play **Grand Prix** races (3 or 5 laps) against five AI opponents at Rookie/Pro/Expert difficulty, or drive a **solo Time Trial** with your own lap records saved separately for each circuit when browser storage is available. Includes lap clock, classification and finishing screen.
+- Play **Grand Prix** races (3 or 5 laps) against ten AI opponents (one per other 2026 team) at Rookie/Pro/Expert difficulty, or drive a **solo Time Trial** with your own lap records saved separately for each circuit when browser storage is available. Includes lap clock, classification and finishing screen.
 - Fully manual player steering and throttle with no driving autopilot, speed-dependent drag, runoff penalties and barrier impacts, DRS straight-line reduction in drag, and ERS battery use/recharge.
 - Chase, cockpit and broadcast-style rear-chase cameras, adjustable perspective at speed, animated steering and tires.
 - On-screen speedometer (km/h), estimated gear, rev bar, battery meter, DRS indicator, and live minimap.
@@ -98,5 +98,11 @@ Visuals are generated from geometric primitives and canvas textures; this keeps 
 
 ## Legal
 
-**F1 26 — Apex Circuit** is an independent, unofficial fan-made prototype. It is **not endorsed by, affiliated with, or licensed by Formula 1, FOM, FIA, Electronic Arts, or any racing team**. Names and models of its teams/cars are fictional. The repository title was chosen by its owner; do not market it as an official F1 product.
+**F1 26 — Apex Circuit** is an independent, unofficial fan-made prototype. It is **not endorsed by, affiliated with, or licensed by Formula 1, FOM, FIA, Electronic Arts, or any racing team**. Team names and driver names/numbers are factual 2026 references; liveries are simplified original designs and car meshes fictional. No official team logos, race footage, trademarks-as-logos, endorsements, or licensing rights are included. The repository title was chosen by its owner; do not market it as an official F1 product.
 
+
+### Sources for 2026 team and driver identity
+
+- Official [F1 teams](https://www.formula1.com/en/teams) (11 teams, including Audi and Cadillac).
+- Official [F1 driver lineups](https://www.formula1.com/en/drivers) and [2026 driver numbers](https://www.formula1.com/en/latest/article/all-the-2026-f1-driver-numbers-confirmed-in-full.5rh7o9mPntG7NerzVk9onc.5rh7o9mPntG7NerzVk9onc).
+- Rival speed and difficulty settings are **fictional game balance**. Race mode currently uses 11 cars rather than the full 22-car official field to protect mobile frame rates.

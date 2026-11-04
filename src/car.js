@@ -1,14 +1,7 @@
 import * as THREE from 'three';
 import { COMPOUNDS } from './pit.js';
 
-export const TEAMS = [
-  { id: 'apex', name: 'APEX GP', short: 'APX', color: '#f34450', accent: '#fff1e8', driver: 'YOU', number: 26, tagline: 'Pure race pace', performance: 5 },
-  { id: 'azure', name: 'AZURE RACING', short: 'AZR', color: '#1489fb', accent: '#c6f6ff', driver: 'YOU', number: 17, tagline: 'Precision engineered', performance: 4 },
-  { id: 'volt', name: 'VOLT MOTORSPORT', short: 'VLT', color: '#bded36', accent: '#162a25', driver: 'YOU', number: 8, tagline: 'Electric ambition', performance: 5 },
-  { id: 'nova', name: 'NOVA GP', short: 'NVA', color: '#fa861d', accent: '#f9f5e8', driver: 'YOU', number: 14, tagline: 'Never lift', performance: 4 },
-  { id: 'orbit', name: 'ORBIT RACING', short: 'ORB', color: '#c0d3e5', accent: '#1e4157', driver: 'YOU', number: 44, tagline: 'A new trajectory', performance: 5 },
-  { id: 'titan', name: 'TITAN RACING', short: 'TTN', color: '#9661e9', accent: '#e7d5ff', driver: 'YOU', number: 11, tagline: 'Built to challenge', performance: 4 }
-];
+export { TEAMS } from './teams.js';
 
 const black = new THREE.MeshStandardMaterial({ color: '#11171a', roughness: 0.94 });
 const rubber = new THREE.MeshStandardMaterial({ color: '#0d1011', roughness: 1 });
@@ -114,7 +107,7 @@ function buildWheel(car, x, z, isFront, brightColor, highDetail) {
   return { pivot, roll, isFront };
 }
 
-export function createCar(team, number = team.number, highDetail = true) {
+export function createCar(team, number = team.drivers?.[0]?.number ?? 26, highDetail = true) {
   const group = new THREE.Group();
   group.name = team.name + ' car';
   const primary = new THREE.MeshStandardMaterial({ color: team.color, metalness: 0.35, roughness: 0.42 });

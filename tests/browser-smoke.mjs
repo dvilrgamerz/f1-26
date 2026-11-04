@@ -14,7 +14,9 @@ try {
   page.on('console', msg => { if (msg.type() === 'error' && !msg.text().includes('fonts.googleapis')) errors.push(msg.text()); });
   await page.goto('http://127.0.0.1:5173/?pitSmoke=1', { waitUntil: 'domcontentloaded', timeout: 45000 });
   await page.locator('#team-grid .team-card').first().waitFor({ timeout: 45000 });
-  assert.equal(await page.locator('#team-grid .team-card').count(), 6);
+  assert.equal(await page.locator('#team-grid .team-card').count(), 11);
+  assert.equal(await page.locator('#driver-grid .driver-card').count(), 2);
+  assert.equal(await page.getByRole('button',{name:'Drive as Lewis Hamilton'}).count(),1);
   assert.equal(await page.locator('#viewport canvas').count(), 1);
   assert.equal(await page.locator('#circuit-grid .circuit-card').count(), 4);
   const apexMap = await page.locator('#circuit-preview').evaluate(canvas => canvas.toDataURL());
@@ -25,8 +27,13 @@ try {
   await page.locator('[data-circuit="canyon"]').click();
   assert.equal(await page.locator('#track-brand').innerText(), 'CANYON CREST');
   await page.locator('[data-circuit="apex"]').click();
-  await page.getByRole('button', { name: 'Select VOLT MOTORSPORT' }).click();
-  assert.equal(await page.getByRole('button', { name: 'Select VOLT MOTORSPORT' }).getAttribute('aria-pressed'), 'true');
+  await page.getByRole('button', { name: 'Select Ferrari' }).click();
+  await page.getByRole('button', { name: 'Drive as Lewis Hamilton' }).click();
+  assert.equal(await page.getByRole('button', { name: 'Drive as Lewis Hamilton' }).getAttribute('aria-pressed'),'true');
+  await page.getByRole('button', { name: 'Select Cadillac' }).click();
+  assert.equal(await page.locator('#driver-grid .driver-card').count(),2);
+  await page.getByRole('button', { name: 'Select Ferrari' }).click();
+  await page.getByRole('button', { name: 'Drive as Lewis Hamilton' }).click();
   await page.getByRole('button', { name: '5 LAPS' }).click();
   await page.getByRole('button', { name: 'EXPERT' }).click();
   await page.getByRole('button', { name: /START RACE/ }).click();
