@@ -59,3 +59,18 @@ export function getTeamDriver(teamIndex, driverIndex=0) {
   if (!team) return null;
   return team.drivers[driverIndex]||team.drivers[0];
 }
+
+/**
+ * Generate a streamlined 11-car or complete 22-car starting grid.
+ * The human player's selected driver is excluded from AI opponents.
+ */
+export function raceGridOpponents(teamIndex,driverIndex,gridSize=11) {
+ const chosen=TEAMS[teamIndex]?.drivers[driverIndex];
+ if(!chosen)return [];
+ if(gridSize===22){
+  return TEAMS.flatMap(team=>team.drivers.map(driver=>({team,driver})))
+   .filter(item=>item.driver.number!==chosen.number);
+ }
+ return TEAMS.filter((_,index)=>index!==teamIndex)
+  .map((team,i)=>({team,driver:team.drivers[(teamIndex+i)%team.drivers.length]}));
+}
