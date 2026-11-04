@@ -133,3 +133,9 @@
 #overtake-indicator.on{color:#76ffc3}
 .touch-btn.utility[data-action="overtake"]{background:#264468c9;border-color:#73a8db}
 @media(max-width:660px){.telemetry-left #overtake-indicator{font-size:9px}.touch-power{max-width:105px;flex-wrap:wrap;justify-content:center}}
+
+/* Optional full 22-car grid and device graphics presets. */
+.option-btn[data-grid="22"]{border-color:#d89b4a77}
+.option-btn[data-quality="quality"].selected{border-color:#64dec5;color:#aaffea;background:#153e43}
+@media(min-width:720px){.race-options .option-set{flex:0 1 47%}}
+@media(max-width:660px){.option-set>span{min-width:90px}}

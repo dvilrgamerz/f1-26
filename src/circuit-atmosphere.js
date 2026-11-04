@@ -201,11 +201,15 @@ function addHelicopter(scene,track){
  };
 }
 export function addCircuitAtmosphere(scene,track){
- addSafetyFencing(scene,track);
- addCrowds(scene,track);
- const flags=addMarshalsAndBroadcast(scene,track);
- addRubberedRacingLine(scene,track);
- const fly=addHelicopter(scene,track);
+ const detailGroup=new THREE.Group();
+ detailGroup.name='Optional high-density trackside broadcast atmosphere';
+ scene.add(detailGroup);
+ scene.userData.detailGroup=detailGroup;
+ addSafetyFencing(detailGroup,track);
+ addCrowds(detailGroup,track);
+ const flags=addMarshalsAndBroadcast(detailGroup,track);
+ addRubberedRacingLine(detailGroup,track);
+ const fly=addHelicopter(detailGroup,track);
  return t=>{
     for(const {flag,phase} of flags)flag.rotation.z=.09*Math.sin(t*3.2+phase);
     fly(t);

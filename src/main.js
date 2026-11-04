@@ -4,7 +4,7 @@ import { CIRCUITS, SECTOR_FRACTIONS } from './circuits.js';
 import {SECTOR_COLORS,sectorIndex} from './circuit-detail.js';
 import { readBestLap, saveBestLap } from './records.js';
 import { TEAMS, createCar } from './car.js';
-import { getTeamDriver } from './teams.js';
+import { getTeamDriver,raceGridOpponents } from './teams.js';
 import { createPitCrew } from './pit-crew.js';
 import {
   PIT, COMPOUNDS, PIT_COMPOUND_ORDER, pitLocalDistance, pitOffsetAt,
@@ -58,6 +58,8 @@ let driverIndex = 1; // Default Ferrari / Hamilton; user may select any 2026 dri
 let selectedLaps = 3;
 let selectedDifficulty = 'pro';
 let selectedHandling = 'balanced';
+let selectedGridSize=11;
+let selectedQuality=mobile?'performance':'quality';
 let selectedCircuitId = 'apex';
 let selectedMode = 'race';
 const DIFFICULTY = {rookie: 0.86, pro: 1, expert: 1.1};
@@ -183,13 +185,11 @@ function populateGrid() {
   scene.add(playerModel);
   setModelPosition(playerModel, 0, 0);
 
-  // One opponent from each of the 10 OTHER real 2026 teams: a scalable
-  // 11-car race grid. Drivers and their numbers are accurate for the season.
-  const opponents = TEAMS.filter((_, index) => index !== teamIndex);
-  if (selectedMode === 'race') opponents.forEach((team, index) => {
-    const driver = team.drivers[(index + teamIndex) % team.drivers.length];
+  // Real 22-driver grid is optional to preserve mobile frame rates.
+  const opponents=raceGridOpponents(teamIndex,driverIndex,selectedGridSize);
+  if (selectedMode === 'race') opponents.forEach(({team,driver}, index) => {
     const lane = index % 2 ? 4.5 : -4.5;
-    const ai = createDriverState(17 + 12.7 * index, lane);
+    const ai = createDriverState(17 + (selectedGridSize===22?10.2:12.7) * index, lane);
     ai.team = team;
     ai.name = driver.code;
     ai.fullName = driver.name;
@@ -263,6 +263,7 @@ function selectCircuit(id) {
   rebuildMinimap();
   populateGrid();
   updateCircuitSelection();
+  applyGraphicsQuality();
 }
 
 function createCircuitCards() {
@@ -470,6 +471,22 @@ function requestPitStop() {
   }
 }
 
+function updateGraphicsButtons(){
+ for(const button of document.querySelectorAll('[data-quality]')){
+   const selected=button.dataset.quality===selectedQuality;
+   button.classList.toggle('selected',selected);
+   button.setAttribute('aria-pressed',String(selected));
+ }
+}
+function applyGraphicsQuality(){
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,
+   selectedQuality==='quality'?(mobile?1.4:1.8):1.0));
+ renderer.shadowMap.enabled=selectedQuality==='quality'&&!mobile;
+ if(trackWorld.userData.detailGroup){
+   trackWorld.userData.detailGroup.visible=selectedQuality==='quality';
+ }
+ updateGraphicsButtons();
+}
 function bindControls() {
   $('start-btn').addEventListener('click', startRace);
   $('resume-btn').addEventListener('click', pauseRace);
@@ -486,6 +503,25 @@ function bindControls() {
   }
   $('sound-btn').classList.add('active');
   $('pause-btn').disabled = true;
+  for(const button of document.querySelectorAll('[data-grid]')){
+    button.addEventListener('click',()=>{
+      if(phase!=='menu')return;
+      selectedGridSize=Number(button.dataset.grid);
+      for(const peer of document.querySelectorAll('[data-grid]')){
+        const selected=Number(peer.dataset.grid)===selectedGridSize;
+        peer.classList.toggle('selected',selected);
+        peer.setAttribute('aria-pressed',String(selected));
+      }
+      populateGrid();
+    });
+  }
+  for(const button of document.querySelectorAll('[data-quality]')){
+    button.addEventListener('click',()=>{
+      if(phase!=='menu')return;
+      selectedQuality=button.dataset.quality;
+      applyGraphicsQuality();
+    });
+  }
   for (const button of document.querySelectorAll('[data-laps]')) {
     button.addEventListener('click', () => {
       if (phase !== 'menu') return;
@@ -1042,6 +1078,7 @@ if(import.meta.env.DEV && new URLSearchParams(location.search).has('pitSmoke')) 
 createTeamCards();
 createCircuitCards();
 bindControls();
+applyGraphicsQuality();
 setGameplayHUD(false);
 camera.position.set(-12, 8, 14);
 requestAnimationFrame(animate);

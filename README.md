@@ -11,7 +11,7 @@ Built with [Three.js](https://threejs.org/) and [Vite](https://vite.dev/). All 3
 - Controllable 3D single-seat, open-wheel racing car with moving wheels, visible steering, suspension, halo, front/rear wings, helmet, mirrors, animated active front and rear wing elements and compound-colored tire stripes.
 - **11 named 2026 Formula 1 teams, all 22 regular driver choices with their official 2026 numbers**, and original simplified color-based car designs. The names and numbers are factual references; no team logo, official paintwork or affiliation is claimed.
 - Four selectable closed-loop 3D circuits: **Apex Circuit** (woodland), **Harbor Sprint** (coastal), **Canyon Crest** (desert), and **Alpine Ridge** (mountain). Each gains instanced safety fencing, three more crowded grandstands, animated marshal flags, camera posts, support trucks, skid marks, and a procedurally animated broadcast helicopter. Sector lines and pit-box markers are displayed on the course and overhead maps.
-- Play **Grand Prix** races (3 or 5 laps) against ten AI opponents (one per other 2026 team) at Rookie/Pro/Expert difficulty, or drive a **solo Time Trial** with your own lap records saved separately for each circuit when browser storage is available. Includes lap clock, classification and finishing screen.
+- Play **Grand Prix** races (3 or 5 laps) with an 11-car grid (10 AI) or the full **22-driver 2026 grid** (21 AI) at Rookie/Pro/Expert difficulty, or drive a **solo Time Trial** with your own lap records saved separately for each circuit when browser storage is available. Includes lap clock, classification and finishing screen.
 - Fully manual throttle, brake and steering with speed-dependent bicycle-model yaw response, finite lateral grip, slip indication, tire temperature/wear/compound grip, 8-gear display, runoff penalties and barrier impacts. Choose BALANCED or PRECISION response; neither mode drives for you.
 - Chase, cockpit and broadcast-style rear-chase cameras, adjustable perspective at speed, animated steering and tires.
 - On-screen speedometer (km/h), gear, battery, tire temperature/grip/load, and a broadcast-style minimap showing colored sectors, actual curvature-derived numbered turns, pit lane, all rivals, and the player's directional arrow.
@@ -106,7 +106,7 @@ Visuals are generated from geometric primitives and canvas textures; this keeps 
 
 - Official [F1 teams](https://www.formula1.com/en/teams) (11 teams, including Audi and Cadillac).
 - Official [F1 driver lineups](https://www.formula1.com/en/drivers) and [2026 driver numbers](https://www.formula1.com/en/latest/article/all-the-2026-f1-driver-numbers-confirmed-in-full.5rh7o9mPntG7NerzVk9onc.5rh7o9mPntG7NerzVk9onc).
-- Rival speed and difficulty settings are **fictional game balance**. Race mode currently uses 11 cars rather than the full 22-car official field to protect mobile frame rates.
+- Rival speed and difficulty settings are **fictional game balance**. Race mode defaults to 11 cars for performance and optionally includes the full 22-car 2026 roster; HIGH DETAIL and PERFORMANCE graphics presets are available.
 
 ### Driving model
 
@@ -121,3 +121,7 @@ The legacy DRS function has been replaced with **Active Aero / Straight Mode**. 
 ### 2026 Overtake Mode (simplified)
 
 The game has a fictional detection point at **92% of every lap**. Cross it within one second of a car ahead, and Overtake Mode unlocks for the *following lap*. Hold **O** (or **OVT** on mobile) while accelerating to deploy extra power, consuming additional battery energy. Without eligibility or throttle, there is no additional power. The exact FIA recharge and energy allowance rules are not modeled.
+
+### Performance and full-grid options
+
+**11 CARS** is the default for mobile performance. **22 CARS** adds all 21 AI rivals and can be significantly slower, particularly on phones. **PERFORMANCE** hides optional decorative spectator stands, animated helicopter, extra fencing and other trackside props and lowers pixel ratio. **HIGH DETAIL** restores them. Core circuits, pit crews, collisions, and driving remain functional in either setting.
