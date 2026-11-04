@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createCircuit } from './world.js';
 import { CIRCUITS, SECTOR_FRACTIONS } from './circuits.js';
-import {SECTOR_COLORS,sectorIndex} from './circuit-detail.js';
+import {SECTOR_COLORS,sectorIndex,nextTurnInfo,suggestedCornerSpeed} from './circuit-detail.js';
 import { readBestLap, saveBestLap } from './records.js';
 import { TEAMS, createCar } from './car.js';
 import { getTeamDriver,raceGridOpponents } from './teams.js';
@@ -911,12 +911,22 @@ function updateHUD() {
   const steering = currentInputs().steer;
   $('steering-indicator').textContent = steering < 0 ? '← LEFT' : steering > 0 ? 'RIGHT →' : 'STRAIGHT';
   $('steering-indicator').dataset.direction = steering < 0 ? 'left' : steering > 0 ? 'right' : 'straight';
-  const corner = track.curvatureAt(player.distance + 52);
-  const cornerLabel = Math.abs(corner) > 0.004
-    ? (corner > 0 ? 'RIGHT' : 'LEFT') + ' TURN'
-    : 'STRAIGHT';
-  $('corner-advisor').textContent = pit.inLane ? 'PIT LIMIT · 80 KM/H' : cornerLabel;
-  $('corner-advisor').classList.toggle('corner', pit.inLane || Math.abs(corner) > 0.004);
+  // Driving advisor uses curvature and grip but never changes controls.
+  const turn=nextTurnInfo(player.distance,track.length,track.turns);
+  const approach=turn&&turn.distanceAhead<260;
+  const targetSpeed=approach?suggestedCornerSpeed(turn.curvature,player.grip):null;
+  const currentSpeed=kmh(player.speed);
+  const brakingDistance=targetSpeed === null ? 0 :
+    Math.max(0,(player.speed*player.speed-Math.pow(targetSpeed/3.6,2))/(2*19))+20;
+  const needsBrake=approach && currentSpeed>targetSpeed+12 &&
+    turn.distanceAhead < brakingDistance;
+  const info=pit.inLane?'PIT LIMIT · 80 KM/H':
+    approach?(needsBrake?'BRAKE · ':'')+'T'+turn.number+' '+turn.direction.toUpperCase()+
+      ' · '+Math.round(turn.distanceAhead)+'m · '+targetSpeed+' KM/H':
+    'STRAIGHT · PUSH';
+  $('corner-advisor').textContent=info;
+  $('corner-advisor').classList.toggle('corner',approach||pit.inLane);
+  $('corner-advisor').classList.toggle('brake',needsBrake);
 
   const list = $('leader-list');
   list.replaceChildren();

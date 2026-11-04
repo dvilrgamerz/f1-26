@@ -139,3 +139,7 @@
 .option-btn[data-quality="quality"].selected{border-color:#64dec5;color:#aaffea;background:#153e43}
 @media(min-width:720px){.race-options .option-set{flex:0 1 47%}}
 @media(max-width:660px){.option-set>span{min-width:90px}}
+
+/* Driver-controlled turn/braking advisor — never an auto-brake. */
+.corner-advisor.brake{background:#bc314bdd;color:#fff;box-shadow:0 0 28px #ed475870;border-color:#ffb1ad}
+@media(max-width:660px){.corner-advisor{max-width:64vw;white-space:normal;min-width:150px;line-height:1.35}}

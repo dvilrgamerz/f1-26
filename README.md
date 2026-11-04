@@ -125,3 +125,7 @@ The game has a fictional detection point at **92% of every lap**. Cross it withi
 ### Performance and full-grid options
 
 **11 CARS** is the default for mobile performance. **22 CARS** adds all 21 AI rivals and can be significantly slower, particularly on phones. **PERFORMANCE** hides optional decorative spectator stands, animated helicopter, extra fencing and other trackside props and lowers pixel ratio. **HIGH DETAIL** restores them. Core circuits, pit crews, collisions, and driving remain functional in either setting.
+
+### Corner coach
+
+The track HUD reads each circuit's spline curvature to show the next numbered turn, its approximate distance, and a *suggested* corner speed based on current tire grip. It warns **BRAKE** when the car approaches too quickly. It is **advisory only**: the game does not steer or brake automatically. The speed estimate is heuristic and not sourced from real F1 telemetry.

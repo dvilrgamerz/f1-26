@@ -18,3 +18,16 @@ test('sector colors and distances are deterministic',()=>{
  assert.deepEqual(findTurnMarkers(()=>0,1000),[]);
  assert.deepEqual(findTurnMarkers(()=>.01,0),[]);
 });
+
+test('next corner across lap wrap and conservative manual braking advice',async()=>{
+ const {nextTurnInfo,suggestedCornerSpeed}=await import('../src/circuit-detail.js');
+ const turns=[{distance:75,number:1,curvature:.018,direction:'right'},
+              {distance:500,number:2,curvature:-.008,direction:'left'}];
+ assert.equal(nextTurnInfo(960,1000,turns).number,1);
+ assert.equal(nextTurnInfo(960,1000,turns).distanceAhead,115);
+ assert.equal(nextTurnInfo(100,1000,turns).number,2);
+ assert.equal(nextTurnInfo(100,0,turns),null);
+ assert.ok(suggestedCornerSpeed(.02)<suggestedCornerSpeed(.009));
+ assert.ok(suggestedCornerSpeed(.015,.7)<suggestedCornerSpeed(.015,1));
+ assert.equal(suggestedCornerSpeed(0),320);
+});

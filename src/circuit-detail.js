@@ -33,3 +33,25 @@ export function sectorIndex(distance,length){
   const d=((distance%length)+length)%length;
   return Math.min(2,Math.floor(d/length*3));
 }
+
+/** Find next numbered corner and its distance along a closed course. */
+export function nextTurnInfo(distance,length,turns) {
+ if(!Number.isFinite(length)||length<=0||!Array.isArray(turns)||!turns.length)return null;
+ const local=((distance%length)+length)%length;
+ let nearest=null;
+ for(const turn of turns){
+  const ahead=((turn.distance-local)%length+length)%length;
+  if(nearest===null||ahead<nearest.distanceAhead)nearest={...turn,distanceAhead:ahead};
+ }
+ return nearest;
+}
+/**
+ * Advisory corner speed estimate (not a physics controller and never applies
+ * brakes): solve v²*k <= grip * (15 + .003*v²) for v. Clamped for usability.
+ */
+export function suggestedCornerSpeed(curvature,grip=1) {
+ const k=Math.abs(curvature);
+ const g=Math.max(.35,Math.min(1.15,grip));
+ if(k<=.003*g)return 320;
+ return Math.round(Math.min(320,Math.max(65,3.6*Math.sqrt(15*g/(k-.003*g)))));
+}
