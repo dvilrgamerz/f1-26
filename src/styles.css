@@ -7,3 +7,12 @@
 .corner-advisor{position:absolute;z-index:5;top:126px;left:50%;transform:translateX(-50%);padding:10px 22px;border:1px solid #ffffff31;border-radius:4px;background:#081729bb;color:#c1d5eb;font:900 12px Inter,sans-serif;letter-spacing:2px;backdrop-filter:blur(8px)}
 .corner-advisor.corner{color:#ffdd83;border-color:#ffd04c70}
 @media(max-width:660px){.corner-advisor{top:61px;left:50%;font-size:9px;padding:8px 10px;letter-spacing:.6px;min-width:96px;text-align:center}#steering-indicator{font-size:7px}}
+
+/* Race customization V2 */
+.race-options{display:flex;flex-wrap:wrap;gap:14px;margin-top:18px}
+.option-set{display:flex;flex:1;min-width:220px;align-items:center;gap:6px}
+.option-set>span{font-size:10px;font-weight:900;letter-spacing:.6px;color:#b5c6d4;white-space:nowrap;margin-right:4px}
+.option-btn{padding:9px 10px;background:#101f32b5;border:1px solid #ffffff38;color:#b7c5d5;font:800 11px 'Barlow Condensed',sans-serif;letter-spacing:.5px;border-radius:4px}
+.option-btn.selected{background:#f03c5099;border-color:#f45a6a;color:#fff}
+@media(max-width:660px){.race-options{gap:9px;margin-top:12px}.option-set{min-width:0;flex-basis:100%;gap:4px}.option-set>span{min-width:91px;font-size:9px}.option-btn{padding:6px 10px}}
+@media(max-height:600px){.race-options{margin-top:7px;gap:5px}.option-set{flex-basis:auto}.option-set>span{min-width:auto}}

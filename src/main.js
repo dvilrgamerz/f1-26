@@ -40,6 +40,9 @@ scene.add(sunlight);
 const track = createCircuit(scene);
 
 let teamIndex = 0;
+let selectedLaps = 3;
+let selectedDifficulty = 'pro';
+const DIFFICULTY = {rookie: 0.86, pro: 1, expert: 1.1};
 let player = null;
 let playerModel = null;
 let rivals = [];
@@ -164,8 +167,8 @@ function populateGrid() {
     ai.number = team.number;
     ai.lane = lanes[index];
     ai.phase = index * 1.73;
-    ai.maxSpeed = 68 + ((index * 7 + 11) % 14);
-    ai.skill = 0.88 + (index % 3) * 0.055;
+    ai.maxSpeed = (68 + ((index * 7 + 11) % 14)) * DIFFICULTY[selectedDifficulty];
+    ai.skill = (0.88 + (index % 3) * 0.055) * (0.96 + (DIFFICULTY[selectedDifficulty] - 1) * 0.55);
     ai.model = createCar(team, ai.number, false);
     rivals.push(ai);
     scene.add(ai.model);
@@ -207,6 +210,7 @@ function clearInputs() {
 
 function startRace() {
   hideAllOverlays();
+  track.laps = selectedLaps;
   populateGrid();
   clearInputs();
   drsRequest = false;
@@ -258,7 +262,7 @@ function finishRace() {
   $('finish-title').textContent = position === 1 ? 'RACE WINNER' : 'P' + position + ' · FINISHED';
   $('finish-message').textContent = position === 1
     ? 'You took the chequered flag in first place. Championship drive.'
-    : 'Three laps complete. Try a cleaner racing line and use ERS on the straights.';
+    : selectedLaps + ' laps complete. Try a cleaner racing line and use ERS on the straights.';
   $('finish-stats').innerHTML =
     '<div><small>FINISH POSITION</small><strong>P' + position + ' / 6</strong></div>' +
     '<div><small>RACE TIME</small><strong>' + formatTime(raceTime) + '</strong></div>' +
@@ -315,6 +319,29 @@ function bindControls() {
   $('pause-btn').addEventListener('click', pauseRace);
   $('sound-btn').classList.add('active');
   $('pause-btn').disabled = true;
+  for (const button of document.querySelectorAll('[data-laps]')) {
+    button.addEventListener('click', () => {
+      if (phase !== 'menu') return;
+      selectedLaps = Number(button.dataset.laps);
+      for (const peer of document.querySelectorAll('[data-laps]')) {
+        const selected = Number(peer.dataset.laps) === selectedLaps;
+        peer.classList.toggle('selected', selected);
+        peer.setAttribute('aria-pressed', String(selected));
+      }
+    });
+  }
+  for (const button of document.querySelectorAll('[data-difficulty]')) {
+    button.addEventListener('click', () => {
+      if (phase !== 'menu') return;
+      selectedDifficulty = button.dataset.difficulty;
+      for (const peer of document.querySelectorAll('[data-difficulty]')) {
+        const selected = peer.dataset.difficulty === selectedDifficulty;
+        peer.classList.toggle('selected', selected);
+        peer.setAttribute('aria-pressed', String(selected));
+      }
+      populateGrid();
+    });
+  }
 
   window.addEventListener('keydown', event => {
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(event.code)) event.preventDefault();

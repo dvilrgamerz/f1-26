@@ -35,6 +35,20 @@
         <p>Six original racing teams. Detailed open-wheel cars. Full 3D circuit. Real-time opponents. Three laps to the flag.</p>
         <div class="select-heading"><span>SELECT YOUR TEAM</span><span id="team-label">01 / 06</span></div>
         <div id="team-grid" class="team-grid" aria-label="Select racing team"></div>
+
+        <div class="race-options">
+          <div class="option-set" role="group" aria-label="Race length">
+            <span>RACE DISTANCE</span>
+            <button type="button" class="option-btn selected" data-laps="3" aria-pressed="true">3 LAPS</button>
+            <button type="button" class="option-btn" data-laps="5" aria-pressed="false">5 LAPS</button>
+          </div>
+          <div class="option-set" role="group" aria-label="Opponent difficulty">
+            <span>DIFFICULTY</span>
+            <button type="button" class="option-btn" data-difficulty="rookie" aria-pressed="false">ROOKIE</button>
+            <button type="button" class="option-btn selected" data-difficulty="pro" aria-pressed="true">PRO</button>
+            <button type="button" class="option-btn" data-difficulty="expert" aria-pressed="false">EXPERT</button>
+          </div>
+        </div>
         <div class="menu-bottom">
           <div class="menu-facts"><span>3 LAPS</span><span>6 DRIVERS</span><span>DRS + ERS</span><span>2 CAMERAS</span></div>
           <button id="start-btn" class="primary-button">START RACE <span>→</span></button>

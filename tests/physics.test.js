@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   clamp, mod, kmh, raceLap, isFinished, formatTime, createDriverState,
-  stepPlayer, stepAI, getStandings, steeringAxis
+  stepPlayer, stepAI, getStandings, steeringAxis, preventOverlaps
 } from '../src/physics.js';
 
 const track = { width: 18, length: 1000, laps: 3, curvatureAt: () => 0.001 };
@@ -77,4 +77,15 @@ test('A and Left Arrow steer left; D and Right Arrow steer right', () => {
   assert.ok(left.offset < -0.01, 'A must move toward left of racing direction');
   assert.ok(right.offset > 0.01, 'D must move toward right of racing direction');
   assert.ok(Math.abs(left.offset + right.offset) < 0.05, 'left/right have symmetric response');
+});
+
+test('one collision does not register dozens of contacts during repeated physics steps', () => {
+  const p = createDriverState(60, 0);
+  p.speed = 65;
+  const rival = createDriverState(62, 0);
+  rival.speed = 57;
+  assert.equal(preventOverlaps(p, [rival], track, 0.016), true);
+  assert.equal(preventOverlaps(p, [rival], track, 0.016), false);
+  assert.equal(p.collisions, 1);
+  assert.ok(p.contactCooldown > 1);
 });

@@ -28,7 +28,7 @@ export function createDriverState(distance = 0, offset = 0) {
   return {
     distance, offset, speed: 0, heading: 0, ers: 100, drs: false,
     finished: false, collisions: 0, offTrack: false, justReset: false,
-    steer: 0, lateralG: 0, grip: 1
+    steer: 0, lateralG: 0, grip: 1, contactCooldown: 0
   };
 }
 
@@ -110,7 +110,8 @@ export function getStandings(player, opponents) {
 }
 
 export function preventOverlaps(player, opponents, track, dt) {
-  if (player.finished || player.speed < 2) return false;
+  player.contactCooldown = Math.max(0, (player.contactCooldown || 0) - dt);
+  if (player.finished || player.speed < 2 || player.contactCooldown > 0) return false;
   for (const ai of opponents) {
     if (Math.abs(player.distance - ai.distance) < 4.2 &&
         Math.abs(player.offset - ai.offset) < 2.3) {
@@ -118,6 +119,7 @@ export function preventOverlaps(player, opponents, track, dt) {
       player.offset = clamp(player.offset + (player.offset >= ai.offset ? 1 : -1) * 2.5 * dt,
         -track.width / 2 - 12, track.width / 2 + 12);
       player.collisions++;
+      player.contactCooldown = 1.1;
       return true;
     }
   }

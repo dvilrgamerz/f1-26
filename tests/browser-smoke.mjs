@@ -18,7 +18,10 @@ try {
   assert.equal(await page.locator('#viewport canvas').count(), 1);
   await page.getByRole('button', { name: 'Select VOLT MOTORSPORT' }).click();
   assert.equal(await page.getByRole('button', { name: 'Select VOLT MOTORSPORT' }).getAttribute('aria-pressed'), 'true');
+  await page.getByRole('button', { name: '5 LAPS' }).click();
+  await page.getByRole('button', { name: 'EXPERT' }).click();
   await page.getByRole('button', { name: /START RACE/ }).click();
+  assert.match(await page.locator('#lap').innerText(), /5/);
   await page.locator('#menu').waitFor({ state: 'hidden' });
   assert.equal(await page.locator('#race-top').isVisible(), true);
   // Wait for the actual countdown to finish even with slow software WebGL rendering.
