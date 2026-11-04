@@ -1,17 +1,17 @@
-# F1 26 — Apex Circuit
+# F1 26 — Four Circuit Edition
 
 An **original, unofficial 3D open-wheel racing game** for desktop and mobile browsers.
 
 Built with [Three.js](https://threejs.org/) and [Vite](https://vite.dev/). All 3D vehicles, circuit shapes, liveries and game logic are procedurally modeled in code. No paid game assets or Formula One team logos are used.
 
-> **Scope:** This is a playable independent *arcade racing prototype*, **not** a licensed Formula 1 game, official F1 26 product, advanced vehicle simulator, or a production-ready commercial game. It has one handcrafted circuit and six fictional teams. It does not include online multiplayer, realistic tire temperatures or fuel strategy, detailed crash damage, licensed tracks, or real F1 drivers.
+> **Scope:** This is a playable independent *arcade racing prototype*, **not** a licensed Formula 1 game, official F1 26 product, advanced vehicle simulator, or a production-ready commercial game. It has four original procedural circuits and six fictional teams. It does not include online multiplayer, realistic tire temperatures or fuel strategy, detailed crash damage, licensed tracks, or real F1 drivers.
 
 ## Features
 
 - Controllable 3D single-seat, open-wheel racing car with moving wheels, visible steering, suspension, halo, front/rear wings, helmet, mirrors, animated DRS rear flap and compound-colored tire stripes.
 - Six fictional teams with distinct paint schemes and car numbers: **Apex GP**, **Azure Racing**, **Volt Motorsport**, **Nova GP**, **Orbit Racing**, and **Titan Racing**.
-- Full closed 3D circuit with textured asphalt and grass, white lines, red-and-white kerbs, runoff areas, grid markings, barriers, trees, pit complex, grandstand, timing gantry, braking-marker boards, floodlights, original sponsor banners and distant hills.
-- Selectable 3- or 5-lap race against five autonomous opponents, Rookie/Pro/Expert difficulty, basic overtaking/contact slowdown, lap clock, best lap, live running order, and finishing classification.
+- Four selectable closed-loop 3D circuits: **Apex Circuit** (woodland), **Harbor Sprint** (coastal), **Canyon Crest** (desert), and **Alpine Ridge** (mountain), each with its own racing geometry, scenery palette, pit area and minimap. Sector lines and pit-box markers are displayed on the course and overhead maps.
+- Play **Grand Prix** races (3 or 5 laps) against five AI opponents at Rookie/Pro/Expert difficulty, or drive a **solo Time Trial** with your own lap records saved separately for each circuit when browser storage is available. Includes lap clock, classification and finishing screen.
 - Fully manual player steering and throttle with no driving autopilot, speed-dependent drag, runoff penalties and barrier impacts, DRS straight-line reduction in drag, and ERS battery use/recharge.
 - Chase, cockpit and broadcast-style rear-chase cameras, adjustable perspective at speed, animated steering and tires.
 - On-screen speedometer (km/h), estimated gear, rev bar, battery meter, DRS indicator, and live minimap.
@@ -19,9 +19,13 @@ Built with [Three.js](https://threejs.org/) and [Vite](https://vite.dev/). All 3
 - Keyboard and responsive touch controls, pause/restart, sound toggle, and synthesized engine noise.
 - Automated unit tests for racing math and vehicle systems, plus GitHub Actions build/test checks.
 
+## Circuit selection and game modes
+
+On the team-selection screen, choose one of four original circuits using its overhead preview, then select **Grand Prix** or **Time Trial**, race length and (for Grand Prix) rival difficulty. Switching tracks rebuilds the full 3D course, pit lane and animated pit crew, and updates the live minimap. **Time Trial** is solo: there are no AI competitors. A personal best lap is saved per course in browser storage when available. This does not add licensed tracks, online multiplayer, fuel simulation, race stewards, safety cars or realistic wheel-by-wheel suspension.
+
 ## Race options
 
-Use **3 laps** for a quick race or **5 laps** for a longer challenge. Opponent skill can be set to **Rookie**, **Pro** or **Expert**. The options apply to newly started races. **You control your own car entirely**; only rival cars use AI. The game will not steer your car around bends or brake for you. If you run into the barrier, steer back onto the circuit or press **R** for a deliberate reset.
+Use **3 laps** for a quick race or **5 laps** for a longer challenge. You can also choose a solo time trial. Opponent skill can be set to **Rookie**, **Pro** or **Expert**. The options apply to newly started races. **You control your own car entirely**; only rival cars use AI. The game will not steer your car around bends or brake for you. If you run into the barrier, steer back onto the circuit or press **R** for a deliberate reset.
 
 ## Run locally
 
