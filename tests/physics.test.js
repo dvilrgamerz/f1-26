@@ -71,9 +71,12 @@ test('A and Left Arrow steer left; D and Right Arrow steer right', () => {
   const right = createDriverState();
   left.speed = 34;
   right.speed = 34;
+  // Steering symmetry is exact on a straight. On a bend the circuit itself
+  // rotates, so left/right trajectories correctly differ relative to it.
+  const straight = { ...track, curvatureAt: () => 0 };
   for (let i = 0; i < 25; i++) {
-    stepPlayer(left, { steer: steeringAxis(true, false), throttle: true }, 0.02, track);
-    stepPlayer(right, { steer: steeringAxis(false, true), throttle: true }, 0.02, track);
+    stepPlayer(left, { steer: steeringAxis(true, false), throttle: true }, 0.02, straight);
+    stepPlayer(right, { steer: steeringAxis(false, true), throttle: true }, 0.02, straight);
   }
   assert.ok(left.offset < -0.01, 'A must move toward left of racing direction');
   assert.ok(right.offset > 0.01, 'D must move toward right of racing direction');
