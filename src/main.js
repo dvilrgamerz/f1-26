@@ -617,19 +617,80 @@ function updateCars(dt) {
 
 const mini = $('minimap');
 const minimapCtx = mini.getContext('2d');
-const route = [];
-for (let i = 0; i <= 210; i++) {
-  const pt = track.sample(track.length * i / 210).position;
-  route.push({ x: pt.x, z: pt.z });
+const preview = $('circuit-preview');
+const previewCtx = preview.getContext('2d');
+let route = [];
+let mapBounds = null;
+
+function mapPoint(position, width, height, padding) {
+  const rangeX = Math.max(1, mapBounds.maxX - mapBounds.minX);
+  const rangeZ = Math.max(1, mapBounds.maxZ - mapBounds.minZ);
+  const scale = Math.min((width - padding * 2) / rangeX, (height - padding * 2) / rangeZ);
+  return {
+    x: width * 0.5 + (position.x - (mapBounds.minX + mapBounds.maxX) * 0.5) * scale,
+    y: height * 0.5 + (position.z - (mapBounds.minZ + mapBounds.maxZ) * 0.5) * scale
+  };
 }
-const minX = Math.min(...route.map(p => p.x));
-const maxX = Math.max(...route.map(p => p.x));
-const minZ = Math.min(...route.map(p => p.z));
-const maxZ = Math.max(...route.map(p => p.z));
-const toMap = p => ({
-  x: 13 + (p.x - minX) / (maxX - minX) * 184,
-  y: 12 + (p.z - minZ) / (maxZ - minZ) * 155
-});
+
+const toMap = position => mapPoint(position, mini.width, mini.height, 12);
+const toPreview = position => mapPoint(position, preview.width, preview.height, 10);
+
+function rebuildMinimap() {
+  route = [];
+  for (let i = 0; i <= 260; i++) {
+    const p = track.sample(track.length * i / 260).position;
+    route.push({ x: p.x, z: p.z });
+  }
+  mapBounds = {
+    minX: Math.min(...route.map(p => p.x)),
+    maxX: Math.max(...route.map(p => p.x)),
+    minZ: Math.min(...route.map(p => p.z)),
+    maxZ: Math.max(...route.map(p => p.z))
+  };
+  drawCircuitPreview();
+}
+
+function drawCircuitPreview() {
+  if (!route.length) return;
+  const ctx = previewCtx;
+  const backgrounds = {
+    woodland: '#142b30', coastal: '#0d3445',
+    desert: '#3c2922', alpine: '#182e3b'
+  };
+  ctx.fillStyle = backgrounds[track.profile.landscape] || '#0c2030';
+  ctx.fillRect(0, 0, preview.width, preview.height);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  route.forEach((point, index) => {
+    const p = toPreview(point);
+    if (index === 0) ctx.moveTo(p.x, p.y);
+    else ctx.lineTo(p.x, p.y);
+  });
+  ctx.strokeStyle = '#4b6b7b';
+  ctx.lineWidth = 10;
+  ctx.stroke();
+  ctx.strokeStyle = '#e5eff4';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  for (const fraction of SECTOR_FRACTIONS.slice(1)) {
+    const p = toPreview(track.sample(track.length * fraction).position);
+    ctx.beginPath();
+    ctx.fillStyle = '#64d7f2';
+    ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const start = toPreview(track.sample(0).position);
+  ctx.fillStyle = '#fb5067';
+  ctx.fillRect(start.x - 4, start.y - 4, 8, 8);
+  const pitBox = toPreview(track.sample(PIT.box, PIT.offset).position);
+  ctx.fillStyle = '#6bffb3';
+  ctx.beginPath();
+  ctx.arc(pitBox.x, pitBox.y, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+rebuildMinimap();
 
 function drawMinimap() {
   if (phase === 'menu') return;
@@ -648,6 +709,17 @@ function drawMinimap() {
   ctx.strokeStyle = '#9fb0ba';
   ctx.lineWidth = 5;
   ctx.stroke();
+  // Numbered sector marks remain aligned with the currently selected course.
+  ctx.font = '800 10px Inter,sans-serif';
+  ctx.textAlign = 'center';
+  SECTOR_FRACTIONS.slice(1).forEach((fraction, index) => {
+    const p = toMap(track.sample(track.length * fraction).position);
+    ctx.fillStyle = '#5de1f7';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillText('S' + (index + 2), p.x, p.y - 8);
+  });
   // Pit lane and stop location are separate from the racing line.
   ctx.beginPath();
   for(let i=0;i<=62;i++) {
@@ -662,14 +734,14 @@ function drawMinimap() {
   ctx.fillStyle='#5cffbe';
   ctx.fillRect(pitMarker.x-4,pitMarker.y-4,8,8);
   for (const ai of rivals) {
-    const p = toMap(track.sample(ai.distance).position);
+    const p = toMap(track.sample(ai.distance, ai.offset).position);
     ctx.fillStyle = ai.team.color;
     ctx.beginPath();
     ctx.arc(p.x, p.y, 4.2, 0, 2 * Math.PI);
     ctx.fill();
   }
   if (player) {
-    const p = toMap(track.sample(player.distance).position);
+    const p = toMap(track.sample(player.distance, player.offset).position);
     ctx.fillStyle = '#ffffff';
     ctx.strokeStyle = '#f94358';
     ctx.lineWidth = 3;
