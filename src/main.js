@@ -289,6 +289,7 @@ function resetToTrack() {
   if (!player || phase !== 'racing') return;
   player.offset = 0;
   player.heading = 0;
+  player.steer = 0;
   player.speed = Math.min(18, player.speed);
   player.drs = false;
   drsRequest = false;
@@ -407,7 +408,7 @@ function raceTick(dt) {
     lastCollisionTime = raceTime;
     toast('CONTACT · SPEED LOST');
   }
-  if (player.justReset) toast('TRACK LIMITS · CAR RECOVERED');
+  if (player.justReset) toast('BARRIER IMPACT · STEER BACK OR PRESS R');
   if (player.offTrack) $('track-warning').classList.remove('hidden');
   else $('track-warning').classList.add('hidden');
 
@@ -585,6 +586,7 @@ function animate(stamp) {
     countdownRemaining -= dt;
     if (countdownRemaining <= 0) {
       phase = 'racing';
+      toast('MANUAL DRIVE · W ACCELERATE · A/D STEER');
       $('countdown').textContent = 'GO!';
       $('countdown').classList.add('go');
       setTimeout(() => $('countdown').classList.add('hidden'), 770);

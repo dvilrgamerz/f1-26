@@ -56,31 +56,35 @@ export function stepPlayer(state, input, dt, track) {
     0, 98
   );
 
-  // Approximate lateral grip ceiling (high-downforce open-wheel car).
-  const gripSpeed = Math.sqrt(44 / Math.max(curvature, 0.0002));
-  if (state.speed > gripSpeed * 1.08) {
-    state.speed = Math.max(gripSpeed * 1.08, state.speed - (state.speed - gripSpeed) * 1.0 * dt);
-  }
+  // MANUAL DRIVING: the player's car never inherits the track's steering angle.
+  // Coordinates are relative to the racing-line spline, but we subtract the
+  // tangent's rotation so zero steering preserves the car's WORLD heading.
+  // With no steering on a bend, the player runs wide instead of following it.
+  const signedCurvature = track.curvatureAt(state.distance);
+  const maximumYawRate = clamp((onRoad ? 46 : 19) / Math.max(state.speed, 12), 0.12, 1.25);
+  const yawRate = clamp(state.steer * 1.25, -maximumYawRate, maximumYawRate);
+  state.lateralG = Math.abs(yawRate * state.speed) / 9.81;
+  state.grip = clamp(1 - Math.max(0, state.lateralG - 4.4) * 0.14 - (onRoad ? 0 : 0.25), 0.45, 1);
 
-  // Steering assist follows the circuit curvature while allowing real lane changes.
-  // It makes both keyboard and touch play achievable without a force-feedback wheel.
-  const speedRatio = clamp(state.speed / 92, 0, 1);
-  const desiredHeading = state.steer * (0.15 - 0.085 * speedRatio) * (onRoad ? 1 : 0.72);
-  state.heading += (desiredHeading - state.heading) * Math.min(1, dt * (onRoad ? 5.6 : 3.4));
-  state.lateralG = Math.abs(curvature) * state.speed * state.speed / 9.81;
-  state.grip = clamp(1 - Math.max(0, state.lateralG - 4.2) * 0.12 - (onRoad ? 0 : 0.3), 0.42, 1);
+  // Frenet frame: longitudinal progress is adjusted for lateral track offset.
+  // A manual steering impulse changes world yaw, NOT an auto-steering lane target.
+  const distanceStep = Math.cos(state.heading) * state.speed * dt /
+    clamp(1 - signedCurvature * state.offset, 0.35, 1.65);
   state.offset += Math.sin(state.heading) * state.speed * dt;
-  state.distance += Math.cos(state.heading) * state.speed * dt;
+  state.distance = Math.max(0, state.distance + distanceStep);
+  state.heading += yawRate * dt - signedCurvature * distanceStep;
+  state.heading = Math.atan2(Math.sin(state.heading), Math.cos(state.heading));
 
   const boundary = track.width / 2;
   state.offTrack = Math.abs(state.offset) > boundary;
   state.justReset = false;
-  if (Math.abs(state.offset) > boundary + 21) {
-    state.offset = Math.sign(state.offset) * (boundary - 0.6);
-    state.speed = Math.min(state.speed, 16);
-    state.heading = 0;
+  // Barriers block the car; they do not teleport it onto the racing line.
+  const barrierCenterLimit = boundary + 4.7;
+  if (Math.abs(state.offset) > barrierCenterLimit) {
+    state.offset = Math.sign(state.offset) * barrierCenterLimit;
+    state.speed = Math.min(state.speed * 0.28, 8);
     state.drs = false;
-    state.justReset = true;
+    state.justReset = true; // Legacy event flag: now means barrier impact, not auto-reset.
   }
   state.finished = isFinished(state.distance, track.length, track.laps);
   return state;

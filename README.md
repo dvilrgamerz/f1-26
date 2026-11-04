@@ -12,7 +12,7 @@ Built with [Three.js](https://threejs.org/) and [Vite](https://vite.dev/). All 3
 - Six fictional teams with distinct paint schemes and car numbers: **Apex GP**, **Azure Racing**, **Volt Motorsport**, **Nova GP**, **Orbit Racing**, and **Titan Racing**.
 - Full closed 3D circuit with textured asphalt and grass, white lines, red-and-white kerbs, runoff areas, grid markings, barriers, trees, pit complex, grandstand, timing gantry, braking-marker boards, floodlights, original sponsor banners and distant hills.
 - Selectable 3- or 5-lap race against five autonomous opponents, Rookie/Pro/Expert difficulty, basic overtaking/contact slowdown, lap clock, best lap, live running order, and finishing classification.
-- Acceleration, braking, steering, speed-dependent drag, off-track penalties, assisted handling, DRS straight-line reduction in drag, and ERS battery use/recharge.
+- Fully manual player steering and throttle with no driving autopilot, speed-dependent drag, runoff penalties and barrier impacts, DRS straight-line reduction in drag, and ERS battery use/recharge.
 - Chase, cockpit and broadcast-style rear-chase cameras, adjustable perspective at speed, animated steering and tires.
 - On-screen speedometer (km/h), estimated gear, rev bar, battery meter, DRS indicator, and live minimap.
 - Keyboard and responsive touch controls, pause/restart, sound toggle, and synthesized engine noise.
@@ -20,7 +20,7 @@ Built with [Three.js](https://threejs.org/) and [Vite](https://vite.dev/). All 3
 
 ## Race options
 
-Use **3 laps** for a quick race or **5 laps** for a longer challenge. Opponent skill can be set to **Rookie**, **Pro** or **Expert**. The options apply to newly started races.
+Use **3 laps** for a quick race or **5 laps** for a longer challenge. Opponent skill can be set to **Rookie**, **Pro** or **Expert**. The options apply to newly started races. **You control your own car entirely**; only rival cars use AI. The game will not steer your car around bends or brake for you. If you run into the barrier, steer back onto the circuit or press **R** for a deliberate reset.
 
 ## Run locally
 
@@ -55,7 +55,7 @@ The static output is in `dist/`. Deploy that directory to a static hosting provi
 | D / Right Arrow | Steer right (toward car's right side) |
 | Left/Right Shift or E (hold) | Deploy ERS battery boost |
 | F | Arm/disarm DRS; active on fast straight sections |
-| C | Switch chase / cockpit camera |
+| C | Switch chase / cockpit / rear chase camera |
 | M | Mute/unmute engine |
 | P / Escape | Pause/resume |
 | R | Return to racing line with speed penalty |

@@ -27,6 +27,9 @@ try {
   // Wait for the actual countdown to finish even with slow software WebGL rendering.
   await page.waitForFunction(() => document.querySelector('#countdown').classList.contains('hidden'),
     null, { timeout: 45000 });
+  // The player must not start rolling by itself; AI opponents may still race.
+  await page.waitForTimeout(500);
+  assert.equal(Number(await page.locator('#speed').innerText()), 0, 'No player autopilot acceleration');
   await page.keyboard.down('w');
   await page.waitForFunction(() => Number(document.querySelector('#speed')?.textContent) > 0,
     null, { timeout: 30000 });

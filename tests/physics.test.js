@@ -45,13 +45,14 @@ test('DRS requires a fast straight and disables on a corner', () => {
   stepPlayer(s, { drs: true }, 0.02, { ...track, curvatureAt: () => 0.012 });
   assert.equal(s.drs, false);
 });
-test('off-track car slows down and cannot disappear infinitely away', () => {
+test('off-track car hits a barrier without being auto-reset onto the racing line', () => {
   const s = createDriverState(0, 40);
   s.speed = 90;
   stepPlayer(s, { throttle: true }, 0.02, track);
-  assert.equal(s.justReset, true);
-  assert.ok(Math.abs(s.offset) < track.width / 2);
-  assert.ok(s.speed <= 16);
+  assert.equal(s.justReset, true); // impact flag, not a position reset
+  assert.ok(Math.abs(s.offset) > track.width / 2, 'car must stay outside track after impact');
+  assert.ok(Math.abs(s.offset) <= track.width / 2 + 4.7);
+  assert.ok(s.speed <= 8);
 });
 test('AI advances independently and standings are distance ordered', () => {
   const p = { ...createDriverState(50), name: 'YOU' };
@@ -88,4 +89,35 @@ test('one collision does not register dozens of contacts during repeated physics
   assert.equal(preventOverlaps(p, [rival], track, 0.016), false);
   assert.equal(p.collisions, 1);
   assert.ok(p.contactCooldown > 1);
+});
+
+test('manual driving does not follow a bend with neutral steering', () => {
+  const turnTrack = { ...track, curvatureAt: () => 0.011 };
+  const car = createDriverState();
+  car.speed = 37;
+  for (let i = 0; i < 25; i++) stepPlayer(car, { throttle: true }, 0.02, turnTrack);
+  assert.equal(car.steer, 0);
+  assert.ok(car.heading < -0.12, 'relative heading must drift opposite the rotating circuit');
+  assert.ok(car.offset < -0.01, 'car must leave the racing line without steering');
+});
+
+test('manual cornering requires input and is not driven by automatic speed control', () => {
+  const bend = { ...track, curvatureAt: () => 0.012 };
+  const neutral = createDriverState(100);
+  const steering = createDriverState(100);
+  neutral.speed = steering.speed = 42;
+  for (let i = 0; i < 28; i++) {
+    stepPlayer(neutral, { throttle: true, steer: 0 }, 0.02, bend);
+    stepPlayer(steering, { throttle: true, steer: 1 }, 0.02, bend);
+  }
+  assert.ok(steering.offset > neutral.offset + 1, 'player input must determine the cornering line');
+  assert.ok(neutral.speed > 0, 'player should not be auto-braked for approaching a corner');
+});
+
+test('car remains stationary without throttle or outside forces', () => {
+  const car = createDriverState();
+  for (let i = 0; i < 100; i++) stepPlayer(car, {}, 0.02, track);
+  assert.equal(car.speed, 0);
+  assert.equal(car.distance, 0);
+  assert.equal(car.offset, 0);
 });
