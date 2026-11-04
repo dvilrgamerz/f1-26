@@ -25,7 +25,8 @@ try {
   await page.waitForFunction(() => document.querySelector('#countdown').classList.contains('hidden'),
     null, { timeout: 45000 });
   await page.keyboard.down('w');
-  await page.waitForTimeout(1200);
+  await page.waitForFunction(() => Number(document.querySelector('#speed')?.textContent) > 0,
+    null, { timeout: 30000 });
   await page.keyboard.up('w');
   const speed = Number(await page.locator('#speed').innerText());
   assert.ok(speed > 0, 'Car should accelerate when W is pressed; got ' + speed);
