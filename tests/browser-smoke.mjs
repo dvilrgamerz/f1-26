@@ -34,6 +34,15 @@ try {
   assert.equal(await page.locator('#driver-grid .driver-card').count(),2);
   await page.getByRole('button', { name: 'Select Ferrari' }).click();
   await page.getByRole('button', { name: 'Drive as Lewis Hamilton' }).click();
+  // Exercise both race-grid sizes without running an expensive 22-car race.
+  await page.getByRole('button', { name: '22 CARS' }).click();
+  assert.equal(await page.evaluate(() => window.__pitSmoke.details().rivalCount),21);
+  await page.getByRole('button', { name: 'PERFORMANCE' }).click();
+  assert.equal(await page.evaluate(() => window.__pitSmoke.details().detailsVisible),false);
+  await page.getByRole('button', { name: 'HIGH DETAIL' }).click();
+  assert.equal(await page.evaluate(() => window.__pitSmoke.details().detailsVisible),true);
+  await page.getByRole('button', { name: '11 CARS' }).click();
+  assert.equal(await page.evaluate(() => window.__pitSmoke.details().rivalCount),10);
   await page.getByRole('button', { name: '5 LAPS' }).click();
   await page.getByRole('button', { name: 'EXPERT' }).click();
   await page.getByRole('button', { name: 'PRECISION' }).click();
@@ -107,6 +116,7 @@ try {
   phonePage.on('pageerror', err => errors.push(err.message));
   await phonePage.goto('http://127.0.0.1:5173', { waitUntil: 'domcontentloaded', timeout: 45000 });
   await phonePage.locator('#team-grid .team-card').first().waitFor({ timeout: 45000 });
+  assert.equal(await phonePage.getByRole('button', { name: 'PERFORMANCE' }).getAttribute('aria-pressed'),'true');
   await phonePage.getByRole('button', { name: /START RACE/ }).click();
   assert.equal(await phonePage.locator('#touch-controls').isVisible(), true);
   await phonePage.screenshot({ path: '/tmp/f1-26-mobile.png' });
