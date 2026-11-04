@@ -515,7 +515,7 @@ function updateCamera(dt, elapsed) {
     playerModel.localToWorld(desired.set(-14 - player.speed * 0.048, 6.1 + player.speed * 0.011, 0));
     playerModel.localToWorld(target.set(7.5 + player.speed * 0.05, 1.3, 0));
   } else {
-    playerModel.localToWorld(desired.set(-0.16, 1.65, 0));
+    playerModel.localToWorld(desired.set(0.27, 1.79, 0));
     playerModel.localToWorld(target.set(19, 1.42, 0));
   }
   const response = (cameraMode === 1 && phase !== 'menu') ? 16 : 5;
