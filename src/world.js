@@ -6,14 +6,6 @@ export const CIRCUIT_NAME = 'APEX CIRCUIT';
 export const CIRCUIT_WIDTH = 18;
 export const RACE_LAPS = 3;
 
-const POINTS = [
-  [-245, -70], [-220, -140], [-155, -176], [-70, -164],
-  [18, -168], [115, -179], [215, -137], [255, -73],
-  [260, 3], [196, 47], [166, 109], [92, 148],
-  [7, 141], [-66, 113], [-127, 153], [-208, 144],
-  [-270, 86], [-286, -2]
-];
-
 function makeRibbon(curve, width, offset, y, segments, material, colorful = false) {
   const positions = [];
   const colors = [];
