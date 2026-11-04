@@ -1082,7 +1082,7 @@ if(import.meta.env.DEV && new URLSearchParams(location.search).has('pitSmoke')) 
       updatePitHUD();
       return true;
     },
-    details(){ return {status:pit.status, compound:player.compound,displayCompound:playerModel.userData.compound,wear:player.tireWear,stops:pit.stopped,crewCount:pitCrew.group.children.length}; }
+    details(){ return {status:pit.status, compound:player.compound,displayCompound:playerModel.userData.compound,wear:player.tireWear,stops:pit.stopped,crewCount:pitCrew.group.children.length, rivalCount:rivals.length, graphics:selectedQuality, detailsVisible:trackWorld.userData.detailGroup?.visible}; }
   };
 }
 createTeamCards();
