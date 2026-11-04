@@ -1,7 +1,81 @@
 # F1 26 — Apex Circuit
 
-Original, browser-based 3D open-wheel racing game. Built with Three.js and Vite.
+An **original, unofficial 3D open-wheel racing game** for desktop and mobile browsers.
 
-## Status
+Built with [Three.js](https://threejs.org/) and [Vite](https://vite.dev/). All 3D vehicles, circuit shapes, liveries and game logic are procedurally modeled in code. No paid game assets or Formula One team logos are used.
 
-Initial repository setup. Game implementation is being added.
+> **Scope:** This is a playable independent *arcade racing prototype*, **not** a licensed Formula 1 game, official F1 26 product, advanced vehicle simulator, or a production-ready commercial game. It has one handcrafted circuit and six fictional teams. It does not include online multiplayer, pit strategy, real tire wear, damage simulation, licensed tracks, or real F1 drivers.
+
+## Features
+
+- Controllable 3D single-seat, open-wheel racing car with moving wheels, visible steering, suspension, halo, front/rear wings, helmet, mirrors, and animated DRS rear flap.
+- Six fictional teams with distinct paint schemes and car numbers: **Apex GP**, **Azure Racing**, **Volt Motorsport**, **Nova GP**, **Orbit Racing**, and **Titan Racing**.
+- Full closed 3D circuit with asphalt, white lines, red-and-white kerbs, runoff areas, grid markings, barriers, trees, pit complex, grandstand, and timing gantry.
+- Three-lap race against five autonomous opponents, basic overtaking/contact slowdown, lap clock, best lap, live running order, and finishing classification.
+- Acceleration, braking, steering, speed-dependent drag, off-track penalties, assisted handling, DRS straight-line reduction in drag, and ERS battery use/recharge.
+- Chase camera and cockpit camera, adjustable perspective at speed, animated steering and tires.
+- On-screen speedometer (km/h), estimated gear, rev bar, battery meter, DRS indicator, and live minimap.
+- Keyboard and responsive touch controls, pause/restart, sound toggle, and synthesized engine noise.
+- Automated unit tests for racing math and vehicle systems, plus GitHub Actions build/test checks.
+
+## Run locally
+
+Install Node.js **20.19+ or 22.12+**, then run:
+
+```bash
+git clone https://github.com/dvilrgamerz/f1-26.git
+cd f1-26
+npm install
+npm run dev
+```
+
+Open the local address shown by Vite (normally http://localhost:5173).
+
+For a production build:
+
+```bash
+npm test
+npm run build
+npm run preview
+```
+
+The static output is in `dist/`. Deploy that directory to a static hosting provider; a Node server is not required for the production game.
+
+### Keyboard controls
+
+| Input | Action |
+| --- | --- |
+| W / Up Arrow | Accelerate |
+| S / Down Arrow / Space | Brake |
+| A / Left Arrow | Steer left |
+| D / Right Arrow | Steer right |
+| Left/Right Shift or E (hold) | Deploy ERS battery boost |
+| F | Arm/disarm DRS; active on fast straight sections |
+| C | Switch chase / cockpit camera |
+| M | Mute/unmute engine |
+| P / Escape | Pause/resume |
+| R | Return to racing line with speed penalty |
+| Enter (team screen) | Start race |
+
+On touch devices, hold the **steering**, **throttle**, **brake**, or **ERS** buttons. Tap **DRS** to arm/disarm the flap. DRS is only active while on a sufficiently straight section above 115 km/h. Tap the header camera and sound buttons for the remaining actions.
+
+## Implementation layout
+
+- `src/main.js` — renderer, camera, race loop, UI, AI orchestration, input, engine sound.
+- `src/world.js` — procedural circuit, track coordinate system, curvature, landscaping and buildings.
+- `src/car.js` — 3D car meshes, wheel animation, front steering and rear flap.
+- `src/physics.js` — deterministic track-relative handling, DRS/ERS, opponents, standings and collision slowdown.
+- `src/styles.css` — desktop/mobile layout.
+- `tests/physics.test.js` — unit tests (Node's built-in test runner).
+- `.github/workflows/ci.yml` — automatic tests and production build for each push.
+
+## Design and current limitations
+
+Vehicle control uses track-relative steering assistance rather than a true rigid-body suspension and tire dynamics solver. This avoids unplayable steering on phone screens, but it is not simulation-grade physics. AI cars follow precomputed circuit positions and do not yet plan racing lines or defend dynamically. Collisions currently use simplified proximity-based slowdown rather than physical deformation. There is no persistence or multiplayer.
+
+Visuals are generated from geometric primitives and canvas textures; this keeps the project lightweight, but it cannot match a commercial F1 title's photogrammetry, licensed car scans, or visual effects. The game requires a WebGL-capable browser. Quality and frame rate depend on device hardware.
+
+## Legal
+
+**F1 26 — Apex Circuit** is an independent, unofficial fan-made prototype. It is **not endorsed by, affiliated with, or licensed by Formula 1, FOM, FIA, Electronic Arts, or any racing team**. Names and models of its teams/cars are fictional. The repository title was chosen by its owner; do not market it as an official F1 product.
+
