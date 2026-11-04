@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#08111e" />
+  <meta name="description" content="F1 26: Apex Circuit — a free original 3D open-wheel racing game." />
+  <title>F1 26 · Apex Circuit</title>
+  <link rel="stylesheet" href="/src/styles.css" />
+</head>
+<body>
+  <main id="app">
+    <div id="viewport" aria-label="3D racing game"></div>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <header class="game-header">
+      <div class="brand"><span class="brand-mark">F1<span>26</span></span><small>APEX CIRCUIT</small></div>
+      <div id="race-top" class="race-top hidden">
+        <div><small>POSITION</small><strong id="position">6 <span>/ 6</span></strong></div>
+        <div><small>LAP</small><strong id="lap">1 <span>/ 3</span></strong></div>
+        <div><small>RACE TIME</small><strong id="race-time">00:00.000</strong></div>
+        <div><small>BEST LAP</small><strong id="best-lap">—</strong></div>
+      </div>
+      <div class="header-actions">
+        <button id="camera-btn" class="icon-button" aria-label="Switch camera" title="Switch camera (C)">CAM</button>
+        <button id="sound-btn" class="icon-button" aria-label="Toggle audio" title="Toggle engine sound (M)">SND</button>
+        <button id="pause-btn" class="icon-button" aria-label="Pause game" title="Pause (P)">Ⅱ</button>
+      </div>
+    </header>
+
+    <section id="menu" class="overlay menu-overlay">
+      <div class="menu-panel">
+        <div class="eyebrow">CHAMPIONSHIP EDITION · 2026</div>
+        <h1>OWN THE<br /><em>RACING LINE.</em></h1>
+        <p>Six original racing teams. Detailed open-wheel cars. Full 3D circuit. Real-time opponents. Three laps to the flag.</p>
+        <div class="select-heading"><span>SELECT YOUR TEAM</span><span id="team-label">01 / 06</span></div>
+        <div id="team-grid" class="team-grid" aria-label="Select racing team"></div>
+        <div class="menu-bottom">
+          <div class="menu-facts"><span>3 LAPS</span><span>6 DRIVERS</span><span>DRS + ERS</span><span>2 CAMERAS</span></div>
+          <button id="start-btn" class="primary-button">START RACE <span>→</span></button>
+        </div>
+        <div class="controls-help"><strong>KEYBOARD:</strong> W/↑ accelerate · S/↓ brake · A/D steer · Shift ERS · F DRS · C camera · P pause · R reset. <strong>MOBILE:</strong> on-screen buttons.</div>
+      </div>
+    </section>
+
+    <div id="countdown" class="countdown hidden" aria-live="assertive">3</div>
+    <div id="track-warning" class="track-warning hidden" role="status">OFF TRACK · RETURN TO CIRCUIT</div>
+    <div id="race-banner" class="race-banner hidden" aria-live="polite"></div>
+
+    <aside id="leaderboard" class="leaderboard hidden">
+      <div class="panel-title">LIVE CLASSIFICATION <span>RACE</span></div>
+      <div id="leader-list"></div>
+    </aside>
+
+    <aside id="minimap-panel" class="minimap-panel hidden">
+      <div class="panel-title">APEX CIRCUIT <span>MAP</span></div>
+      <canvas id="minimap" width="210" height="180" aria-label="Live overhead circuit map"></canvas>
+    </aside>
+
+    <div id="telemetry" class="telemetry hidden">
+      <div class="telemetry-left"><span class="hud-label">DRS</span><strong id="drs-indicator">OFF</strong><span class="hud-label">ERS BATTERY</span><div class="battery"><div id="battery-fill"></div></div><span id="ers-pct">100%</span></div>
+      <div class="speed-wrap"><span class="hud-label">SPEED</span><div><span id="speed">000</span><span class="speed-unit">KM/H</span></div><div class="rev-meter"><div id="rev-fill"></div></div></div>
+      <div class="gear-wrap"><span class="hud-label">GEAR</span><strong id="gear">N</strong><span id="surface-status">TRACK</span></div>
+    </div>
+
+    <nav id="touch-controls" class="touch-controls hidden" aria-label="Touch racing controls">
+      <div class="touch-steering">
+        <button class="touch-btn steer" data-action="left" aria-label="Steer left">◀</button>
+        <button class="touch-btn steer" data-action="right" aria-label="Steer right">▶</button>
+      </div>
+      <div class="touch-power">
+        <button class="touch-btn utility" data-action="drs" aria-label="Toggle DRS">DRS</button>
+        <button class="touch-btn utility" data-action="ers" aria-label="Deploy ERS">ERS</button>
+      </div>
+      <div class="touch-pedals">
+        <button class="touch-btn brake" data-action="brake">BRAKE</button>
+        <button class="touch-btn throttle" data-action="throttle">THROTTLE</button>
+      </div>
+    </nav>
+
+    <section id="pause-overlay" class="overlay hidden" role="dialog" aria-modal="true">
+      <div class="dialog-panel"><div class="eyebrow">RACE CONTROL</div><h2>PAUSED</h2><p>Take a break. Your race is frozen.</p><button id="resume-btn" class="primary-button">RESUME RACE</button><button id="restart-from-pause" class="secondary-button">RESTART RACE</button><button id="garage-from-pause" class="secondary-button">TEAM SELECTION</button></div>
+    </section>
+
+    <section id="finish-overlay" class="overlay hidden" role="dialog" aria-modal="true">
+      <div class="dialog-panel"><div class="eyebrow">CHEQUERED FLAG</div><h2 id="finish-title">RACE COMPLETE</h2><p id="finish-message"></p><div id="finish-stats" class="finish-stats"></div><button id="again-btn" class="primary-button">RACE AGAIN</button><button id="garage-btn" class="secondary-button">CHANGE TEAM</button></div>
+    </section>
+    <div id="toast" class="toast hidden" role="status"></div>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
