@@ -29,7 +29,7 @@ export function formatTime(seconds) {
 
 export function createDriverState(distance = 0, offset = 0) {
   return {
-    distance, offset, speed: 0, heading: 0, ers: 100, drs: false,
+    distance, offset, speed: 0, heading: 0, ers: 100, aeroOpen: false,
     finished: false, collisions: 0, offTrack: false, justReset: false,
     steer: 0, lateralG: 0, grip: 1, contactCooldown: 0,
     compound: 'medium', tireWear: 0, tireTemp: 85, brakeTemp: 315,
@@ -47,14 +47,14 @@ export function stepPlayer(state, input, dt, track) {
   const curvature = Math.abs(track.curvatureAt(state.distance));
   const inPitLane = isPitLanePosition(state.distance, state.offset, track.length);
   const onRoad = Math.abs(state.offset) <= track.width / 2 + 0.7 || inPitLane;
-  const drsAllowed = onRoad && !inPitLane && !input.brake && curvature < 0.0042 && state.speed >= 32;
-  state.drs = !!input.drs && drsAllowed;
+  const aeroAllowed = onRoad && !inPitLane && !input.brake && !!input.throttle && curvature < 0.0042 && state.speed >= 32;
+  state.aeroOpen = !!input.aero && aeroAllowed;
   const useErs = !!input.ers && !!input.throttle && !input.brake && state.ers > 2 && state.speed > 5;
   state.throttleLevel += ((input.throttle && !input.brake ? 1 : 0) - state.throttleLevel) *
     (1-Math.exp(-dt*(input.handling==='precision'?12:9)));
   state.ers = clamp(state.ers + (useErs ? -19 : input.brake ? 15 : 3.2) * dt, 0, 100);
 
-  const aero = state.drs ? 0.00048 : 0.00077;
+  const aero = state.aeroOpen ? 0.00048 : 0.00077;
   const drag = aero * state.speed * state.speed + 0.023 * state.speed + (input.throttle ? 0 : 1.7);
   const thermalGrip=tireGrip(state,onRoad);
   const usableTraction=clamp(thermalGrip,0.5,1.07);
@@ -106,7 +106,7 @@ export function stepPlayer(state, input, dt, track) {
   if (Math.abs(state.offset) > barrierCenterLimit) {
     state.offset = Math.sign(state.offset) * barrierCenterLimit;
     state.speed = Math.min(state.speed * 0.28, 8);
-    state.drs = false;
+    state.aeroOpen = false;
     state.justReset = true;
   }
   updateTires(state,dt,{onRoad,throttle:input.throttle,brake:input.brake});

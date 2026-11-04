@@ -90,7 +90,7 @@ export function stepPitStop(pit, driver, dt, trackLength, request = false) {
   if (pit.status === 'servicing') {
     driver.speed = 0;
     driver.steer = 0;
-    driver.drs = false;
+    driver.aeroOpen = false;
     pit.elapsed = Math.min(PIT.serviceTime, pit.elapsed + clamp(dt, 0, 0.05));
     if (!pit.changed && pit.elapsed >= PIT.changeAt) {
       pit.changed = true;
@@ -124,7 +124,7 @@ export function stepPitStop(pit, driver, dt, trackLength, request = false) {
     driver.heading = 0;
     driver.steer = 0;
     driver.speed = 0;
-    driver.drs = false;
+    driver.aeroOpen = false;
     pit.status = 'servicing';
     pit.elapsed = 0;
     pit.changed = false;

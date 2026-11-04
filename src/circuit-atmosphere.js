@@ -83,7 +83,7 @@ function addCrowds(scene,track){
     // Geometric humanoid head + jacket, all instances in only two draw calls.
     const people=200;
     const jackets=new THREE.InstancedMesh(new THREE.BoxGeometry(.55,.86,.38),
-      new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),people);
+      new THREE.MeshStandardMaterial({color:'#ffffff',roughness:1}),people);
     const heads=new THREE.InstancedMesh(new THREE.SphereGeometry(.21,6,4),
       mat('#d5a783'),people);
     const dummy=new THREE.Object3D();
@@ -173,7 +173,6 @@ function addRubberedRacingLine(scene,track){
 
 /** Simple broadcast helicopter flying above the circuit centre. */
 function addHelicopter(scene,track){
- const rng1=rng(912);
  const body=mat('#edf0f1',.3,.4);
  const dark=mat('#263a4b',.4,.55);
  const group=new THREE.Group();

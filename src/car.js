@@ -179,13 +179,18 @@ export function createCar(team, number = team.drivers?.[0]?.number ?? 26, highDe
     box(group, 0.19, 0.04, 0.61, accent, 3.12, 0.63, sign * 1.15);
   }
 
-  // Rear wing and animated DRS flap.
+  // Rear wing and animated ACTIVE AERO flap.
   for (const sign of [-1, 1]) {
     box(group, 0.83, 0.78, 0.065, primary, -2.61, 1.49, sign * 1.23);
     rod(group, [-2.28,0.70,sign*0.5], [-2.57,1.26,sign*0.55], 0.055, carbon);
   }
   box(group, 0.71, 0.12, 2.56, carbon, -2.60, 1.38, 0);
   const flap = box(group, 0.57, 0.09, 2.54, primary, -2.71, 1.82, 0);
+  // 2026 active aerodynamic front-wing elements move with the rear wing.
+  const frontFlaps=[];
+  for(const sign of [-1,1]){
+    frontFlaps.push(box(group,.35,.056,1.05,accent,2.83,.50,sign*.69));
+  }
   for (const side of [-1, 1]) {
     box(group, 0.19, 0.08, 0.28, accent, -2.45, 1.70, side * 0.98);
   }
@@ -272,13 +277,16 @@ export function createCar(team, number = team.drivers?.[0]?.number ?? 26, highDe
         material.dispose();
       }
     },
-    update(speed, steering, dt, drs = false) {
+    update(speed, steering, dt, aeroOpen = false) {
       this.spin -= (speed / 0.65) * dt;
       for (const wheel of wheels) {
         wheel.roll.rotation.z = this.spin;
         if (wheel.isFront) wheel.pivot.rotation.y = -steering * 0.18;
       }
-      flap.rotation.z += ((drs ? 0.28 : 0) - flap.rotation.z) * Math.min(1, dt * 8);
+      flap.rotation.z += ((aeroOpen ? 0.28 : 0) - flap.rotation.z) * Math.min(1, dt * 8);
+      for(const f of frontFlaps){
+        f.rotation.z+=((aeroOpen?-.17:0)-f.rotation.z)*Math.min(1,dt*8);
+      }
     }
   };
   return group;

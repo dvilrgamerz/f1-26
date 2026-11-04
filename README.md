@@ -8,7 +8,7 @@ Built with [Three.js](https://threejs.org/) and [Vite](https://vite.dev/). All 3
 
 ## Features
 
-- Controllable 3D single-seat, open-wheel racing car with moving wheels, visible steering, suspension, halo, front/rear wings, helmet, mirrors, animated DRS rear flap and compound-colored tire stripes.
+- Controllable 3D single-seat, open-wheel racing car with moving wheels, visible steering, suspension, halo, front/rear wings, helmet, mirrors, animated active front and rear wing elements and compound-colored tire stripes.
 - **11 named 2026 Formula 1 teams, all 22 regular driver choices with their official 2026 numbers**, and original simplified color-based car designs. The names and numbers are factual references; no team logo, official paintwork or affiliation is claimed.
 - Four selectable closed-loop 3D circuits: **Apex Circuit** (woodland), **Harbor Sprint** (coastal), **Canyon Crest** (desert), and **Alpine Ridge** (mountain). Each gains instanced safety fencing, three more crowded grandstands, animated marshal flags, camera posts, support trucks, skid marks, and a procedurally animated broadcast helicopter. Sector lines and pit-box markers are displayed on the course and overhead maps.
 - Play **Grand Prix** races (3 or 5 laps) against ten AI opponents (one per other 2026 team) at Rookie/Pro/Expert difficulty, or drive a **solo Time Trial** with your own lap records saved separately for each circuit when browser storage is available. Includes lap clock, classification and finishing screen.
@@ -58,8 +58,8 @@ The static output is in `dist/`. Deploy that directory to a static hosting provi
 | S / Down Arrow / Space | Brake |
 | A / Left Arrow | Steer left (toward car's left side) |
 | D / Right Arrow | Steer right (toward car's right side) |
-| Left/Right Shift or E (hold) | Deploy ERS battery boost |
-| F | Arm/disarm DRS; active on fast straight sections |
+| Left/Right Shift or E (hold) | Deploy the battery-powered Boost Mode |
+| F | Arm/disarm 2026 Active Aero Straight Mode on fast straight sections |
 | C | Switch chase / cockpit / rear chase camera |
 | M | Mute/unmute engine |
 | P / Escape | Pause/resume |
@@ -68,7 +68,7 @@ The static output is in `dist/`. Deploy that directory to a static hosting provi
 | 1 / 2 / 3 | Select soft / medium / hard compound for next pit stop |
 | Enter (team screen) | Start race |
 
-On touch devices, hold the **steering**, **throttle**, **brake**, or **ERS** buttons. Tap **DRS** to arm/disarm the flap. DRS is only active while on a sufficiently straight section above 115 km/h. Tap the header camera and sound buttons for the remaining actions.
+On touch devices, hold **steering**, **throttle**, **brake**, or **BOOST**. Tap **AERO** to arm/disarm Straight Mode. Active Aero only opens on a fast powered straight above 115 km/h and closes under braking. Tap the header camera and sound buttons for the remaining actions.
 
 ## Pit-stop instructions
 
@@ -85,7 +85,7 @@ This is a stylized interactive pit-stop simulation, not FIA-accurate real-world 
 - `src/main.js` — renderer, camera, race loop, UI, AI orchestration, input, engine sound.
 - `src/world.js` — procedural circuit, track coordinate system, curvature, landscaping and buildings.
 - `src/car.js` — 3D car meshes, wheel animation, front steering and rear flap.
-- `src/physics.js` — deterministic track-relative handling, DRS/ERS, opponents, standings and collision slowdown.
+- `src/physics.js` — deterministic track-relative handling, Active Aero/Boost, opponents, standings and collision slowdown.
 - `src/styles.css` — desktop/mobile layout.
 - `tests/physics.test.js` — unit tests (Node's built-in test runner).
 - `.github/workflows/ci.yml` — automatic tests and production build for each push.
@@ -110,3 +110,9 @@ Visuals are generated from geometric primitives and canvas textures; this keeps 
 ### Driving model
 
 The handling update adds a speed-dependent bicycle steering approximation (3.4 m reference wheelbase), capped yaw acceleration from tire/road grip, progressive input response, tire temperature and wear degradation, and brake-heat telemetry. **BALANCED** smooths keyboard input; **PRECISION** responds faster. Neither mode applies automatic steering, braking or acceleration. These are deliberately tuned game mechanics, not measured F1 tire, lap-time or car-performance specifications.
+
+### 2026 rules correction
+
+The legacy DRS function has been replaced with **Active Aero / Straight Mode**. The F key controls simplified opening of the front and rear aero flaps on straight sections; brakes and cornering close them. Shift / E is **Boost**, drawing from the energy store. This is game behavior, not an FIA ECU simulation.
+
+[Official Formula 1 2026 terminology update](https://corp.formula1.com/f1-2026-regulations-terminology-update/).

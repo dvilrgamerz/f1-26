@@ -37,13 +37,13 @@ test('ERS drains when deployed and regenerates after release', () => {
   stepPlayer(s, {}, 0.05, track);
   assert.ok(s.ers > battery);
 });
-test('DRS requires a fast straight and disables on a corner', () => {
+test('ACTIVE AERO requires a fast straight and disables on a corner', () => {
   const s = createDriverState();
   s.speed = 60;
-  stepPlayer(s, { drs: true }, 0.02, track);
-  assert.equal(s.drs, true);
-  stepPlayer(s, { drs: true }, 0.02, { ...track, curvatureAt: () => 0.012 });
-  assert.equal(s.drs, false);
+  stepPlayer(s, { aero: true, throttle:true }, 0.02, track);
+  assert.equal(s.aeroOpen, true);
+  stepPlayer(s, { aero: true, throttle:true }, 0.02, { ...track, curvatureAt: () => 0.012 });
+  assert.equal(s.aeroOpen, false);
 });
 test('off-track car hits a barrier without being auto-reset onto the racing line', () => {
   const s = createDriverState(0, 40);

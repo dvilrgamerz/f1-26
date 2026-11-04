@@ -77,7 +77,7 @@ let lastCollisionTime = -10;
 let tick = 0;
 let lastStamp = 0;
 let hudAccumulator = 0;
-let drsRequest = false;
+let aeroRequest = false;
 let pit = createPitState();
 let pitRequest = false;
 let audioMuted = false;
@@ -342,7 +342,7 @@ function startRace() {
   track.laps = selectedLaps;
   populateGrid();
   clearInputs();
-  drsRequest = false;
+  aeroRequest = false;
   pitRequest = false;
   raceTime = 0;
   lapStartTime = 0;
@@ -377,7 +377,7 @@ function goToGarage() {
   hideAllOverlays();
   phase = 'menu';
   clearInputs();
-  drsRequest = false;
+  aeroRequest = false;
   pitRequest = false;
   pit = createPitState();
   setGameplayHUD(false);
@@ -415,9 +415,9 @@ function toast(message) {
   toastTimeout = performance.now() + 1700;
 }
 
-function toggleDRS() {
-  drsRequest = !drsRequest;
-  if (phase === 'racing') toast(drsRequest ? 'DRS ARMED · ACTIVATES ON STRAIGHTS' : 'DRS CLOSED');
+function toggleAero() {
+  aeroRequest = !aeroRequest;
+  if (phase === 'racing') toast(aeroRequest ? 'STRAIGHT MODE ARMED · ACTIVE WINGS' : 'CORNER MODE · WINGS CLOSED');
 }
 
 function resetToTrack() {
@@ -428,8 +428,8 @@ function resetToTrack() {
   pit.status = 'idle';
   pit.inLane = false;
   player.speed = Math.min(18, player.speed);
-  player.drs = false;
-  drsRequest = false;
+  player.aeroOpen = false;
+  aeroRequest = false;
   toast('RESET TO RACING LINE');
 }
 
@@ -539,7 +539,7 @@ function bindControls() {
     }
     if (event.code === 'KeyC') changeCamera();
     if (event.code === 'KeyM') toggleSound();
-    if (event.code === 'KeyF') toggleDRS();
+    if (event.code === 'KeyF') toggleAero();
     if (event.code === 'KeyR') resetToTrack();
     if (event.code === 'KeyT') requestPitStop();
     if (['Digit1','Digit2','Digit3'].includes(event.code)) {
@@ -557,8 +557,8 @@ function bindControls() {
     button.addEventListener('pointerdown', event => {
       if (phase !== 'racing') return;
       event.preventDefault();
-      if (action === 'drs') {
-        toggleDRS();
+      if (action === 'aero') {
+        toggleAero();
         return;
       }
       if (action === 'pit') {
@@ -570,7 +570,7 @@ function bindControls() {
       button.classList.add('pressed');
     });
     const release = event => {
-      if (action === 'drs' || action === 'pit') return;
+      if (action === 'aero' || action === 'pit') return;
       pressed[action] = false;
       button.classList.remove('pressed');
     };
@@ -589,7 +589,7 @@ function currentInputs() {
     steer: steeringAxis(steerLeft, steerRight),
     handling: selectedHandling,
     ers: keys.has('ShiftLeft') || keys.has('ShiftRight') || keys.has('KeyE') || pressed.ers,
-    drs: drsRequest
+    aero: aeroRequest
   };
 }
 
@@ -606,7 +606,7 @@ function raceTick(dt) {
     pitRequest = false;
   }
   if (pitEvent === 'started') {
-    drsRequest = false;
+    aeroRequest = false;
     toast('PIT STOP · CREW MOVING · CHANGING FOUR TYRES');
   } else if (pitEvent === 'tires-changed') {
     playerModel.userData.setCompound(player.compound);
@@ -648,7 +648,7 @@ function raceTick(dt) {
 function updateCars(dt) {
   if (playerModel) {
     setModelPosition(playerModel, player.distance, player.offset, player.heading);
-    playerModel.userData.update(player.speed, player.steer, dt, player.drs);
+    playerModel.userData.update(player.speed, player.steer, dt, player.aeroOpen);
     playerModel.userData.setPitService(pit.status,pit.elapsed);
     if(pit.status==='servicing') {
       const raise=Math.min(1,pit.elapsed/.45);
@@ -854,10 +854,10 @@ function updateHUD() {
   $('rev-fill').style.width = (20 + (player.speed / 98) * 80) + '%';
   $('battery-fill').style.width = player.ers.toFixed(0) + '%';
   $('ers-pct').textContent = Math.round(player.ers) + '%';
-  const available = Math.abs(track.curvatureAt(player.distance)) < 0.0042 && player.speed >= 32 && !player.offTrack;
-  const indicator = $('drs-indicator');
-  indicator.textContent = player.drs ? 'OPEN' : available ? 'READY' : 'OFF';
-  indicator.classList.toggle('on', player.drs);
+  const available = Math.abs(track.curvatureAt(player.distance)) < 0.0042 && player.speed >= 32 && !player.offTrack && !pit.inLane;
+  const indicator = $('aero-indicator');
+  indicator.textContent = player.aeroOpen ? 'STRAIGHT' : available ? 'ARM · F' : 'CORNER';
+  indicator.classList.toggle('on', player.aeroOpen);
   $('surface-status').textContent = pit.inLane ? 'PIT · 80' : player.offTrack ? 'GRAVEL' : 'TRACK';
   $('surface-status').style.color = pit.inLane ? '#ffe172' : player.offTrack ? '#ffd34d' : '#b1c0ce';
   const steering = currentInputs().steer;
