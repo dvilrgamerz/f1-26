@@ -258,6 +258,21 @@ export function createCar(team, number = team.number, highDetail = true) {
       this.compound = next;
       tireStripe.color.set(COMPOUNDS[next].color);
     },
+    setPitService(status, elapsed) {
+      // The old wheels slide away from their hubs while wheel guns work;
+      // the new compound slides home after the tire-swap event.
+      const smooth = v => {
+        const t = Math.max(0,Math.min(1,v));
+        return t*t*(3-2*t);
+      };
+      const extraction=status==='servicing'
+        ? smooth((elapsed-1.0)/.52)*(1-smooth((elapsed-2.35)/.72)) : 0;
+      for(const wheel of wheels) {
+        const side=Math.sign(wheel.pivot.position.z);
+        wheel.roll.position.z=side*.44*extraction;
+        wheel.roll.position.y=.09*extraction;
+      }
+    },
     dispose() {
       for (const material of ownedMaterials) {
         material.map?.dispose();

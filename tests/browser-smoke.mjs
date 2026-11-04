@@ -61,6 +61,8 @@ try {
     null, {timeout:45000});
   const stop = await page.evaluate(() => window.__pitSmoke.details());
   assert.equal(stop.compound, 'soft');
+  assert.equal(stop.displayCompound, 'soft');
+  assert.ok(stop.crewCount > 10, 'Pit crew and equipment must be rendered as 3D meshes');
   assert.equal(stop.stops, 1);
   assert.equal(stop.wear, 0);
   assert.ok(await page.locator('#pit-hud').isVisible());

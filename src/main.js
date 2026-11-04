@@ -3,7 +3,7 @@ import { createCircuit, CIRCUIT_NAME } from './world.js';
 import { TEAMS, createCar } from './car.js';
 import { createPitCrew } from './pit-crew.js';
 import {
-  PIT, COMPOUNDS, PIT_COMPOUND_ORDER, pitLocalDistance,
+  PIT, COMPOUNDS, PIT_COMPOUND_ORDER, pitLocalDistance, pitOffsetAt,
   createPitState, stepPitStop, canBeginPitStop
 } from './pit.js';
 import {
@@ -507,6 +507,12 @@ function updateCars(dt) {
   if (playerModel) {
     setModelPosition(playerModel, player.distance, player.offset, player.heading);
     playerModel.userData.update(player.speed, player.steer, dt, player.drs);
+    playerModel.userData.setPitService(pit.status,pit.elapsed);
+    if(pit.status==='servicing') {
+      const raise=Math.min(1,pit.elapsed/.45);
+      const lower=Math.min(1,(PIT.serviceTime-pit.elapsed)/.5);
+      playerModel.position.y+=.15*Math.max(0,Math.min(raise,lower));
+    }
   }
   for (const ai of rivals) {
     setModelPosition(ai.model, ai.distance, ai.offset);
@@ -547,6 +553,19 @@ function drawMinimap() {
   ctx.strokeStyle = '#9fb0ba';
   ctx.lineWidth = 5;
   ctx.stroke();
+  // Pit lane and stop location are separate from the racing line.
+  ctx.beginPath();
+  for(let i=0;i<=62;i++) {
+    const d=PIT.entryStart+(PIT.exitEnd-PIT.entryStart)*i/62;
+    const p=toMap(track.sample(d,pitOffsetAt(d)).position);
+    if(i===0) ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y);
+  }
+  ctx.strokeStyle='#ffd974';
+  ctx.lineWidth=3;
+  ctx.stroke();
+  const pitMarker=toMap(track.sample(PIT.box,PIT.offset).position);
+  ctx.fillStyle='#5cffbe';
+  ctx.fillRect(pitMarker.x-4,pitMarker.y-4,8,8);
   for (const ai of rivals) {
     const p = toMap(track.sample(ai.distance).position);
     ctx.fillStyle = ai.team.color;
@@ -593,8 +612,8 @@ function updateHUD() {
   const cornerLabel = Math.abs(corner) > 0.004
     ? (corner > 0 ? 'RIGHT' : 'LEFT') + ' TURN'
     : 'STRAIGHT';
-  $('corner-advisor').textContent = cornerLabel;
-  $('corner-advisor').classList.toggle('corner', Math.abs(corner) > 0.004);
+  $('corner-advisor').textContent = pit.inLane ? 'PIT LIMIT · 80 KM/H' : cornerLabel;
+  $('corner-advisor').classList.toggle('corner', pit.inLane || Math.abs(corner) > 0.004);
 
   const list = $('leader-list');
   list.replaceChildren();
@@ -749,7 +768,7 @@ if(import.meta.env.DEV && new URLSearchParams(location.search).has('pitSmoke')) 
       updatePitHUD();
       return true;
     },
-    details(){ return {status:pit.status, compound:player.compound,wear:player.tireWear,stops:pit.stopped}; }
+    details(){ return {status:pit.status, compound:player.compound,displayCompound:playerModel.userData.compound,wear:player.tireWear,stops:pit.stopped,crewCount:pitCrew.group.children.length}; }
   };
 }
 createTeamCards();

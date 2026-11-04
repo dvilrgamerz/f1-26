@@ -4,7 +4,7 @@ An **original, unofficial 3D open-wheel racing game** for desktop and mobile bro
 
 Built with [Three.js](https://threejs.org/) and [Vite](https://vite.dev/). All 3D vehicles, circuit shapes, liveries and game logic are procedurally modeled in code. No paid game assets or Formula One team logos are used.
 
-> **Scope:** This is a playable independent *arcade racing prototype*, **not** a licensed Formula 1 game, official F1 26 product, advanced vehicle simulator, or a production-ready commercial game. It has one handcrafted circuit and six fictional teams. It does not include online multiplayer, pit strategy, real tire wear, damage simulation, licensed tracks, or real F1 drivers.
+> **Scope:** This is a playable independent *arcade racing prototype*, **not** a licensed Formula 1 game, official F1 26 product, advanced vehicle simulator, or a production-ready commercial game. It has one handcrafted circuit and six fictional teams. It does not include online multiplayer, realistic tire temperatures or fuel strategy, detailed crash damage, licensed tracks, or real F1 drivers.
 
 ## Features
 
@@ -15,7 +15,7 @@ Built with [Three.js](https://threejs.org/) and [Vite](https://vite.dev/). All 3
 - Fully manual player steering and throttle with no driving autopilot, speed-dependent drag, runoff penalties and barrier impacts, DRS straight-line reduction in drag, and ERS battery use/recharge.
 - Chase, cockpit and broadcast-style rear-chase cameras, adjustable perspective at speed, animated steering and tires.
 - On-screen speedometer (km/h), estimated gear, rev bar, battery meter, DRS indicator, and live minimap.
-- Working pit lane with entry and exit, separating walls, 80 km/h pit limiter, painted stopping box, real-time 3D animated crew (four wheel mechanics, four spare tire carriers, jacks and release signal), visible compound change, tire wear and race-time cost.
+- Working pit lane with entry and exit, separating walls, 80 km/h pit limiter, painted stopping box, real-time 3D animated crew (four wheel mechanics, four spare tire carriers, jacks and release signal), tire extraction/installation effects, visible compound change, wear and race-time cost.
 - Keyboard and responsive touch controls, pause/restart, sound toggle, and synthesized engine noise.
 - Automated unit tests for racing math and vehicle systems, plus GitHub Actions build/test checks.
 
