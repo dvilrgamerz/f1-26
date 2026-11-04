@@ -1,0 +1,58 @@
+// Run by the optional browser-smoke workflow (not by npm test).
+// Validates that the real browser app boots and a race can be started.
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const browser = await chromium.launch({
+  headless: true,
+  args: ['--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+});
+try {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const errors = [];
+  page.on('pageerror', err => errors.push(err.message));
+  page.on('console', msg => { if (msg.type() === 'error' && !msg.text().includes('fonts.googleapis')) errors.push(msg.text()); });
+  await page.goto('http://127.0.0.1:5173', { waitUntil: 'domcontentloaded', timeout: 45000 });
+  await page.locator('#team-grid .team-card').first().waitFor({ timeout: 45000 });
+  assert.equal(await page.locator('#team-grid .team-card').count(), 6);
+  assert.equal(await page.locator('#viewport canvas').count(), 1);
+  await page.getByRole('button', { name: 'Select VOLT MOTORSPORT' }).click();
+  assert.equal(await page.getByRole('button', { name: 'Select VOLT MOTORSPORT' }).getAttribute('aria-pressed'), 'true');
+  await page.getByRole('button', { name: /START RACE/ }).click();
+  await page.locator('#menu').waitFor({ state: 'hidden' });
+  assert.equal(await page.locator('#race-top').isVisible(), true);
+  // Wait for the actual countdown to finish even with slow software WebGL rendering.
+  await page.waitForFunction(() => document.querySelector('#countdown').classList.contains('hidden'),
+    null, { timeout: 45000 });
+  await page.keyboard.down('w');
+  await page.waitForTimeout(1200);
+  await page.keyboard.up('w');
+  const speed = Number(await page.locator('#speed').innerText());
+  assert.ok(speed > 0, 'Car should accelerate when W is pressed; got ' + speed);
+  await page.keyboard.press('c');
+  await page.keyboard.press('p');
+  assert.equal(await page.locator('#pause-overlay').isVisible(), true);
+  await page.getByRole('button', { name: 'RESUME RACE' }).click();
+  assert.equal(await page.locator('#pause-overlay').isVisible(), false);
+  await page.screenshot({ path: '/tmp/f1-26-desktop.png' });
+  assert.deepEqual(errors, [], 'Browser runtime errors');
+  console.log('PASS: desktop boot, teams, race countdown, acceleration, camera, pause/resume.');
+  await page.close();
+
+  const mobile = await browser.newContext({
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    deviceScaleFactor: 1
+  });
+  const phonePage = await mobile.newPage();
+  phonePage.on('pageerror', err => errors.push(err.message));
+  await phonePage.goto('http://127.0.0.1:5173', { waitUntil: 'domcontentloaded', timeout: 45000 });
+  await phonePage.locator('#team-grid .team-card').first().waitFor({ timeout: 45000 });
+  await phonePage.getByRole('button', { name: /START RACE/ }).click();
+  assert.equal(await phonePage.locator('#touch-controls').isVisible(), true);
+  await phonePage.screenshot({ path: '/tmp/f1-26-mobile.png' });
+  assert.deepEqual(errors, [], 'Mobile browser runtime errors');
+  console.log('PASS: mobile boot and touch controls.');
+  await mobile.close();
+} finally {
+  await browser.close();
+}
