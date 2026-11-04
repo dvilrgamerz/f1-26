@@ -119,3 +119,11 @@
 #telemetry-slip.warning{color:#ffd04a}
 @media(max-width:740px){.driver-telemetry{min-width:0;gap:3px 7px;padding-left:7px;font-size:8px}}
 @media(max-width:490px){.driver-telemetry{display:none}}
+
+/* V3 high-detail TV broadcast map. */
+.minimap-panel{left:clamp(12px,2.3vw,42px);bottom:18px;width:310px;
+ background:linear-gradient(145deg,#0a1929ed,#102a40df);border:1px solid #68a4bc60;
+ box-shadow:0 10px 40px #0008;padding:11px 14px}
+#minimap{width:280px;height:220px;max-width:100%;border-radius:5px;margin-top:8px;border:1px solid #ffffff19}
+@media(max-width:900px){.minimap-panel{width:205px;bottom:14px;padding:7px}.minimap-panel #minimap{width:187px;height:auto}}
+@media(max-width:530px){.minimap-panel{width:157px;bottom:119px;left:7px;padding:6px}.minimap-panel #minimap{width:143px}.minimap-panel .panel-title{font-size:8px;padding-bottom:4px}}

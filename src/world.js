@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { PIT, pitLocalDistance, pitOffsetAt } from './pit.js';
 import { getCircuit, SECTOR_FRACTIONS } from './circuits.js';
+import { findTurnMarkers } from './circuit-detail.js';
+import { addCircuitAtmosphere } from './circuit-atmosphere.js';
 
 export const CIRCUIT_NAME = 'APEX CIRCUIT';
 export const CIRCUIT_WIDTH = 18;
@@ -557,6 +559,8 @@ export function createCircuit(scene, circuitId = 'apex') {
       return Math.atan2(cross, dot) / 16;
     }
   };
+  track.turns=findTurnMarkers(d=>track.curvatureAt(d),track.length);
   addScenery(scene, track);
+  scene.userData.animate=addCircuitAtmosphere(scene,track);
   return track;
 }

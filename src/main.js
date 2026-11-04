@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createCircuit } from './world.js';
 import { CIRCUITS, SECTOR_FRACTIONS } from './circuits.js';
+import {SECTOR_COLORS,sectorIndex} from './circuit-detail.js';
 import { readBestLap, saveBestLap } from './records.js';
 import { TEAMS, createCar } from './car.js';
 import { getTeamDriver } from './teams.js';
@@ -685,7 +686,7 @@ function rebuildMinimap() {
   route = [];
   for (let i = 0; i <= 260; i++) {
     const p = track.sample(track.length * i / 260).position;
-    route.push({ x: p.x, z: p.z });
+    route.push({ x: p.x, z: p.z, d: track.length*i/260 });
   }
   mapBounds = {
     minX: Math.min(...route.map(p => p.x)),
@@ -713,12 +714,19 @@ function drawCircuitPreview() {
     if (index === 0) ctx.moveTo(p.x, p.y);
     else ctx.lineTo(p.x, p.y);
   });
-  ctx.strokeStyle = '#4b6b7b';
-  ctx.lineWidth = 10;
+  ctx.strokeStyle = '#304959';
+  ctx.lineWidth = 12;
   ctx.stroke();
-  ctx.strokeStyle = '#e5eff4';
-  ctx.lineWidth = 4;
-  ctx.stroke();
+  for(let sector=0;sector<3;sector++){
+    const start=Math.floor(sector*260/3);
+    const end=Math.ceil((sector+1)*260/3);
+    ctx.beginPath();
+    for(let i=start;i<=end;i++){
+      const p=toPreview(route[Math.min(i,route.length-1)]);
+      if(i===start)ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y);
+    }
+    ctx.strokeStyle=SECTOR_COLORS[sector];ctx.lineWidth=3.8;ctx.stroke();
+  }
   for (const fraction of SECTOR_FRACTIONS.slice(1)) {
     const p = toPreview(track.sample(track.length * fraction).position);
     ctx.beginPath();
@@ -726,6 +734,20 @@ function drawCircuitPreview() {
     ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
     ctx.fill();
   }
+  ctx.font='900 7px Inter,sans-serif';
+  ctx.fillStyle='#f4f4f4';
+  track.turns.forEach(turn=>{
+    const p=toPreview(track.sample(turn.distance).position);
+    ctx.fillText(String(turn.number),p.x+6,p.y-5);
+  });
+  // Yellow pit-lane trace is visually distinct from the raceway.
+  ctx.beginPath();
+  for(let i=0;i<=52;i++){
+    const d=PIT.entryStart+(PIT.exitEnd-PIT.entryStart)*i/52;
+    const p=toPreview(track.sample(d,pitOffsetAt(d)).position);
+    if(i===0)ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y);
+  }
+  ctx.strokeStyle='#ffd767';ctx.lineWidth=2;ctx.stroke();
   const start = toPreview(track.sample(0).position);
   ctx.fillStyle = '#fb5067';
   ctx.fillRect(start.x - 4, start.y - 4, 8, 8);
@@ -741,61 +763,76 @@ rebuildMinimap();
 function drawMinimap() {
   if (phase === 'menu') return;
   const ctx = minimapCtx;
-  ctx.clearRect(0, 0, 210, 180);
-  ctx.lineCap = 'round';
+  const width=mini.width,height=mini.height;
+  // Saturated broadcast map with a distinct sector palette, pit trace,
+  // numbered turns, separate driver markers and orientation arrow.
+  ctx.clearRect(0,0,width,height);
+  const background=ctx.createLinearGradient(0,0,width,height);
+  background.addColorStop(0,'#0d1b2a');
+  background.addColorStop(1,'#19304a');
+  ctx.fillStyle=background;
+  ctx.fillRect(0,0,width,height);
+  ctx.lineJoin='round';ctx.lineCap='round';
   ctx.beginPath();
-  route.forEach((p, i) => {
-    const c = toMap(p);
-    if (i === 0) ctx.moveTo(c.x, c.y);
-    else ctx.lineTo(c.x, c.y);
+  route.forEach((point,index)=>{
+    const p=toMap(point);
+    if(index===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);
   });
-  ctx.strokeStyle = '#344a5b';
-  ctx.lineWidth = 12;
-  ctx.stroke();
-  ctx.strokeStyle = '#9fb0ba';
-  ctx.lineWidth = 5;
-  ctx.stroke();
-  // Numbered sector marks remain aligned with the currently selected course.
-  ctx.font = '800 10px Inter,sans-serif';
-  ctx.textAlign = 'center';
-  SECTOR_FRACTIONS.slice(1).forEach((fraction, index) => {
-    const p = toMap(track.sample(track.length * fraction).position);
-    ctx.fillStyle = '#5de1f7';
+  ctx.strokeStyle='#a9bdc444';ctx.lineWidth=15;ctx.stroke();
+  ctx.strokeStyle='#273a4d';ctx.lineWidth=11;ctx.stroke();
+  for(let sector=0;sector<3;sector++){
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillText('S' + (index + 2), p.x, p.y - 8);
-  });
-  // Pit lane and stop location are separate from the racing line.
+    const start=Math.floor(sector*260/3);
+    const end=Math.ceil((sector+1)*260/3);
+    for(let i=start;i<=end;i++){
+      const p=toMap(route[Math.min(i,route.length-1)]);
+      if(i===start)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);
+    }
+    ctx.strokeStyle=SECTOR_COLORS[sector];
+    ctx.lineWidth=5;ctx.stroke();
+  }
+  // Colored sector heads identify the track in all four layouts.
+  for(const [index,fraction] of SECTOR_FRACTIONS.entries()){
+    const p=toMap(track.sample(track.length*fraction).position);
+    ctx.fillStyle=SECTOR_COLORS[index];
+    ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#ebf1f7';
+    ctx.font='900 9px Inter,sans-serif';ctx.textAlign='center';
+    ctx.fillText('S'+(index+1),p.x,p.y-10);
+  }
+  // Corner labels are generated from actual spline curvature, not invented names.
+  for(const turn of track.turns){
+    const p=toMap(track.sample(turn.distance).position);
+    ctx.fillStyle='#fff2d2';ctx.font='800 9px Inter,sans-serif';ctx.textAlign='left';
+    ctx.fillText(String(turn.number),p.x+6,p.y-5);
+  }
   ctx.beginPath();
-  for(let i=0;i<=62;i++) {
-    const d=PIT.entryStart+(PIT.exitEnd-PIT.entryStart)*i/62;
+  for(let i=0;i<=70;i++){
+    const d=PIT.entryStart+(PIT.exitEnd-PIT.entryStart)*i/70;
     const p=toMap(track.sample(d,pitOffsetAt(d)).position);
-    if(i===0) ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y);
+    if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);
   }
-  ctx.strokeStyle='#ffd974';
-  ctx.lineWidth=3;
-  ctx.stroke();
-  const pitMarker=toMap(track.sample(PIT.box,PIT.offset).position);
-  ctx.fillStyle='#5cffbe';
-  ctx.fillRect(pitMarker.x-4,pitMarker.y-4,8,8);
+  ctx.strokeStyle='#ffc867';ctx.lineWidth=3;ctx.stroke();
+  const box=toMap(track.sample(PIT.box,PIT.offset).position);
+  ctx.fillStyle='#71ffc7';ctx.fillRect(box.x-3,box.y-3,6,6);
   for (const ai of rivals) {
-    const p = toMap(track.sample(ai.distance, ai.offset).position);
-    ctx.fillStyle = ai.team.color;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, 4.2, 0, 2 * Math.PI);
-    ctx.fill();
+    const p=toMap(track.sample(ai.distance,ai.offset).position);
+    ctx.fillStyle='#071521';ctx.beginPath();ctx.arc(p.x,p.y,5.2,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=ai.team.color;ctx.beginPath();ctx.arc(p.x,p.y,3.5,0,Math.PI*2);ctx.fill();
   }
-  if (player) {
-    const p = toMap(track.sample(player.distance, player.offset).position);
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#f94358';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, 5.8, 0, 2 * Math.PI);
-    ctx.fill();
-    ctx.stroke();
+  if(player){
+    const frame=track.sample(player.distance,player.offset);
+    const p=toMap(frame.position);
+    const angle=Math.atan2(frame.tangent.z,frame.tangent.x)+player.heading;
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(angle);
+    ctx.fillStyle='#fdfdfd';ctx.strokeStyle='#f1435b';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(9,0);ctx.lineTo(-7,-5.4);ctx.lineTo(-5,0);
+    ctx.lineTo(-7,5.4);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
   }
+  ctx.fillStyle='#bed1e0';
+  ctx.font='700 10px Inter,sans-serif';ctx.textAlign='left';
+  ctx.fillText('S'+(sectorIndex(player?.distance||0,track.length)+1)+' / 3',10,height-8);
+  ctx.textAlign='right';ctx.fillText(Math.round(track.length)+' m',width-10,height-8);
 }
 
 function updateHUD() {
@@ -953,6 +990,7 @@ function animate(stamp) {
   }
   if (phase !== 'paused') {
     updateCars(phase === 'racing' ? dt : 0);
+    trackWorld.userData.animate?.(tick);
     pitCrew.update(pit, tick);
     updateCamera(dt, tick);
   }
