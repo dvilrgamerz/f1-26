@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { createCircuit, CIRCUIT_NAME } from './world.js';
 import { TEAMS, createCar } from './car.js';
+import { createPitCrew } from './pit-crew.js';
+import {
+  PIT, COMPOUNDS, PIT_COMPOUND_ORDER, pitLocalDistance,
+  createPitState, stepPitStop, canBeginPitStop
+} from './pit.js';
 import {
   clamp, kmh, formatTime, raceLap, createDriverState,
   stepPlayer, stepAI, getStandings, preventOverlaps, steeringAxis
@@ -38,6 +43,7 @@ sunlight.shadow.camera.far = 650;
 sunlight.shadow.bias = -0.00025;
 scene.add(sunlight);
 const track = createCircuit(scene);
+const pitCrew = createPitCrew(scene,track);
 
 let teamIndex = 0;
 let selectedLaps = 3;
@@ -61,6 +67,8 @@ let tick = 0;
 let lastStamp = 0;
 let hudAccumulator = 0;
 let drsRequest = false;
+let pit = createPitState();
+let pitRequest = false;
 let audioMuted = false;
 const pressed = { throttle: false, brake: false, left: false, right: false, ers: false };
 const keys = new Set();
@@ -150,11 +158,13 @@ function populateGrid() {
   for (const rival of rivals) destroyCar(rival.model);
   rivals = [];
   const selected = TEAMS[teamIndex];
+  pitCrew.setTeam(selected);
   player = createDriverState(0, 0);
   player.name = 'YOU';
   player.team = selected;
   player.number = selected.number;
   playerModel = createCar(selected, selected.number, true);
+  playerModel.userData.setCompound(player.compound);
   scene.add(playerModel);
   setModelPosition(playerModel, 0, 0);
 
@@ -196,7 +206,7 @@ function hideAllOverlays() {
 }
 
 function setGameplayHUD(visible) {
-  for (const id of ['race-top', 'leaderboard', 'minimap-panel', 'telemetry', 'corner-advisor']) {
+  for (const id of ['race-top', 'leaderboard', 'minimap-panel', 'telemetry', 'corner-advisor', 'pit-hud']) {
     $(id).classList.toggle('hidden', !visible);
   }
   $('touch-controls').classList.toggle('hidden', !visible || !mobile);
@@ -206,15 +216,19 @@ function setGameplayHUD(visible) {
 function clearInputs() {
   keys.clear();
   for (const action of Object.keys(pressed)) pressed[action] = false;
+  pitRequest = false;
   for (const element of document.querySelectorAll('.touch-btn')) element.classList.remove('pressed');
 }
 
 function startRace() {
   hideAllOverlays();
+  pit = createPitState();
+  pitRequest = false;
   track.laps = selectedLaps;
   populateGrid();
   clearInputs();
   drsRequest = false;
+  pitRequest = false;
   raceTime = 0;
   lapStartTime = 0;
   completedLaps = 0;
@@ -249,6 +263,8 @@ function goToGarage() {
   phase = 'menu';
   clearInputs();
   drsRequest = false;
+  pitRequest = false;
+  pit = createPitState();
   setGameplayHUD(false);
   $('menu').classList.remove('hidden');
   populateGrid();
@@ -268,7 +284,9 @@ function finishRace() {
     '<div><small>FINISH POSITION</small><strong>P' + position + ' / 6</strong></div>' +
     '<div><small>RACE TIME</small><strong>' + formatTime(raceTime) + '</strong></div>' +
     '<div><small>BEST LAP</small><strong>' + formatTime(bestLap) + '</strong></div>' +
-    '<div><small>CONTACTS</small><strong>' + player.collisions + '</strong></div>';
+    '<div><small>CONTACTS</small><strong>' + player.collisions + '</strong></div>' +
+    '<div><small>PIT STOPS</small><strong>' + pit.stopped + '</strong></div>' +
+    '<div><small>TYRES</small><strong>' + (COMPOUNDS[player.compound]?.label || 'MEDIUM') + '</strong></div>';
   $('finish-overlay').classList.remove('hidden');
   $('touch-controls').classList.add('hidden');
 }
@@ -286,10 +304,12 @@ function toggleDRS() {
 }
 
 function resetToTrack() {
-  if (!player || phase !== 'racing') return;
+  if (!player || phase !== 'racing' || pit.status === 'servicing') return;
   player.offset = 0;
   player.heading = 0;
   player.steer = 0;
+  pit.status = 'idle';
+  pit.inLane = false;
   player.speed = Math.min(18, player.speed);
   player.drs = false;
   drsRequest = false;
@@ -309,6 +329,26 @@ function toggleSound() {
   if (!audioMuted) engine.start();
 }
 
+function selectCompound(compound) {
+  if (phase !== 'racing' || pit.status === 'servicing' || !COMPOUNDS[compound]) return;
+  pit.selectedCompound = compound;
+  updatePitHUD();
+  toast(COMPOUNDS[compound].label + ' TYRES SELECTED · STOP IN PIT BOX');
+}
+
+function requestPitStop() {
+  if (phase !== 'racing') return;
+  if (canBeginPitStop(pit, player, track.length)) {
+    pitRequest = true;
+  } else if(pit.status === 'servicing') {
+    toast('PIT CREW WORKING · HOLD POSITION');
+  } else if(pit.status === 'release') {
+    toast('GREEN LIGHT · DRIVE OUT WITH W');
+  } else {
+    toast('PIT: PARK AT BOX, BRAKE TO <15 KM/H, THEN PRESS T');
+  }
+}
+
 function bindControls() {
   $('start-btn').addEventListener('click', startRace);
   $('resume-btn').addEventListener('click', pauseRace);
@@ -319,6 +359,10 @@ function bindControls() {
   $('camera-btn').addEventListener('click', changeCamera);
   $('sound-btn').addEventListener('click', toggleSound);
   $('pause-btn').addEventListener('click', pauseRace);
+  $('pit-stop-btn').addEventListener('click', requestPitStop);
+  for(const btn of document.querySelectorAll('.compound-btn')) {
+    btn.addEventListener('click', () => selectCompound(btn.dataset.compound));
+  }
   $('sound-btn').classList.add('active');
   $('pause-btn').disabled = true;
   for (const button of document.querySelectorAll('[data-laps]')) {
@@ -357,6 +401,10 @@ function bindControls() {
     if (event.code === 'KeyM') toggleSound();
     if (event.code === 'KeyF') toggleDRS();
     if (event.code === 'KeyR') resetToTrack();
+    if (event.code === 'KeyT') requestPitStop();
+    if (['Digit1','Digit2','Digit3'].includes(event.code)) {
+      selectCompound(PIT_COMPOUND_ORDER[Number(event.code.slice(-1))-1]);
+    }
     if (event.code === 'Enter' && phase === 'menu') startRace();
   });
   window.addEventListener('keyup', event => { keys.delete(event.code); });
@@ -373,12 +421,16 @@ function bindControls() {
         toggleDRS();
         return;
       }
+      if (action === 'pit') {
+        requestPitStop();
+        return;
+      }
       button.setPointerCapture(event.pointerId);
       pressed[action] = true;
       button.classList.add('pressed');
     });
     const release = event => {
-      if (action === 'drs') return;
+      if (action === 'drs' || action === 'pit') return;
       pressed[action] = false;
       button.classList.remove('pressed');
     };
@@ -402,9 +454,28 @@ function currentInputs() {
 
 function raceTick(dt) {
   const input = currentInputs();
-  stepPlayer(player, input, dt, track);
+  let pitEvent = null;
+  if (pit.status === 'servicing') {
+    // Mechanics do the servicing; no car steering/throttle input is applied.
+    pitEvent = stepPitStop(pit, player, dt, track.length);
+  } else {
+    // Full manual driving all the way into the bay and back out.
+    stepPlayer(player, input, dt, track);
+    pitEvent = stepPitStop(pit, player, dt, track.length, pitRequest);
+    pitRequest = false;
+  }
+  if (pitEvent === 'started') {
+    drsRequest = false;
+    toast('PIT STOP · CREW MOVING · CHANGING FOUR TYRES');
+  } else if (pitEvent === 'tires-changed') {
+    playerModel.userData.setCompound(player.compound);
+    toast(COMPOUNDS[player.compound].label + ' TYRES FITTED');
+  } else if (pitEvent === 'release') {
+    toast('GREEN LIGHT · PIT STOP COMPLETE · DRIVE OUT');
+  }
   for (const ai of rivals) stepAI(ai, dt, track);
-  if (preventOverlaps(player, rivals, track, dt) && raceTime - lastCollisionTime > 1.3) {
+  if (pit.status !== 'servicing' && !pit.inLane &&
+      preventOverlaps(player, rivals, track, dt) && raceTime - lastCollisionTime > 1.3) {
     lastCollisionTime = raceTime;
     toast('CONTACT · SPEED LOST');
   }
@@ -513,8 +584,8 @@ function updateHUD() {
   const indicator = $('drs-indicator');
   indicator.textContent = player.drs ? 'OPEN' : available ? 'READY' : 'OFF';
   indicator.classList.toggle('on', player.drs);
-  $('surface-status').textContent = player.offTrack ? 'GRAVEL' : 'TRACK';
-  $('surface-status').style.color = player.offTrack ? '#ffd34d' : '#b1c0ce';
+  $('surface-status').textContent = pit.inLane ? 'PIT · 80' : player.offTrack ? 'GRAVEL' : 'TRACK';
+  $('surface-status').style.color = pit.inLane ? '#ffe172' : player.offTrack ? '#ffd34d' : '#b1c0ce';
   const steering = currentInputs().steer;
   $('steering-indicator').textContent = steering < 0 ? '← LEFT' : steering > 0 ? 'RIGHT →' : 'STRAIGHT';
   $('steering-indicator').dataset.direction = steering < 0 ? 'left' : steering > 0 ? 'right' : 'straight';
@@ -538,6 +609,43 @@ function updateHUD() {
     list.appendChild(row);
   }
   drawMinimap();
+  updatePitHUD();
+}
+
+function updatePitHUD() {
+  if (!player) return;
+  const d = pitLocalDistance(player.distance, track.length);
+  const allowed = canBeginPitStop(pit,player,track.length);
+  const active = pit.status === 'servicing' || pit.status === 'release';
+  const readyText = active
+    ? pit.status === 'servicing' ? 'CREW WORKING' : 'RELEASED'
+    : allowed ? 'BOX NOW · PRESS T'
+    : pit.inLane ? 'PIT LANE · 80 KM/H'
+    : (d >= PIT.entryStart - 100 && d < PIT.entryStart ? 'PIT ENTRY AHEAD' : 'ON TRACK');
+  $('pit-status').textContent = readyText;
+  $('pit-status').classList.toggle('ready', allowed || pit.status === 'release');
+  $('pit-current').textContent = COMPOUNDS[player.compound]?.label || 'MEDIUM';
+  $('pit-wear').textContent = Math.floor(player.tireWear) + '%';
+  $('pit-stops').textContent = String(pit.stopped);
+  $('pit-time').textContent = active ? pit.elapsed.toFixed(2) + 's' :
+    pit.lastStopTime !== null ? pit.lastStopTime.toFixed(2) + 's' : '—';
+  $('pit-progress-fill').style.width = active ? (pit.elapsed/PIT.serviceTime*100).toFixed(1) + '%' : '0%';
+  $('pit-stop-btn').disabled = !allowed;
+  $('pit-stop-btn').textContent = allowed ? 'CHANGE TIRES · T' : pit.status === 'servicing'
+    ? 'CREW CHANGING TIRES' : pit.status === 'release' ? 'GO GO GO' : 'PIT BOX · T';
+  const instruction = pit.status === 'servicing'
+    ? pit.elapsed < PIT.changeAt ? 'WHEEL GUNS · REMOVING OLD TYRES' : 'NEW TYRES FITTED · CLEARING CREW'
+    : pit.status === 'release' ? 'GREEN LIGHT · W TO EXIT MANUALLY'
+    : allowed ? 'STOP MARK REACHED · PRESS T'
+    : pit.inLane ? 'SLOW TO 80 KM/H · PARK AT WHITE PIT BOX'
+    : 'PIT ENTRY BEFORE START/FINISH · STEER TO GARAGE SIDE';
+  $('pit-instruction').textContent = instruction;
+  for(const btn of document.querySelectorAll('.compound-btn')) {
+    const selected=btn.dataset.compound===pit.selectedCompound;
+    btn.classList.toggle('selected',selected);
+    btn.setAttribute('aria-pressed',String(selected));
+    btn.disabled=pit.status==='servicing';
+  }
 }
 
 const lookAtVector = new THREE.Vector3();
@@ -547,7 +655,11 @@ function updateCamera(dt, elapsed) {
   if (!playerModel) return;
   const desired = cameraDesired;
   const target = cameraTarget;
-  if (phase === 'menu') {
+  if (pit.status === 'servicing' && phase !== 'menu') {
+    // Broadcast pit-stop angle makes the mechanics and tire change visible.
+    pitCrew.group.localToWorld(desired.set(1.3, 5.4, 12.3));
+    pitCrew.group.localToWorld(target.set(0, .96, 0));
+  } else if (phase === 'menu') {
     const orbit = elapsed * 0.17;
     playerModel.localToWorld(desired.set(-10 + 2.5 * Math.cos(orbit), 5 + Math.sin(orbit) * 0.9, 12 + Math.sin(orbit) * 2));
     playerModel.localToWorld(target.set(0, 0.91, 0));
@@ -561,7 +673,7 @@ function updateCamera(dt, elapsed) {
     playerModel.localToWorld(desired.set(-6.5, 3.1, 0));
     playerModel.localToWorld(target.set(16, 1.0, 0));
   }
-  const response = (cameraMode === 1 && phase !== 'menu') ? 16 : 5;
+  const response = (cameraMode === 1 && phase !== 'menu') ? 16 : pit.status === 'servicing' ? 7 : 5;
   camera.position.lerp(desired, 1 - Math.exp(-response * Math.min(dt, 0.2)));
   lookAtVector.lerp(target, 1 - Math.exp(-9 * Math.min(dt, 0.2)));
   camera.lookAt(lookAtVector);
@@ -604,6 +716,7 @@ function animate(stamp) {
   }
   if (phase !== 'paused') {
     updateCars(phase === 'racing' ? dt : 0);
+    pitCrew.update(pit, tick);
     updateCamera(dt, tick);
   }
   engine.update(player?.speed || 0, currentInputs().throttle);
@@ -619,6 +732,26 @@ function animate(stamp) {
   renderer.render(scene, camera);
 }
 
+// Deterministic smoke-test interface exists only in the Vite dev server and
+// only when the explicit test query flag is present; production excludes it.
+if(import.meta.env.DEV && new URLSearchParams(location.search).has('pitSmoke')) {
+  window.__pitSmoke = {
+    park() {
+      if (phase !== 'racing') return false;
+      // The real game requires driving. The test positions the car in
+      // the stopping box to check the actual 3D crew/timer workflow.
+      player.distance=track.length+PIT.box;
+      player.offset=PIT.offset;
+      player.speed=0;
+      player.heading=0;
+      player.steer=0;
+      setModelPosition(playerModel,player.distance,player.offset);
+      updatePitHUD();
+      return true;
+    },
+    details(){ return {status:pit.status, compound:player.compound,wear:player.tireWear,stops:pit.stopped}; }
+  };
+}
 createTeamCards();
 bindControls();
 setGameplayHUD(false);

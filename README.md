@@ -8,13 +8,14 @@ Built with [Three.js](https://threejs.org/) and [Vite](https://vite.dev/). All 3
 
 ## Features
 
-- Controllable 3D single-seat, open-wheel racing car with moving wheels, visible steering, suspension, halo, front/rear wings, helmet, mirrors, and animated DRS rear flap.
+- Controllable 3D single-seat, open-wheel racing car with moving wheels, visible steering, suspension, halo, front/rear wings, helmet, mirrors, animated DRS rear flap and compound-colored tire stripes.
 - Six fictional teams with distinct paint schemes and car numbers: **Apex GP**, **Azure Racing**, **Volt Motorsport**, **Nova GP**, **Orbit Racing**, and **Titan Racing**.
 - Full closed 3D circuit with textured asphalt and grass, white lines, red-and-white kerbs, runoff areas, grid markings, barriers, trees, pit complex, grandstand, timing gantry, braking-marker boards, floodlights, original sponsor banners and distant hills.
 - Selectable 3- or 5-lap race against five autonomous opponents, Rookie/Pro/Expert difficulty, basic overtaking/contact slowdown, lap clock, best lap, live running order, and finishing classification.
 - Fully manual player steering and throttle with no driving autopilot, speed-dependent drag, runoff penalties and barrier impacts, DRS straight-line reduction in drag, and ERS battery use/recharge.
 - Chase, cockpit and broadcast-style rear-chase cameras, adjustable perspective at speed, animated steering and tires.
 - On-screen speedometer (km/h), estimated gear, rev bar, battery meter, DRS indicator, and live minimap.
+- Working pit lane with entry and exit, separating walls, 80 km/h pit limiter, painted stopping box, real-time 3D animated crew (four wheel mechanics, four spare tire carriers, jacks and release signal), visible compound change, tire wear and race-time cost.
 - Keyboard and responsive touch controls, pause/restart, sound toggle, and synthesized engine noise.
 - Automated unit tests for racing math and vehicle systems, plus GitHub Actions build/test checks.
 
@@ -59,9 +60,21 @@ The static output is in `dist/`. Deploy that directory to a static hosting provi
 | M | Mute/unmute engine |
 | P / Escape | Pause/resume |
 | R | Return to racing line with speed penalty |
+| T | Request pit stop when manually parked in the marked pit box |
+| 1 / 2 / 3 | Select soft / medium / hard compound for next pit stop |
 | Enter (team screen) | Start race |
 
 On touch devices, hold the **steering**, **throttle**, **brake**, or **ERS** buttons. Tap **DRS** to arm/disarm the flap. DRS is only active while on a sufficiently straight section above 115 km/h. Tap the header camera and sound buttons for the remaining actions.
+
+## Pit-stop instructions
+
+1. Drive to the marked pit entry before the start/finish area. Move to the **garage side** of the circuit through the opening in the outside barrier, and follow the separate pit-lane surface.
+2. Observe the **80 km/h limiter**, steer to the white pit box under your team's animated crew, and brake until nearly stopped. You must position your own car — there is no autopilot.
+3. Choose **Soft (1)**, **Medium (2)** or **Hard (3)** in the pit strategy HUD. Press **T** or the **PIT** control only when the pit-box prompt shows it is ready.
+4. The car is held on the jacks for roughly **4.25 seconds**. Watch the crew move wheel guns and replacement tires. All four tire stripes change to the selected compound, and wear resets.
+5. Once the release light goes green, hold **W**/THROTTLE and drive out on the marked exit. The clock and opponent cars continue running during your stop.
+
+This is a stylized interactive pit-stop simulation, not FIA-accurate real-world choreography, rules, or timing.
 
 ## Implementation layout
 

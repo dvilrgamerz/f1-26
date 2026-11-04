@@ -12,7 +12,7 @@ try {
   const errors = [];
   page.on('pageerror', err => errors.push(err.message));
   page.on('console', msg => { if (msg.type() === 'error' && !msg.text().includes('fonts.googleapis')) errors.push(msg.text()); });
-  await page.goto('http://127.0.0.1:5173', { waitUntil: 'domcontentloaded', timeout: 45000 });
+  await page.goto('http://127.0.0.1:5173/?pitSmoke=1', { waitUntil: 'domcontentloaded', timeout: 45000 });
   await page.locator('#team-grid .team-card').first().waitFor({ timeout: 45000 });
   assert.equal(await page.locator('#team-grid .team-card').count(), 6);
   assert.equal(await page.locator('#viewport canvas').count(), 1);
@@ -49,6 +49,21 @@ try {
   assert.equal(await page.locator('#pause-overlay').isVisible(), true);
   await page.getByRole('button', { name: 'RESUME RACE' }).click();
   assert.equal(await page.locator('#pause-overlay').isVisible(), false);
+  // 3D pit lane + animated crew + compound swap, using a dev-only box positioning hook.
+  await page.getByRole('button', { name: /SOFT/ }).click();
+  assert.equal(await page.evaluate(() => window.__pitSmoke.park()), true);
+  await page.waitForFunction(() => !document.querySelector('#pit-stop-btn').disabled,
+    null, {timeout:15000});
+  await page.locator('#pit-stop-btn').click();
+  await page.waitForFunction(() => window.__pitSmoke.details().status === 'servicing',
+    null, {timeout:15000});
+  await page.waitForFunction(() => window.__pitSmoke.details().status === 'release',
+    null, {timeout:45000});
+  const stop = await page.evaluate(() => window.__pitSmoke.details());
+  assert.equal(stop.compound, 'soft');
+  assert.equal(stop.stops, 1);
+  assert.equal(stop.wear, 0);
+  assert.ok(await page.locator('#pit-hud').isVisible());
   await page.screenshot({ path: '/tmp/f1-26-desktop.png' });
   assert.deepEqual(errors, [], 'Browser runtime errors');
   console.log('PASS: desktop boot, teams, race countdown, acceleration, camera, pause/resume.');

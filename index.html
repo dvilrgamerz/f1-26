@@ -53,7 +53,7 @@
           <div class="menu-facts"><span>MANUAL DRIVING</span><span>6 DRIVERS</span><span>DRS + ERS</span><span>3 CAMERAS</span></div>
           <button id="start-btn" class="primary-button">START RACE <span>→</span></button>
         </div>
-        <div class="controls-help"><strong>KEYBOARD:</strong> W/↑ accelerate · S/↓ brake · A/D steer · Shift ERS · F DRS · C camera · P pause · R reset. <strong>MOBILE:</strong> on-screen buttons.</div>
+        <div class="controls-help"><strong>KEYBOARD:</strong> W/↑ accelerate · S/↓ brake · A/D steer · Shift ERS · F DRS · C camera · P pause · R reset · T pit stop · 1/2/3 tire choice. <strong>MOBILE:</strong> on-screen buttons.</div>
       </div>
     </section>
 
@@ -61,6 +61,24 @@
     <div id="track-warning" class="track-warning hidden" role="status">OFF TRACK · RETURN TO CIRCUIT</div>
     <div id="corner-advisor" class="corner-advisor hidden">STRAIGHT</div>
     <div id="race-banner" class="race-banner hidden" aria-live="polite"></div>
+
+    <aside id="pit-hud" class="pit-hud hidden" aria-label="Live pit stop and tire changes">
+      <div class="pit-header"><strong>PIT WALL · TYRE STRATEGY</strong><span id="pit-status">ON TRACK</span></div>
+      <div class="pit-compounds" aria-label="Select tires for next pit stop">
+        <button type="button" class="compound-btn" data-compound="soft" aria-pressed="true"><span class="tire-dot soft"></span> SOFT <kbd>1</kbd></button>
+        <button type="button" class="compound-btn" data-compound="medium" aria-pressed="false"><span class="tire-dot medium"></span> MED <kbd>2</kbd></button>
+        <button type="button" class="compound-btn" data-compound="hard" aria-pressed="false"><span class="tire-dot hard"></span> HARD <kbd>3</kbd></button>
+      </div>
+      <div class="pit-readouts">
+        <div>CURRENT <b id="pit-current">MEDIUM</b></div>
+        <div>TYRE WEAR <b id="pit-wear">0%</b></div>
+        <div>STOPS <b id="pit-stops">0</b></div>
+        <div>PIT TIMER <b id="pit-time">—</b></div>
+      </div>
+      <div class="pit-progress"><div id="pit-progress-fill"></div></div>
+      <p id="pit-instruction">PIT ENTRY BEFORE START/FINISH · STEER TO GARAGE SIDE</p>
+      <button id="pit-stop-btn" type="button" disabled> PIT BOX · T </button>
+    </aside>
 
     <aside id="leaderboard" class="leaderboard hidden">
       <div class="panel-title">LIVE CLASSIFICATION <span>RACE</span></div>
@@ -86,6 +104,7 @@
       <div class="touch-power">
         <button class="touch-btn utility" data-action="drs" aria-label="Toggle DRS">DRS</button>
         <button class="touch-btn utility" data-action="ers" aria-label="Deploy ERS">ERS</button>
+        <button class="touch-btn utility pit-touch" data-action="pit" aria-label="Request pit stop">PIT</button>
       </div>
       <div class="touch-pedals">
         <button class="touch-btn brake" data-action="brake">BRAKE</button>

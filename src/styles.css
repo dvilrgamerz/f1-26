@@ -16,3 +16,45 @@
 .option-btn.selected{background:#f03c5099;border-color:#f45a6a;color:#fff}
 @media(max-width:660px){.race-options{gap:9px;margin-top:12px}.option-set{min-width:0;flex-basis:100%;gap:4px}.option-set>span{min-width:91px;font-size:9px}.option-btn{padding:6px 10px}}
 @media(max-height:600px){.race-options{margin-top:7px;gap:5px}.option-set{flex-basis:auto}.option-set>span{min-width:auto}}
+
+/* Live pit-stop strategy panel */
+.pit-hud{position:absolute;z-index:6;top:236px;right:clamp(12px,3vw,45px);width:315px;background:#07121ee8;
+  border:1px solid #c4d1e541;box-shadow:0 12px 38px #0009;backdrop-filter:blur(13px);border-radius:7px;padding:13px 14px 12px;color:#eaf0f7}
+.pit-header{display:flex;justify-content:space-between;align-items:center;gap:7px;font:800 10px Inter,sans-serif;letter-spacing:.55px}
+.pit-header strong{color:#eef4ff}
+.pit-header span{font-size:9px;color:#ffdf79;text-align:right}
+.pit-header span.ready{color:#69ffbb}
+.pit-compounds{display:flex;gap:6px;margin-top:12px}
+.compound-btn{display:flex;align-items:center;gap:5px;flex:1;justify-content:center;min-width:0;white-space:nowrap;
+ padding:8px 4px;background:#13283e;color:#dbe2ec;border:1px solid #46627a;border-radius:5px;font:800 11px 'Barlow Condensed',sans-serif}
+.compound-btn.selected{background:#2a4059;border-color:#fff;box-shadow:0 0 0 1px #ffffff66 inset}
+.compound-btn kbd{font:600 9px Inter,sans-serif;color:#a5b8c9}
+.tire-dot{display:inline-block;width:10px;height:10px;border-radius:100%}
+.tire-dot.soft{background:#fb4051}.tire-dot.medium{background:#ffe34b}.tire-dot.hard{background:#f4f7fb}
+.pit-readouts{display:grid;grid-template-columns:1fr 1fr;gap:7px 13px;margin:12px 0 9px;font:700 10px 'Barlow Condensed',sans-serif;color:#8b9fae}
+.pit-readouts>div{display:flex;align-items:center;justify-content:space-between}
+.pit-readouts b{font:900 12px 'Barlow Condensed',sans-serif;color:#fff}
+.pit-progress{height:5px;border-radius:6px;overflow:hidden;background:#324153}
+.pit-progress>div{height:100%;width:0;background:linear-gradient(90deg,#fd4a5c,#ffc748);transition:width .12s}
+#pit-instruction{font:700 9px/1.5 Inter,sans-serif;min-height:25px;margin:8px 0;color:#cbd7e6;letter-spacing:.3px}
+#pit-stop-btn{width:100%;background:#bd2d43;border:1px solid #f15869;color:#fff;border-radius:5px;min-height:35px;font:900 12px 'Barlow Condensed',sans-serif;letter-spacing:1.15px}
+#pit-stop-btn:disabled{opacity:.6;background:#173048;border-color:#43576c}
+@media(max-width:900px){
+  .pit-hud{top:auto;bottom:179px;left:12px;right:auto;width:min(310px,calc(100vw - 24px));padding:9px}
+  .pit-compounds{margin-top:7px}
+  .pit-readouts{margin:7px 0}
+  #pit-instruction{min-height:0;font-size:8px;margin:5px 0}
+  .touch-btn.pit-touch{background:#bb354fbf;width:49px}
+}
+@media(max-width:490px){
+  .pit-hud{bottom:194px;width:min(283px,calc(100vw - 20px));left:10px}
+  .pit-readouts{gap:3px 7px}
+  .pit-compounds{gap:3px}
+  .compound-btn{padding:6px 3px;font-size:10px}
+  .pit-header{font-size:9px}
+  .pit-header span{font-size:8px}
+  .touch-controls{gap:5px}
+  .touch-controls>div{gap:4px}
+  .touch-btn.utility{width:40px;height:45px;font-size:11px}
+  .touch-btn.pit-touch{width:40px}
+}
