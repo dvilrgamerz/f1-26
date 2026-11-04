@@ -36,6 +36,7 @@ try {
   await page.getByRole('button', { name: 'Drive as Lewis Hamilton' }).click();
   await page.getByRole('button', { name: '5 LAPS' }).click();
   await page.getByRole('button', { name: 'EXPERT' }).click();
+  await page.getByRole('button', { name: 'PRECISION' }).click();
   await page.getByRole('button', { name: /START RACE/ }).click();
   assert.match(await page.locator('#lap').innerText(), /5/);
   await page.locator('#menu').waitFor({ state: 'hidden' });
@@ -50,6 +51,7 @@ try {
   await page.waitForFunction(() => Number(document.querySelector('#speed')?.textContent) > 0,
     null, { timeout: 30000 });
   await page.keyboard.up('w');
+  assert.ok(await page.locator('#telemetry-grip').isVisible());
   const speed = Number(await page.locator('#speed').innerText());
   assert.ok(speed > 0, 'Car should accelerate when W is pressed; got ' + speed);
   await page.keyboard.down('d');

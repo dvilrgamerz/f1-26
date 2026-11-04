@@ -109,3 +109,13 @@
  .driver-card{padding:7px 9px}
  .driver-card strong{font-size:12px}
 }
+
+/* Driving response modes and brake / tire telemetry */
+.driver-telemetry{display:grid;grid-template-columns:repeat(2,1fr);gap:5px 10px;padding-left:14px;border-left:1px solid #ffffff30;
+ font:800 9px 'Barlow Condensed',sans-serif;color:#99adc4;min-width:100px}
+.driver-telemetry span{white-space:nowrap}
+.driver-telemetry b{color:#f0f8ff;font:900 11px 'Barlow Condensed',sans-serif}
+#telemetry-slip{color:#5aeea7;letter-spacing:1px}
+#telemetry-slip.warning{color:#ffd04a}
+@media(max-width:740px){.driver-telemetry{min-width:0;gap:3px 7px;padding-left:7px;font-size:8px}}
+@media(max-width:490px){.driver-telemetry{display:none}}

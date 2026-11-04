@@ -1,4 +1,5 @@
-import { PIT, COMPOUNDS, isPitAccess, isPitLanePosition, crossesPitWall } from './pit.js';
+import { PIT, isPitAccess, isPitLanePosition, crossesPitWall } from './pit.js';
+import { tireGrip, getSteeringDynamics, updateTires } from './vehicle-dynamics.js';
 
 /**
  * Arcade-leaning track-relative vehicle model.
@@ -31,7 +32,8 @@ export function createDriverState(distance = 0, offset = 0) {
     distance, offset, speed: 0, heading: 0, ers: 100, drs: false,
     finished: false, collisions: 0, offTrack: false, justReset: false,
     steer: 0, lateralG: 0, grip: 1, contactCooldown: 0,
-    compound: 'medium', tireWear: 0
+    compound: 'medium', tireWear: 0, tireTemp: 85, brakeTemp: 315,
+    yawRate: 0, slip: 0, throttleLevel: 0
   };
 }
 
@@ -39,20 +41,26 @@ export function stepPlayer(state, input, dt, track) {
   if (state.finished) return state;
   dt = clamp(dt, 0, 0.05);
   const turn = clamp(input.steer || 0, -1, 1);
-  // Physically stable input transition: reduces instant lane jumps on mobile.
-  state.steer += (turn - state.steer) * Math.min(1, dt * (state.speed < 10 ? 6.5 : 4.2));
+  // Smooth discrete keyboard/button presses, never steer for the driver.
+  const steeringResponse = input.handling === 'precision' ? 7.8 : 5.0;
+  state.steer += (turn - state.steer) * (1-Math.exp(-dt*steeringResponse));
   const curvature = Math.abs(track.curvatureAt(state.distance));
   const inPitLane = isPitLanePosition(state.distance, state.offset, track.length);
   const onRoad = Math.abs(state.offset) <= track.width / 2 + 0.7 || inPitLane;
   const drsAllowed = onRoad && !inPitLane && !input.brake && curvature < 0.0042 && state.speed >= 32;
   state.drs = !!input.drs && drsAllowed;
   const useErs = !!input.ers && !!input.throttle && !input.brake && state.ers > 2 && state.speed > 5;
+  state.throttleLevel += ((input.throttle && !input.brake ? 1 : 0) - state.throttleLevel) *
+    (1-Math.exp(-dt*(input.handling==='precision'?12:9)));
   state.ers = clamp(state.ers + (useErs ? -19 : input.brake ? 15 : 3.2) * dt, 0, 100);
 
   const aero = state.drs ? 0.00048 : 0.00077;
   const drag = aero * state.speed * state.speed + 0.023 * state.speed + (input.throttle ? 0 : 1.7);
-  const engine = input.throttle ? Math.max(4.7, 14.8 - 0.061 * state.speed) : 0;
-  const braking = input.brake ? 26 : 0;
+  const thermalGrip=tireGrip(state,onRoad);
+  const usableTraction=clamp(thermalGrip,0.5,1.07);
+  const engine = state.throttleLevel * Math.max(4.7, 14.8 - 0.061 * state.speed) *
+    (state.speed < 20 ? .85 + .15*usableTraction : 1);
+  const braking = input.brake ? (21 + 0.13*state.speed)*usableTraction : 0;
   const ersBoost = useErs && input.throttle ? 3.5 : 0;
   const offRoadPenalty = onRoad ? 0 : 8.2;
   state.speed = clamp(
@@ -65,12 +73,7 @@ export function stepPlayer(state, input, dt, track) {
   // tangent's rotation so zero steering preserves the car's WORLD heading.
   // With no steering on a bend, the player runs wide instead of following it.
   const signedCurvature = track.curvatureAt(state.distance);
-  const gripMultiplier = (COMPOUNDS[state.compound]?.grip || 1) *
-    clamp(1 - state.tireWear * .003, .7, 1);
-  const maximumYawRate = clamp((onRoad ? 46 : 19) * gripMultiplier / Math.max(state.speed, 12), 0.12, 1.25);
-  const yawRate = clamp(state.steer * 1.25, -maximumYawRate, maximumYawRate);
-  state.lateralG = Math.abs(yawRate * state.speed) / 9.81;
-  state.grip = clamp(1 - Math.max(0, state.lateralG - 4.4) * 0.14 - (onRoad ? 0 : 0.25), 0.45, 1);
+  const yawRate = getSteeringDynamics(state,dt,onRoad,input.handling);
 
   // Frenet frame: longitudinal progress is adjusted for lateral track offset.
   // A manual steering impulse changes world yaw, NOT an auto-steering lane target.
@@ -106,9 +109,7 @@ export function stepPlayer(state, input, dt, track) {
     state.drs = false;
     state.justReset = true;
   }
-  const cornerLoading = Math.abs(yawRate) / Math.max(maximumYawRate, .1);
-  state.tireWear = clamp(state.tireWear +
-    state.speed * dt * (.0038 + .0035 * cornerLoading), 0, 100);
+  updateTires(state,dt,{onRoad,throttle:input.throttle,brake:input.brake});
   state.offTrack = Math.abs(state.offset) > boundary &&
     !isPitLanePosition(state.distance, state.offset, track.length);
   state.finished = isFinished(state.distance, track.length, track.laps);

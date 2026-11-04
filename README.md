@@ -12,7 +12,7 @@ Built with [Three.js](https://threejs.org/) and [Vite](https://vite.dev/). All 3
 - **11 named 2026 Formula 1 teams, all 22 regular driver choices with their official 2026 numbers**, and original simplified color-based car designs. The names and numbers are factual references; no team logo, official paintwork or affiliation is claimed.
 - Four selectable closed-loop 3D circuits: **Apex Circuit** (woodland), **Harbor Sprint** (coastal), **Canyon Crest** (desert), and **Alpine Ridge** (mountain), each with its own racing geometry, scenery palette, pit area and minimap. Sector lines and pit-box markers are displayed on the course and overhead maps.
 - Play **Grand Prix** races (3 or 5 laps) against ten AI opponents (one per other 2026 team) at Rookie/Pro/Expert difficulty, or drive a **solo Time Trial** with your own lap records saved separately for each circuit when browser storage is available. Includes lap clock, classification and finishing screen.
-- Fully manual player steering and throttle with no driving autopilot, speed-dependent drag, runoff penalties and barrier impacts, DRS straight-line reduction in drag, and ERS battery use/recharge.
+- Fully manual throttle, brake and steering with speed-dependent bicycle-model yaw response, finite lateral grip, slip indication, tire temperature/wear/compound grip, 8-gear display, runoff penalties and barrier impacts. Choose BALANCED or PRECISION response; neither mode drives for you.
 - Chase, cockpit and broadcast-style rear-chase cameras, adjustable perspective at speed, animated steering and tires.
 - On-screen speedometer (km/h), estimated gear, rev bar, battery meter, DRS indicator, and live minimap.
 - Working pit lane with entry and exit, separating walls, 80 km/h pit limiter, painted stopping box, real-time 3D animated crew (four wheel mechanics, four spare tire carriers, jacks and release signal), tire extraction/installation effects, visible compound change, wear and race-time cost.
@@ -21,7 +21,7 @@ Built with [Three.js](https://threejs.org/) and [Vite](https://vite.dev/). All 3
 
 ## Circuit selection and game modes
 
-On the team-selection screen, choose one of four original circuits using its overhead preview, then select **Grand Prix** or **Time Trial**, race length and (for Grand Prix) rival difficulty. Switching tracks rebuilds the full 3D course, pit lane and animated pit crew, and updates the live minimap. **Time Trial** is solo: there are no AI competitors. A personal best lap is saved per course in browser storage when available. This does not add licensed tracks, online multiplayer, fuel simulation, race stewards, safety cars or realistic wheel-by-wheel suspension.
+On the team-selection screen, choose one of four original circuits using its overhead preview, then select **Grand Prix** or **Time Trial**, race length, BALANCED/PRECISION handling and (for Grand Prix) rival difficulty. Switching tracks rebuilds the full 3D course, pit lane and animated pit crew, and updates the live minimap. **Time Trial** is solo: there are no AI competitors. A personal best lap is saved per course in browser storage when available. This does not add licensed tracks, online multiplayer, fuel simulation, race stewards, safety cars or realistic wheel-by-wheel suspension.
 
 ## Race options
 
@@ -106,3 +106,7 @@ Visuals are generated from geometric primitives and canvas textures; this keeps 
 - Official [F1 teams](https://www.formula1.com/en/teams) (11 teams, including Audi and Cadillac).
 - Official [F1 driver lineups](https://www.formula1.com/en/drivers) and [2026 driver numbers](https://www.formula1.com/en/latest/article/all-the-2026-f1-driver-numbers-confirmed-in-full.5rh7o9mPntG7NerzVk9onc.5rh7o9mPntG7NerzVk9onc).
 - Rival speed and difficulty settings are **fictional game balance**. Race mode currently uses 11 cars rather than the full 22-car official field to protect mobile frame rates.
+
+### Driving model
+
+The handling update adds a speed-dependent bicycle steering approximation (3.4 m reference wheelbase), capped yaw acceleration from tire/road grip, progressive input response, tire temperature and wear degradation, and brake-heat telemetry. **BALANCED** smooths keyboard input; **PRECISION** responds faster. Neither mode applies automatic steering, braking or acceleration. These are deliberately tuned game mechanics, not measured F1 tire, lap-time or car-performance specifications.

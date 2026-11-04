@@ -13,6 +13,7 @@ import {
   clamp, kmh, formatTime, raceLap, createDriverState,
   stepPlayer, stepAI, getStandings, preventOverlaps, steeringAxis
 } from './physics.js';
+import { estimateGear } from './vehicle-dynamics.js';
 
 const $ = id => document.getElementById(id);
 const viewport = $('viewport');
@@ -54,6 +55,7 @@ let teamIndex = 0;
 let driverIndex = 1; // Default Ferrari / Hamilton; user may select any 2026 driver.
 let selectedLaps = 3;
 let selectedDifficulty = 'pro';
+let selectedHandling = 'balanced';
 let selectedCircuitId = 'apex';
 let selectedMode = 'race';
 const DIFFICULTY = {rookie: 0.86, pro: 1, expert: 1.1};
@@ -502,6 +504,17 @@ function bindControls() {
       populateGrid();
     });
   }
+  for (const button of document.querySelectorAll('[data-handling]')) {
+    button.addEventListener('click',()=>{
+      if(phase!=='menu')return;
+      selectedHandling=button.dataset.handling;
+      for(const peer of document.querySelectorAll('[data-handling]')){
+        const on=peer.dataset.handling===selectedHandling;
+        peer.classList.toggle('selected',on);
+        peer.setAttribute('aria-pressed',String(on));
+      }
+    });
+  }
   for (const button of document.querySelectorAll('[data-difficulty]')) {
     button.addEventListener('click', () => {
       if (phase !== 'menu') return;
@@ -573,6 +586,7 @@ function currentInputs() {
     throttle: keys.has('KeyW') || keys.has('ArrowUp') || pressed.throttle,
     brake: keys.has('KeyS') || keys.has('ArrowDown') || keys.has('Space') || pressed.brake,
     steer: steeringAxis(steerLeft, steerRight),
+    handling: selectedHandling,
     ers: keys.has('ShiftLeft') || keys.has('ShiftRight') || keys.has('KeyE') || pressed.ers,
     drs: drsRequest
   };
@@ -794,7 +808,12 @@ function updateHUD() {
   $('best-lap').textContent = formatTime(bestLap);
   const speed = kmh(player.speed);
   $('speed').textContent = String(speed).padStart(3, '0');
-  $('gear').textContent = speed < 2 ? 'N' : String(clamp(Math.floor(speed / 43) + 1, 1, 8));
+  $('gear').textContent = speed < 2 ? 'N' : String(estimateGear(player.speed));
+  $('telemetry-grip').textContent = Math.round((player.grip||0)*100)+'%';
+  $('telemetry-tire-temp').textContent = Math.round(player.tireTemp||0)+'°C';
+  $('telemetry-g').textContent = (player.lateralG||0).toFixed(1)+'G';
+  $('telemetry-slip').textContent = (player.slip||0) > .4 ? 'SLIP' : 'GRIP';
+  $('telemetry-slip').classList.toggle('warning',(player.slip||0)>.4);
   $('rev-fill').style.width = (20 + (player.speed / 98) * 80) + '%';
   $('battery-fill').style.width = player.ers.toFixed(0) + '%';
   $('ers-pct').textContent = Math.round(player.ers) + '%';
