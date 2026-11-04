@@ -15,6 +15,8 @@ const wheelMetal = new THREE.MeshStandardMaterial({ color: '#292e34', metalness:
 const carbon = new THREE.MeshStandardMaterial({ color: '#20282b', metalness: 0.25, roughness: 0.67 });
 const gold = new THREE.MeshStandardMaterial({ color: '#e8d16c', metalness: 0.32, roughness: 0.6 });
 const redLight = new THREE.MeshBasicMaterial({ color: '#fa2643' });
+const softSteel = new THREE.MeshStandardMaterial({color:'#75828b',metalness:0.7,roughness:0.48});
+const visorMaterial = new THREE.MeshStandardMaterial({color:'#132c49',metalness:0.76,roughness:0.14});
 
 function mesh(parent, geometry, material, x = 0, y = 0, z = 0) {
   const object = new THREE.Mesh(geometry, material);
@@ -103,6 +105,8 @@ function buildWheel(car, x, z, isFront, brightColor, highDetail) {
     }
   }
   if (highDetail) {
+    const brakeDisc = mesh(pivot, new THREE.CylinderGeometry(0.4, 0.4, 0.075, 24), softSteel, 0, 0, 0);
+    brakeDisc.rotation.x = Math.PI / 2;
     const caliper = box(pivot, 0.23, 0.29, 0.07, brightColor, -0.28, -0.03, z > 0 ? 0.252 : -0.252);
     caliper.rotation.z = -0.3;
   }
@@ -142,6 +146,15 @@ export function createCar(team, number = team.number, highDetail = true) {
   const helmet = mesh(group, new THREE.SphereGeometry(0.31, 16, 12), accent, -0.37, 1.47, 0);
   helmet.scale.set(1.05, 0.93, 0.96);
   box(group, 0.13, 0.13, 0.49, glass, -0.13, 1.47, 0);
+  // Glossy visor and two driver gloves reaching for the steering wheel.
+  const visor = mesh(group, new THREE.SphereGeometry(0.22, 14, 8), visorMaterial, -0.09, 1.54, 0);
+  visor.scale.set(0.36, 0.47, 1.18);
+  if (highDetail) {
+    for (const side of [-1, 1]) {
+      rod(group, [-0.38, 1.25, side * 0.21], [0.04, 1.20, side * 0.12], 0.075, carbon);
+      mesh(group, new THREE.SphereGeometry(0.095, 10, 8), accent, 0.06, 1.21, side * 0.12);
+    }
+  }
   rod(group, [-0.98,1.24,-0.36], [-0.13,1.89,-0.31], 0.071, carbon);
   rod(group, [-0.98,1.24,0.36], [-0.13,1.89,0.31], 0.071, carbon);
   rod(group, [-0.13,1.89,-0.31], [0.45,1.64,0], 0.079, carbon);
@@ -155,6 +168,10 @@ export function createCar(team, number = team.number, highDetail = true) {
     box(group, 0.1, 0.05, 0.13, glass, 0.22, 1.3, 0);
   }
 
+  // Tall airbox inlet and sculpted engine cover spine.
+  const inlet = mesh(group, new THREE.TorusGeometry(0.2, 0.065, 8, 14), carbon, -0.96, 1.66, 0);
+  inlet.rotation.y = Math.PI / 2;
+  box(group, 1.1, 0.12, 0.16, accent, -1.53, 1.65, 0);
   // Front wing: main element, split planes, winglets and tall endplates.
   box(group, 0.64, 0.10, 3.22, primary, 2.95, 0.3, 0);
   box(group, 0.35, 0.055, 2.84, carbon, 3.12, 0.21, 0);
@@ -162,6 +179,8 @@ export function createCar(team, number = team.number, highDetail = true) {
   for (const sign of [-1, 1]) {
     box(group, 0.9, 0.42, 0.055, primary, 2.96, 0.45, sign * 1.55);
     box(group, 0.35, 0.04, 0.62, accent, 2.62, 0.54, sign * 1.19);
+    box(group, 0.31, 0.04, 0.8, carbon, 2.93, 0.56, sign * 1.12);
+    box(group, 0.19, 0.04, 0.61, accent, 3.12, 0.63, sign * 1.15);
   }
 
   // Rear wing and animated DRS flap.
@@ -171,6 +190,9 @@ export function createCar(team, number = team.number, highDetail = true) {
   }
   box(group, 0.71, 0.12, 2.56, carbon, -2.60, 1.38, 0);
   const flap = box(group, 0.57, 0.09, 2.54, primary, -2.71, 1.82, 0);
+  for (const side of [-1, 1]) {
+    box(group, 0.19, 0.08, 0.28, accent, -2.45, 1.70, side * 0.98);
+  }
   box(group, 0.22, 0.05, 2.35, accent, -2.83, 1.91, 0);
 
   // Diffuser, LED rain light, engine cover and exhaust.
@@ -178,6 +200,14 @@ export function createCar(team, number = team.number, highDetail = true) {
   box(group, 0.19, 0.18, 0.23, redLight, -2.82, 0.66, 0);
   mesh(group, new THREE.CylinderGeometry(0.16,0.16,0.45,10), wheelMetal, -2.39, 1.0, 0).rotation.z = Math.PI / 2;
   taper(group, -2.0, -0.7, 0.27, 0.45, 1.19, 1.63, primary);
+  // Bargeboards and horizontal strakes define the high-downforce silhouette.
+  for (const side of [-1, 1]) {
+    box(group, 0.72, 0.39, 0.055, carbon, 0.52, 0.61, side * 0.92);
+    box(group, 0.45, 0.05, 0.44, accent, 0.31, 0.89, side * 0.93);
+    for (let k = 0; k < 4; k++) {
+      box(group, 0.045, 0.23, 0.025, carbon, -1.35 + 0.17 * k, 1.03, side * 0.88);
+    }
+  }
 
   // Four rotating tires, steering pivots, brake calipers, wishbone suspension.
   const wheels = [];
@@ -209,6 +239,12 @@ export function createCar(team, number = team.number, highDetail = true) {
     }
     box(group, 0.8, 0.07, 0.23, accent, 1.65, 1.056, 0);
     box(group, 0.44, 0.05, 0.28, accent, -1.1, 1.5, 0);
+    for (const side of [-1, 1]) {
+      // Vertical fins, floor edge and nose striping.
+      box(group, 0.73, 0.17, 0.055, accent, -2.06, 0.74, side * 0.43);
+      box(group, 1.6, 0.06, 0.09, accent, 1.53, 0.61, side * 0.29);
+      box(group, 1.95, 0.045, 0.075, accent, -0.57, 0.42, side * 0.97);
+    }
   }
 
   group.userData = {

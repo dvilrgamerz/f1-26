@@ -10,10 +10,10 @@ Built with [Three.js](https://threejs.org/) and [Vite](https://vite.dev/). All 3
 
 - Controllable 3D single-seat, open-wheel racing car with moving wheels, visible steering, suspension, halo, front/rear wings, helmet, mirrors, and animated DRS rear flap.
 - Six fictional teams with distinct paint schemes and car numbers: **Apex GP**, **Azure Racing**, **Volt Motorsport**, **Nova GP**, **Orbit Racing**, and **Titan Racing**.
-- Full closed 3D circuit with asphalt, white lines, red-and-white kerbs, runoff areas, grid markings, barriers, trees, pit complex, grandstand, and timing gantry.
+- Full closed 3D circuit with textured asphalt and grass, white lines, red-and-white kerbs, runoff areas, grid markings, barriers, trees, pit complex, grandstand, timing gantry, braking-marker boards, floodlights, original sponsor banners and distant hills.
 - Three-lap race against five autonomous opponents, basic overtaking/contact slowdown, lap clock, best lap, live running order, and finishing classification.
 - Acceleration, braking, steering, speed-dependent drag, off-track penalties, assisted handling, DRS straight-line reduction in drag, and ERS battery use/recharge.
-- Chase camera and cockpit camera, adjustable perspective at speed, animated steering and tires.
+- Chase, cockpit and broadcast-style rear-chase cameras, adjustable perspective at speed, animated steering and tires.
 - On-screen speedometer (km/h), estimated gear, rev bar, battery meter, DRS indicator, and live minimap.
 - Keyboard and responsive touch controls, pause/restart, sound toggle, and synthesized engine noise.
 - Automated unit tests for racing math and vehicle systems, plus GitHub Actions build/test checks.

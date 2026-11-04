@@ -15,6 +15,7 @@ const POINTS = [
 function makeRibbon(curve, width, offset, y, segments, material, colorful = false) {
   const positions = [];
   const colors = [];
+  const uvs = [];
   const indices = [];
   const colorA = new THREE.Color('#de3544');
   const colorB = new THREE.Color('#f3f5f1');
@@ -26,6 +27,7 @@ function makeRibbon(curve, width, offset, y, segments, material, colorful = fals
     for (const side of [-1, 1]) {
       const pos = p.clone().addScaledVector(n, offset + side * width / 2);
       positions.push(pos.x, y, pos.z);
+      uvs.push(u * 45, side === -1 ? 0 : 1);
       if (colorful) {
         const c = Math.floor(i / 4) % 2 ? colorA : colorB;
         colors.push(c.r, c.g, c.b);
@@ -38,6 +40,7 @@ function makeRibbon(curve, width, offset, y, segments, material, colorful = fals
   }
   const geom = new THREE.BufferGeometry();
   geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   if (colorful) geom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geom.setIndex(indices);
   geom.computeVertexNormals();
@@ -225,18 +228,153 @@ function addPaddock(scene, track) {
   }
 }
 
+
+/** Low-cost original procedural racing-surface textures. */
+function surfaceTexture(kind = 'asphalt') {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const image = ctx.createImageData(256, 256);
+  const rand = seededRandom();
+  for (let i = 0; i < image.data.length; i += 4) {
+    const grain = (rand() - 0.5) * (kind === 'asphalt' ? 39 : 43);
+    const c = kind === 'asphalt' ? 113 : 118;
+    image.data[i] = Math.round(c + grain);
+    image.data[i + 1] = Math.round(c + grain + (kind === 'asphalt' ? 2 : 15));
+    image.data[i + 2] = Math.round(c + grain + (kind === 'asphalt' ? 5 : -15));
+    image.data[i + 3] = 255;
+  }
+  ctx.putImageData(image, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function signLabel(number) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 300;
+  const c = canvas.getContext('2d');
+  c.fillStyle = '#f7f9fd';
+  c.fillRect(0, 0, 256, 300);
+  c.strokeStyle = '#e83f53';
+  c.lineWidth = 17;
+  c.strokeRect(9, 9, 238, 282);
+  c.fillStyle = '#162c43';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.font = '900 103px Arial';
+  c.fillText(number, 128, 138);
+  c.font = '900 24px Arial';
+  c.fillStyle = '#da2e43';
+  c.fillText('METRES', 128, 233);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Original sponsors, corner brake boards and floodlights around the circuit. */
+function addTracksideDetails(scene, track) {
+  const sponsors = [
+    ['APEX', 'RACING SERIES', '#172943'],
+    ['VECTOR', 'RACE TECHNOLOGY', '#294455'],
+    ['ZENITH', 'PERFORMANCE', '#112925'],
+    ['NOVA', 'FULL THROTTLE', '#402628'],
+    ['VOLT', 'ELECTRIC POWER', '#222d21']
+  ];
+  const adMaterials = sponsors.map(([title, sub, bg]) =>
+    new THREE.MeshBasicMaterial({ map: makeSignTexture(title, sub, bg), side: THREE.DoubleSide }));
+  const boardGeometry = new THREE.PlaneGeometry(9.5, 2.1);
+  for (let i = 0; i < 24; i++) {
+    const distance = track.length * (i + 0.35) / 24;
+    const side = i % 2 ? -1 : 1;
+    const at = track.sample(distance, side * (track.width / 2 + 8.7));
+    const board = new THREE.Mesh(boardGeometry, adMaterials[i % adMaterials.length]);
+    board.position.copy(at.position);
+    board.position.y = 2.15;
+    board.rotation.y = -Math.atan2(at.tangent.z, at.tangent.x);
+    scene.add(board);
+    const frame = new THREE.Group();
+    frame.position.copy(at.position);
+    frame.rotation.y = board.rotation.y;
+    scene.add(frame);
+    box(frame, 10, 0.26, 0.24, '#c2cbd3', 0, 3.32, 0);
+    for (const dx of [-4.4, 4.4]) box(frame, 0.22, 2.65, 0.3, '#94a3b3', dx, 1.4, 0);
+  }
+
+  const poleGeometry = new THREE.CylinderGeometry(0.18, 0.28, 15, 7);
+  const poleMat = new THREE.MeshStandardMaterial({color:'#a5b3bc',metalness:0.65,roughness:0.46});
+  const glowMat = new THREE.MeshBasicMaterial({color:'#fff1c7'});
+  for (let i = 0; i < 28; i++) {
+    const at = track.sample(track.length * (i + 0.1) / 28,
+      (i % 2 ? 1 : -1) * (track.width / 2 + 19));
+    const pole = new THREE.Mesh(poleGeometry, poleMat);
+    pole.position.set(at.position.x, 7.45, at.position.z);
+    scene.add(pole);
+    const lightHead = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.45, 1.05), glowMat);
+    lightHead.position.set(at.position.x, 15, at.position.z);
+    scene.add(lightHead);
+  }
+
+  const brakeMaterials = ['150', '100', '50'].map(n =>
+    new THREE.MeshBasicMaterial({ map: signLabel(n), side: THREE.DoubleSide }));
+  const brakeGeom = new THREE.PlaneGeometry(2.65, 3.0);
+  // Find distinct high-curvature zones, then mount three pre-corner boards.
+  const corners = [];
+  for (let d = 100; d < track.length - 80; d += 22) {
+    const curvature = track.curvatureAt(d);
+    if (Math.abs(curvature) > 0.007 &&
+        corners.every(existing => Math.abs(existing - d) > 190)) corners.push(d);
+    if (corners.length === 6) break;
+  }
+  for (const corner of corners) {
+    for (const [i, remaining] of [150, 100, 50].entries()) {
+      const at = track.sample(corner - remaining, -track.width / 2 - 9.5);
+      const sign = new THREE.Mesh(brakeGeom, brakeMaterials[i]);
+      sign.position.copy(at.position);
+      sign.position.y = 2.65;
+      sign.rotation.y = -Math.atan2(at.tangent.z, at.tangent.x);
+      scene.add(sign);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 4, 6), poleMat);
+      pole.position.set(at.position.x, 2, at.position.z);
+      scene.add(pole);
+    }
+  }
+
+  // Distant low-poly terrain provides a more convincing horizon without dense meshes.
+  const hillMaterials = [
+    new THREE.MeshStandardMaterial({color:'#50745e',roughness:1,flatShading:true}),
+    new THREE.MeshStandardMaterial({color:'#5a7c65',roughness:1,flatShading:true})
+  ];
+  for (let i = 0; i < 26; i++) {
+    const angle = i * Math.PI * 2 / 26;
+    const radius = 635 + (i % 3) * 37;
+    const hill = new THREE.Mesh(new THREE.ConeGeometry(100 + (i % 5) * 13, 83 + (i % 4) * 16, 6),
+      hillMaterials[i % 2]);
+    hill.position.set(Math.cos(angle) * radius, 12, Math.sin(angle) * radius);
+    hill.rotation.y = angle;
+    hill.receiveShadow = true;
+    scene.add(hill);
+  }
+}
+
 function addScenery(scene, track) {
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(1800, 1800),
-    new THREE.MeshStandardMaterial({ color: '#4f864d', roughness: 1 })
+    new THREE.MeshStandardMaterial({ color: '#b9d5b0', roughness: 1, map: surfaceTexture('grass') })
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.12;
   ground.receiveShadow = true;
+  const grassMap = ground.material.map;
+  grassMap.repeat.set(56, 56);
   scene.add(ground);
   const detail = new THREE.MeshStandardMaterial({ color: '#456b4b', roughness: 1, side: THREE.DoubleSide });
   const runOff = new THREE.MeshStandardMaterial({ color: '#5b676a', roughness: 1, side: THREE.DoubleSide });
-  const asphalt = new THREE.MeshStandardMaterial({ color: '#292f37', roughness: 0.93, metalness: 0.03, side: THREE.DoubleSide });
+  const asphalt = new THREE.MeshStandardMaterial({ color: '#bdc4ce', map: surfaceTexture('asphalt'),
+    roughness: 0.95, metalness: 0.02, side: THREE.DoubleSide });
   const line = new THREE.MeshBasicMaterial({ color: '#f0f1e5', side: THREE.DoubleSide });
   const curb = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 });
   const SEGMENTS = 720;
@@ -251,6 +389,7 @@ function addScenery(scene, track) {
   addCrashBarriers(scene, track);
   addTrees(scene, track);
   addPaddock(scene, track);
+  addTracksideDetails(scene, track);
 }
 
 export function createCircuit(scene) {
