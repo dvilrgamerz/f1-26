@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { COMPOUNDS } from './pit.js';
 
 export const TEAMS = [
   { id: 'apex', name: 'APEX GP', short: 'APX', color: '#f34450', accent: '#fff1e8', driver: 'YOU', number: 26, tagline: 'Pure race pace', performance: 5 },
@@ -251,7 +252,12 @@ export function createCar(team, number = team.number, highDetail = true) {
   }
 
   group.userData = {
-    wheels, flap, spin: 0, number,
+    wheels, flap, spin: 0, number, compound: 'medium',
+    setCompound(next) {
+      if (!COMPOUNDS[next]) return;
+      this.compound = next;
+      tireStripe.color.set(COMPOUNDS[next].color);
+    },
     dispose() {
       for (const material of ownedMaterials) {
         material.map?.dispose();

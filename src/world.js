@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PIT, pitLocalDistance, pitOffsetAt } from './pit.js';
 
 export const CIRCUIT_NAME = 'APEX CIRCUIT';
 export const CIRCUIT_WIDTH = 18;
@@ -105,7 +106,11 @@ function addCrashBarriers(scene, track) {
   let idx = 0;
   for (let side of [-1, 1]) {
     for (let i = 0; i < count; i++) {
-      const p = track.sample((i + 0.5) * track.length / count, side * (track.width / 2 + 6.3));
+      const d = (i + .5) * track.length / count;
+      // Leave a genuine gap on the pit-building side for entry and exit.
+      const relative = pitLocalDistance(d, track.length);
+      if (side === -1 && relative >= PIT.entryStart - 9 && relative <= PIT.exitEnd + 9) continue;
+      const p = track.sample(d, side * (track.width / 2 + 6.3));
       dummy.position.copy(p.position);
       dummy.position.y = 0.7;
       dummy.rotation.y = -Math.atan2(p.tangent.z, p.tangent.x);
@@ -115,6 +120,7 @@ function addCrashBarriers(scene, track) {
       idx++;
     }
   }
+  mesh.count = idx;
   mesh.instanceMatrix.needsUpdate = true;
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   scene.add(mesh);
@@ -360,6 +366,88 @@ function addTracksideDetails(scene, track) {
   }
 }
 
+
+function pitRibbon(track, width, shift, y, material) {
+  const positions=[],indices=[];
+  const segments=250;
+  for(let i=0;i<=segments;i++) {
+    const distance=PIT.entryStart+(PIT.exitEnd-PIT.entryStart)*i/segments;
+    const offset=pitOffsetAt(distance)+shift;
+    for(const side of [-1,1]) {
+      const point=track.sample(distance,offset+side*width/2).position;
+      positions.push(point.x,y,point.z);
+    }
+    if(i<segments) {
+      const q=i*2;
+      indices.push(q,q+2,q+1,q+1,q+2,q+3);
+    }
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const road=new THREE.Mesh(geometry,material);
+  road.receiveShadow=true;
+  return road;
+}
+
+function addPitLane(scene,track) {
+  const roadMat=new THREE.MeshStandardMaterial({color:'#424c58',roughness:0.93,side:THREE.DoubleSide});
+  const edgeMat=new THREE.MeshBasicMaterial({color:'#eeeeee',side:THREE.DoubleSide});
+  const limitMat=new THREE.MeshBasicMaterial({color:'#ffce56',side:THREE.DoubleSide});
+  scene.add(pitRibbon(track,10.2,0,.012,roadMat));
+  for(const side of [-1,1]) scene.add(pitRibbon(track,.15,side*4.95,.045,edgeMat));
+  // A continuous yellow speed-control boundary by the entry.
+  const entry = track.sample(PIT.entryEnd,pitOffsetAt(PIT.entryEnd));
+  const entryGate = new THREE.Group();
+  entryGate.position.copy(entry.position);
+  entryGate.rotation.y=-Math.atan2(entry.tangent.z,entry.tangent.x);
+  scene.add(entryGate);
+  const stripe=new THREE.Mesh(new THREE.PlaneGeometry(.65,10.1),limitMat);
+  stripe.rotation.x=-Math.PI/2;
+  stripe.position.y=.055;
+  entryGate.add(stripe);
+
+  const innerMaterial=new THREE.MeshStandardMaterial({color:'#dce0e6',roughness:.68});
+  const outerMaterial=new THREE.MeshStandardMaterial({color:'#dde5ed',roughness:.8});
+  const dividerMat=new THREE.MeshStandardMaterial({color:'#c93347',roughness:.79});
+  // The service lane is segregated in the middle, open at either end.
+  for(let d=PIT.wallStart;d<=PIT.wallEnd;d+=6.0) {
+    for(const [offset,mat] of [[-14.6,innerMaterial],[-31.9,outerMaterial]]) {
+      const at=track.sample(d,offset);
+      const segment=new THREE.Mesh(new THREE.BoxGeometry(6,.90,.56),mat);
+      segment.position.copy(at.position);
+      segment.position.y=.50;
+      segment.rotation.y=-Math.atan2(at.tangent.z,at.tangent.x);
+      segment.castShadow=true;
+      scene.add(segment);
+    }
+    const stripeAt=track.sample(d,-14.6);
+    const stripe=new THREE.Mesh(new THREE.BoxGeometry(6,.12,.62),dividerMat);
+    stripe.position.copy(stripeAt.position);
+    stripe.position.y=1.03;
+    stripe.rotation.y=-Math.atan2(stripeAt.tangent.z,stripeAt.tangent.x);
+    scene.add(stripe);
+  }
+
+  const signMat=new THREE.MeshBasicMaterial({color:'#eaf0f4',side:THREE.DoubleSide});
+  for(const [d,subtitle] of [[PIT.entryEnd,'PIT IN 80'],[PIT.exitStart,'PIT OUT']]) {
+    const at=track.sample(d,pitOffsetAt(d)-7.4);
+    const support=new THREE.Group();
+    support.position.copy(at.position);
+    support.rotation.y=-Math.atan2(at.tangent.z,at.tangent.x);
+    scene.add(support);
+    box(support,.14,3.7,.18,'#dce5ee',0,1.85,0);
+    box(support,.20,2.0,3.5,'#f7f7f5',0,3.30,0);
+    const signTex=makeSignTexture(subtitle,'PIT LANE');
+    const face=new THREE.Mesh(new THREE.PlaneGeometry(3.5,1.1),
+      new THREE.MeshBasicMaterial({map:signTex,side:THREE.DoubleSide}));
+    face.rotation.y=Math.PI/2;
+    face.position.set(.13,3.4,0);
+    support.add(face);
+  }
+}
+
 function addScenery(scene, track) {
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(1800, 1800),
@@ -386,6 +474,7 @@ function addScenery(scene, track) {
     scene.add(makeRibbon(track.curve, 0.17, side * (track.width / 2 - 0.12), 0.052, SEGMENTS, line));
   }
   addStartingLine(scene, track);
+  addPitLane(scene,track);
   addCrashBarriers(scene, track);
   addTrees(scene, track);
   addPaddock(scene, track);

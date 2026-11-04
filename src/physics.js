@@ -1,3 +1,5 @@
+import { PIT, COMPOUNDS, isPitAccess, isPitLanePosition, crossesPitWall } from './pit.js';
+
 /**
  * Arcade-leaning track-relative vehicle model.
  * Units: metres, seconds, radians, metres/second.
@@ -28,7 +30,8 @@ export function createDriverState(distance = 0, offset = 0) {
   return {
     distance, offset, speed: 0, heading: 0, ers: 100, drs: false,
     finished: false, collisions: 0, offTrack: false, justReset: false,
-    steer: 0, lateralG: 0, grip: 1, contactCooldown: 0
+    steer: 0, lateralG: 0, grip: 1, contactCooldown: 0,
+    compound: 'medium', tireWear: 0
   };
 }
 
@@ -39,8 +42,9 @@ export function stepPlayer(state, input, dt, track) {
   // Physically stable input transition: reduces instant lane jumps on mobile.
   state.steer += (turn - state.steer) * Math.min(1, dt * (state.speed < 10 ? 6.5 : 4.2));
   const curvature = Math.abs(track.curvatureAt(state.distance));
-  const onRoad = Math.abs(state.offset) <= track.width / 2 + 0.7;
-  const drsAllowed = onRoad && !input.brake && curvature < 0.0042 && state.speed >= 32;
+  const inPitLane = isPitLanePosition(state.distance, state.offset, track.length);
+  const onRoad = Math.abs(state.offset) <= track.width / 2 + 0.7 || inPitLane;
+  const drsAllowed = onRoad && !inPitLane && !input.brake && curvature < 0.0042 && state.speed >= 32;
   state.drs = !!input.drs && drsAllowed;
   const useErs = !!input.ers && !!input.throttle && !input.brake && state.ers > 2 && state.speed > 5;
   state.ers = clamp(state.ers + (useErs ? -19 : input.brake ? 15 : 3.2) * dt, 0, 100);
@@ -53,7 +57,7 @@ export function stepPlayer(state, input, dt, track) {
   const offRoadPenalty = onRoad ? 0 : 8.2;
   state.speed = clamp(
     state.speed + (engine + ersBoost - drag - braking - offRoadPenalty) * dt,
-    0, 98
+    0, inPitLane ? PIT.speedLimit : 98
   );
 
   // MANUAL DRIVING: the player's car never inherits the track's steering angle.
@@ -61,7 +65,9 @@ export function stepPlayer(state, input, dt, track) {
   // tangent's rotation so zero steering preserves the car's WORLD heading.
   // With no steering on a bend, the player runs wide instead of following it.
   const signedCurvature = track.curvatureAt(state.distance);
-  const maximumYawRate = clamp((onRoad ? 46 : 19) / Math.max(state.speed, 12), 0.12, 1.25);
+  const gripMultiplier = (COMPOUNDS[state.compound]?.grip || 1) *
+    clamp(1 - state.tireWear * .003, .7, 1);
+  const maximumYawRate = clamp((onRoad ? 46 : 19) * gripMultiplier / Math.max(state.speed, 12), 0.12, 1.25);
   const yawRate = clamp(state.steer * 1.25, -maximumYawRate, maximumYawRate);
   state.lateralG = Math.abs(yawRate * state.speed) / 9.81;
   state.grip = clamp(1 - Math.max(0, state.lateralG - 4.4) * 0.14 - (onRoad ? 0 : 0.25), 0.45, 1);
@@ -70,22 +76,41 @@ export function stepPlayer(state, input, dt, track) {
   // A manual steering impulse changes world yaw, NOT an auto-steering lane target.
   const distanceStep = Math.cos(state.heading) * state.speed * dt /
     clamp(1 - signedCurvature * state.offset, 0.35, 1.65);
+  const previousOffset = state.offset;
   state.offset += Math.sin(state.heading) * state.speed * dt;
   state.distance = Math.max(0, state.distance + distanceStep);
   state.heading += yawRate * dt - signedCurvature * distanceStep;
   state.heading = Math.atan2(Math.sin(state.heading), Math.cos(state.heading));
 
   const boundary = track.width / 2;
-  state.offTrack = Math.abs(state.offset) > boundary;
+  const nowPit = isPitLanePosition(state.distance, state.offset, track.length);
+  if (nowPit) state.speed = Math.min(state.speed, PIT.speedLimit);
+  state.offTrack = Math.abs(state.offset) > boundary && !nowPit;
   state.justReset = false;
-  // Barriers block the car; they do not teleport it onto the racing line.
-  const barrierCenterLimit = boundary + 4.7;
+
+  // Pit wall physically separates the raceway from the service lane except at
+  // the entry and exit. Car must use the openings; steering is always manual.
+  if (crossesPitWall(previousOffset, state.offset, state.distance, track.length)) {
+    const wall = -14.6;
+    state.offset = previousOffset < wall ? wall - .65 : wall + .65;
+    state.speed = Math.min(state.speed * .35, 7);
+    state.justReset = true;
+  }
+
+  // The side fence is opened only around the actual pit entry and exit.
+  const pitSide = state.offset < 0 && isPitAccess(state.distance, track.length);
+  const barrierCenterLimit = pitSide ? PIT.outerLimit : boundary + 4.7;
   if (Math.abs(state.offset) > barrierCenterLimit) {
     state.offset = Math.sign(state.offset) * barrierCenterLimit;
     state.speed = Math.min(state.speed * 0.28, 8);
     state.drs = false;
-    state.justReset = true; // Legacy event flag: now means barrier impact, not auto-reset.
+    state.justReset = true;
   }
+  const cornerLoading = Math.abs(yawRate) / Math.max(maximumYawRate, .1);
+  state.tireWear = clamp(state.tireWear +
+    state.speed * dt * (.0038 + .0035 * cornerLoading), 0, 100);
+  state.offTrack = Math.abs(state.offset) > boundary &&
+    !isPitLanePosition(state.distance, state.offset, track.length);
   state.finished = isFinished(state.distance, track.length, track.laps);
   return state;
 }
@@ -115,7 +140,8 @@ export function getStandings(player, opponents) {
 
 export function preventOverlaps(player, opponents, track, dt) {
   player.contactCooldown = Math.max(0, (player.contactCooldown || 0) - dt);
-  if (player.finished || player.speed < 2 || player.contactCooldown > 0) return false;
+  if (player.finished || player.speed < 2 || player.contactCooldown > 0 ||
+      isPitLanePosition(player.distance, player.offset, track.length)) return false;
   for (const ai of opponents) {
     if (Math.abs(player.distance - ai.distance) < 4.2 &&
         Math.abs(player.offset - ai.offset) < 2.3) {

@@ -88,6 +88,6 @@ test('pit lane wall blocks driving across at the middle, entry remains open',()=
  car.speed=20;
  car.heading=Math.PI/3;
  stepPlayer(car,{steer:1,throttle:true},.05,track);
- assert.ok(car.offset<=-14.6 || car.offset>=-14.6,
-   'collision result should remain finite');
+ assert.ok(car.offset < -14.6, 'player cannot drive through the solid pit divider');
+ assert.ok(car.speed < 20, 'wall collision slows the car');
 });
