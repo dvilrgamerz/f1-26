@@ -37,7 +37,7 @@ export function updateBrakeAndHandling(driver,{braking=false,turn=0,dt=.02,rain=
  const brakeTemperature=driver.brakeTemp??315;
  const heat=clamp((brakeTemperature-760)/250,0,.6);
  const lockRisk=intensity*(1-mods.brakeBalance+.13+rain*.3)*(1+heat);
- driver.lockup=braking&&speed>23&&lockRisk>.48;
+ driver.lockup=braking&&speed>23&&lockRisk>.72;
  if(driver.lockup)driver.tireWear=clamp((driver.tireWear||0)+dt*1.8,0,100);
  const slip=driver.slip||0;
  driver.understeer=clamp(slip*.54+mods.understeer+(driver.damage||0)*.002,0,1);

@@ -22,10 +22,12 @@ export const PIT = Object.freeze({
 export const COMPOUNDS = Object.freeze({
   soft: { label: 'SOFT', color: '#fb4051', grip: 1.08 },
   medium: { label: 'MEDIUM', color: '#ffe34b', grip: 1 },
-  hard: { label: 'HARD', color: '#f4f7fb', grip: 0.95 }
+  hard: { label: 'HARD', color: '#f4f7fb', grip: 0.95 },
+  intermediate: { label: 'INTER', color: '#65c869', grip: 0.87 },
+  wet: { label: 'WET', color: '#528cef', grip: 0.82 }
 });
 
-export const PIT_COMPOUND_ORDER = ['soft', 'medium', 'hard'];
+export const PIT_COMPOUND_ORDER = ['soft', 'medium', 'hard', 'intermediate', 'wet'];
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const smoothstep = v => v * v * (3 - 2 * v);
 
@@ -96,6 +98,7 @@ export function stepPitStop(pit, driver, dt, trackLength, request = false) {
       pit.changed = true;
       driver.compound = pit.selectedCompound;
       driver.tireWear = 0;
+      driver.tireTemp = 83;
       return 'tires-changed';
     }
     if (pit.elapsed >= PIT.serviceTime) {

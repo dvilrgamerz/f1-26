@@ -1,5 +1,7 @@
 import { PIT, isPitAccess, isPitLanePosition, crossesPitWall } from './pit.js';
 import { tireGrip, getSteeringDynamics, updateTires } from './vehicle-dynamics.js';
+import {setupModifiers,applyCollisionDamage} from './car-setup.js';
+import {stepRivalAI} from './race-ai.js';
 
 /**
  * Arcade-leaning track-relative vehicle model.
@@ -33,13 +35,19 @@ export function createDriverState(distance = 0, offset = 0) {
     finished: false, collisions: 0, offTrack: false, justReset: false,
     steer: 0, lateralG: 0, grip: 1, contactCooldown: 0,
     compound: 'medium', tireWear: 0, tireTemp: 85, brakeTemp: 315,
-    yawRate: 0, slip: 0, throttleLevel: 0, overtakeActive:false
+    yawRate: 0, slip: 0, throttleLevel: 0, overtakeActive:false,
+    wetness:0, setup:null, damage:0, suspensionDamage:0, damageCooldown:0,
+    understeer:0, oversteer:0, lockup:false, penaltySeconds:0, finishTime:null
   };
 }
 
 export function stepPlayer(state, input, dt, track) {
   if (state.finished) return state;
   dt = clamp(dt, 0, 0.05);
+  state.wetness=clamp(input.wetness??state.wetness??0,0,1);
+  if(input.setup)state.setup=input.setup;
+  state.damageCooldown=Math.max(0,(state.damageCooldown||0)-dt);
+  const setup=setupModifiers(state.setup);
   const turn = clamp(input.steer || 0, -1, 1);
   // Smooth discrete keyboard/button presses, never steer for the driver.
   const steeringResponse = input.handling === 'precision' ? 7.8 : 5.0;
@@ -58,13 +66,17 @@ export function stepPlayer(state, input, dt, track) {
   state.ers = clamp(state.ers +
     ((useErs?-19:input.brake?15:3.2)-(useOvertake?12:0))*dt,0,100);
 
-  const aero = state.aeroOpen ? 0.00048 : 0.00077;
+  const aero = (state.aeroOpen ? 0.00048 : 0.00077)*setup.drag;
   const drag = aero * state.speed * state.speed + 0.023 * state.speed + (input.throttle ? 0 : 1.7);
   const thermalGrip=tireGrip(state,onRoad);
   const usableTraction=clamp(thermalGrip,0.5,1.07);
-  const engine = (input.throttle && !input.brake ? state.throttleLevel : 0) * Math.max(4.7, 14.8 - 0.061 * state.speed) *
-    (state.speed < 20 ? .85 + .15*usableTraction : 1);
-  const braking = input.brake ? (21 + 0.13*state.speed)*usableTraction : 0;
+  const engine = (input.throttle && !input.brake ? state.throttleLevel : 0) *
+    Math.max(4.7, 14.8 - 0.061 * state.speed) *
+    (state.speed < 20 ? .85 + .15*usableTraction : 1) *
+    clamp(1-(state.damage||0)*.0045,.55,1);
+  const braking = input.brake ? (21 + .13*state.speed)*usableTraction*
+    clamp(1-Math.max(0,state.brakeTemp-750)/800,.5,1)*
+    (state.lockup?.65:1) : 0;
   const ersBoost = (useErs && input.throttle ? 3.5 : 0) + (useOvertake ? 2.8 : 0);
   const offRoadPenalty = onRoad ? 0 : 8.2;
   state.speed = clamp(
@@ -102,6 +114,9 @@ export function stepPlayer(state, input, dt, track) {
     state.offset = previousOffset < wall ? wall - .65 : wall + .65;
     state.speed = Math.min(state.speed * .35, 7);
     state.justReset = true;
+    if(state.damageCooldown===0){
+      applyCollisionDamage(state,state.speed+14,.42);state.damageCooldown=1.3;
+    }
   }
 
   // The side fence is opened only around the actual pit entry and exit.
@@ -112,6 +127,9 @@ export function stepPlayer(state, input, dt, track) {
     state.speed = Math.min(state.speed * 0.28, 8);
     state.aeroOpen = false;
     state.justReset = true;
+    if(state.damageCooldown===0){
+      applyCollisionDamage(state,state.speed+17,.6);state.damageCooldown=1.3;
+    }
   }
   updateTires(state,dt,{onRoad,throttle:input.throttle,brake:input.brake});
   state.offTrack = Math.abs(state.offset) > boundary &&
@@ -120,22 +138,8 @@ export function stepPlayer(state, input, dt, track) {
   return state;
 }
 
-export function stepAI(ai, dt, track) {
-  if (ai.finished) return ai;
-  dt = clamp(dt, 0, 0.05);
-  const s = ai.distance;
-  const curveAhead = Math.max(
-    Math.abs(track.curvatureAt(s)),
-    Math.abs(track.curvatureAt(s + 24)),
-    Math.abs(track.curvatureAt(s + 55))
-  );
-  const cornerSpeed = Math.sqrt(43 / Math.max(curveAhead, 0.0003));
-  const desired = Math.min(ai.maxSpeed, cornerSpeed * ai.skill);
-  ai.speed = clamp(ai.speed + clamp(desired - ai.speed, -25 * dt, 10 * dt), 0, ai.maxSpeed);
-  ai.distance += ai.speed * dt;
-  ai.offset = ai.lane + Math.sin(ai.distance / 60 + ai.phase) * 0.45;
-  ai.finished = isFinished(ai.distance, track.length, track.laps);
-  return ai;
+export function stepAI(ai,dt,track,traffic=[],conditions={}) {
+  return stepRivalAI(ai,dt,track,traffic,conditions);
 }
 
 export function getStandings(player, opponents) {
@@ -150,6 +154,10 @@ export function preventOverlaps(player, opponents, track, dt) {
   for (const ai of opponents) {
     if (Math.abs(player.distance - ai.distance) < 4.2 &&
         Math.abs(player.offset - ai.offset) < 2.3) {
+      const impactSpeed=Math.abs(player.speed-ai.speed)+6;
+      if(!player.damageCooldown){
+        applyCollisionDamage(player,impactSpeed,.95);player.damageCooldown=1.2;
+      }
       player.speed = Math.min(player.speed, Math.max(0, ai.speed - 6));
       player.offset = clamp(player.offset + (player.offset >= ai.offset ? 1 : -1) * 2.5 * dt,
         -track.width / 2 - 12, track.width / 2 + 12);
