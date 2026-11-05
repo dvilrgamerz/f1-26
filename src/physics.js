@@ -81,7 +81,7 @@ export function stepPlayer(state, input, dt, track) {
   const drag = aero * state.speed * state.speed + 0.023 * state.speed + (throttle>.01 ? 0 : 1.7);
   const thermalGrip=tireGrip(state,onRoad);
   const usableTraction=clamp(thermalGrip,0.5,1.07);
-  const engine = (isBraking?0:state.throttleLevel) *
+  const engine = (isBraking||throttle<.001?0:state.throttleLevel) *
     Math.max(5.1, 16.2 - 0.062 * state.speed) *
     (state.speed < 20 ? .85 + .15*usableTraction : 1) *
     clamp(1-(state.damage||0)*.0045,.55,1)*
