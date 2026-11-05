@@ -45,7 +45,11 @@ test('the automatic pit controller must physically enter, service and leave',()=
   minOffset=Math.min(minOffset,car.offset);
   if(autoPitComplete(a,car,pit)){finished=true;break;}
  }
- assert.equal(start,1,'service must start once after entering the real pit box');
+ assert.equal(start,1,'service must start in real pit box; '+JSON.stringify({
+  distance:car.distance,offset:car.offset,speed:car.speed,heading:car.heading,
+  pitStatus:pit.status,autoPhase:a.phase,entry:a.entryDistance,box:a.boxDistance,
+  wallContacts,minOffset
+ }));
  assert.equal(change,1,'only one tyre change');
  assert.equal(release,1,'service must release once');
  assert.equal(pit.stopped,1);
