@@ -1358,6 +1358,7 @@ if(import.meta.env.DEV && new URLSearchParams(location.search).has('pitSmoke')) 
       weather:weather.wetness,weatherMode:weather.mode,
       selectedSetup:selectedCarSetup,carSetup:player.setup,
       damage:player.damage,flag:raceControl.flag,safetyCarVisible:safetyCar.group.visible,
+      rainVisible:!!scene.getObjectByName('Animated 3D rain')?.visible,
       qualifyingStage:qualifying?.stage,qualifyingComplete:qualifying?.complete,
       careerRound:career.saved?.round??null,careerActive:career.active,
       careerCredits:career.saved?.credits??null,
