@@ -6,7 +6,7 @@ const browser=await chromium.launch({headless:true,
 try{
  const page=await browser.newPage({viewport:{width:1280,height:800}});
  const errors=[];
- page.on('pageerror',e=>errors.push(e.message));
+ page.on('pageerror',e=>{errors.push(e.message);console.error('V4 BROWSER PAGE ERROR:',e.stack||e.message);});
  await page.goto('http://127.0.0.1:5173/?pitSmoke=1',{waitUntil:'domcontentloaded',timeout:45000});
  await page.locator('#team-grid .team-card').first().waitFor({timeout:45000});
  await page.locator('[data-quality="performance"]').click();
@@ -43,6 +43,12 @@ try{
  assert.equal(starting.careerActive,true);
  assert.equal(starting.rivalCount,21);
  assert.equal(await page.evaluate(()=>window.__pitSmoke.finishCurrentSession()),true);
+ await page.waitForTimeout(1200);
+ console.log('V4 RACE FINISH DIAGNOSTIC',JSON.stringify({
+  details:await page.evaluate(()=>window.__pitSmoke.details()),
+  finishVisible:await page.locator('#finish-overlay').isVisible(),
+  errors
+ }));
  await page.locator('#finish-overlay').waitFor({state:'visible',timeout:20000});
  assert.match(await page.locator('#career-result').innerText(),/ROUND 1\/4/);
  assert.equal(await page.evaluate(()=>window.__pitSmoke.details().careerRound),1);
