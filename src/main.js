@@ -514,9 +514,10 @@ function finishRace() {
     $('career-result').classList.add('hidden');
     $('career-next-btn').classList.add('hidden');
   }
-  $('finish-title').textContent = selectedMode === 'time-trial'
-    ? 'TIME TRIAL COMPLETE' : position === 1 ? 'RACE WINNER' : 'P' + position + ' · FINISHED';
-  $('finish-message').textContent = selectedMode === 'time-trial'
+  $('finish-title').textContent = selectedMode === 'practice'?'PRACTICE COMPLETE':
+    selectedMode === 'time-trial'?'TIME TRIAL COMPLETE':
+    position===1?'RACE WINNER':'P'+position+' · FINISHED';
+  $('finish-message').textContent = ['time-trial','practice'].includes(selectedMode)
     ? track.name + ': ' + selectedLaps + ' timed laps complete. Best: ' + formatTime(bestLap) + '.'
     : position === 1 ? 'You took the chequered flag in first place. Championship drive.'
     : selectedLaps + ' laps complete. Try a cleaner racing line and use ERS on the straights.';
@@ -1304,7 +1305,8 @@ function animate(stamp) {
     updateCars(phase === 'racing' ? dt : 0);
     trackWorld.userData.animate?.(tick);
     weatherVFX.update(tick,playerModel,track,weather.wetness);
-    const leaderDistance=Math.max(player?.distance||0,...rivals.map(ai=>ai.distance));
+    let leaderDistance=player?.distance||0;
+    for(const ai of rivals)leaderDistance=Math.max(leaderDistance,ai.distance);
     safetyCar.update(dt,raceControl.flag,leaderDistance,tick);
     pitCrew.update(pit, tick);
     updateCamera(dt, tick);
@@ -1341,7 +1343,7 @@ if(import.meta.env.DEV && new URLSearchParams(location.search).has('pitSmoke')) 
     },
     finishCurrentSession(){
       if(phase!=='racing'||pit.status==='servicing')return false;
-      raceTime=Math.max(raceTime,track.length/48);
+      raceTime=Math.max(raceTime,track.length/65);
       player.distance=track.length*track.laps+.02;
       player.finished=true;
       return true;
