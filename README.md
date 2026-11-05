@@ -367,3 +367,75 @@ it is not an accurate simulation of a specific real Formula 1 driver.
   hold their lane beside another car, and respect a slower car directly ahead.
   Eligible arcade overtaking power is disabled during caution.
 - The normal green flag resumes when the simplified caution timer finishes.
+
+## V6 — standard Grand Prix weekend, team garage and live engineer radio (2026-11-05)
+
+### Starting a race weekend
+
+1. Select your driver and one of four fictional circuits in **Team Selection**.
+2. Select **ENTER TEAM GARAGE**. Choose **FP1**, **FP2**, **FP3**,
+   **QUALIFYING**, or **GRAND PRIX** on the weekend schedule.
+   You can play the practice sessions independently instead of requiring
+   all three before qualifying.
+3. Select your starting **soft, medium, hard, intermediate, or wet tyres**
+   before each session. Choose **DRIVE FP1 / FP2 / FP3 / Q1–Q3 / RACE**.
+4. Practice sessions are **three-lap game runs** (the real standard format
+   has one-hour sessions). Qualifying uses the existing 22-driver knockout
+   grid, 22 → 16 → 10, with **one playable flying lap in each stage**.
+   The game simulates rival qualifying lap times, not 18/15/13-minute
+   timed track sessions.
+5. Return to the **Team Garage** from session results. Starting the race
+   after completing qualifying uses the earned grid order. Without
+   qualifying, the game uses the default grid.
+6. **QUICK RACE** remains available on the main screen. **GAME SETTINGS**
+   is now a separate panel; weekend mode and 22-driver count are determined
+   by the weekend schedule.
+
+Weather is assigned automatically from a new random seed when the weekend
+starts; starting conditions and rain progression vary between sessions.
+The player cannot hand-select dry/rain conditions. The garage shows a
+forecast that corresponds to the generated starting weather. No licensed
+circuits, branded audio, or graphics from an official F1 game are copied.
+
+### Team radio
+
+During racing, the on-screen team radio supports quick requests for
+**TYRES / WEATHER / BOX / STATUS**. Press **B** for a car status report.
+On compatible browsers, **MIC** enables short speech-recognized requests
+following the browser's microphone permission flow. **VOICE ON/OFF**
+toggles optional synthesized English spoken engineer messages. Captions
+work without microphone permission or speech synthesis support. Real F1
+team member voices or copyrighted radio recordings are not used.
+
+### 2026-inspired stewarding (simplified subset)
+
+- 80 km/h pit speed limiter and a **+5s speeding penalty** measured
+  before the physics limiter clamps the car at the pit entry.
+- **Three track-limit warnings**; a fourth sustained violation gives a
+  **+5s penalty** in this game's simplified enforcement model.
+- Overtaking an active opponent under yellow or safety car can result in
+  **+10s**, tracked across multiple simulation steps rather than
+  penalizing ambiguous side-by-side situations.
+- Time penalties are served **before tire service** if the driver makes
+  a valid pit stop, otherwise added at classification.
+- In a dry GP, use **two different dry tire compounds** including
+  the game's designated **medium** mandatory compound. Any actual
+  use of intermediate/wet tyres removes the two-dry-compound rule.
+  Failure results in a **disqualification** at the finish.
+- The race engineer calls out tire wear, rain, caution flags and damage.
+
+The fictional circuits' default mandatory **medium** tyre is a game-specific
+choice; FIA-mandated compounds vary by real event. This is **not a complete
+implementation** of the FIA rules: no full pit-lane steward review,
+penalty points/license accumulation, every grid penalty, complete
+formation-lap or parc fermé procedure, exact practice session lengths,
+full qualifying clocks, steward fault attribution, full red-flag restart
+procedure or complete tyre allocation accounting. The weekend state is
+in memory and resets if the page is reloaded; full-race mid-session save
+and resume are not yet implemented.
+
+References:
+
+- [FIA 2026 Sporting Regulations (current issue index)](https://api.fia.com/regulation/category/110)
+- [FIA 2026 Penalty Guidelines](https://www.fia.com/sites/default/files/2026_f1_penalty_guidelines.pdf)
+- [Formula 1 guide to a standard Grand Prix weekend](https://www.formula1.com/en/latest/article/the-beginners-guide-to-the-formula-1-weekend.5RFZzGXNhEi9AEuMXwo987)
