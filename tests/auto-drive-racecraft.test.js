@@ -28,14 +28,26 @@ for(const profile of CIRCUITS)for(const gridSize of [11,22]){
   });
   const control=createRaceControl();
   let contacts=0,barriers=0,offroad=0,lapCompleted=false;
+  const collisionDetails=[];
   const dt=.04;
   for(let i=0;i<5500;i++){
    const input=computeAutoDriveInputs(player,track,rivals,{handling:'balanced',safetyCar:control.flag==='safety-car'});
    stepPlayer(player,{...input,handling:'balanced'},dt,track);
    const traffic=[player,...rivals];
    for(const ai of rivals)stepAI(ai,dt,track,traffic,{enablePits:false,grip:1,safetyCar:control.flag==='safety-car'});
+   const closest=rivals.filter(ai=>
+      Math.abs(player.distance-ai.distance)<4.2 &&
+      Math.abs(player.offset-ai.offset)<2.3);
    if(preventOverlaps(player,rivals,track,dt)){
     contacts++;
+    collisionDetails.push({
+      time:+(i*dt).toFixed(1),mode:input.mode,pass:player.autoPass,
+      player:{d:+player.distance.toFixed(1),offset:+player.offset.toFixed(1),
+        speed:+player.speed.toFixed(1),heading:+player.heading.toFixed(2)},
+      other:closest.map(ai=>({number:ai.number,d:+ai.distance.toFixed(1),
+        offset:+ai.offset.toFixed(1),speed:+ai.speed.toFixed(1),
+        mode:ai.aiMode,lane:ai.lane}))
+    });
     reportIncident(control,i*dt,player.speed+9);
    }
    if(player.justReset)barriers++;
@@ -43,7 +55,8 @@ for(const profile of CIRCUITS)for(const gridSize of [11,22]){
    if(player.distance>=track.length){lapCompleted=true;break;}
   }
   const stats={circuit:profile.id,gridSize,lapCompleted,contacts,barriers,offroad,
-     distance:Math.round(player.distance),flag:control.flag,incidents:control.incidents};
+     distance:Math.round(player.distance),flag:control.flag,incidents:control.incidents,
+     collisionDetails};
   console.log('AUTO_RACECRAFT '+JSON.stringify(stats));
   assert.ok(lapCompleted,'finish real lap '+JSON.stringify(stats));
   assert.equal(contacts,0,'collision-free racing '+JSON.stringify(stats));
