@@ -34,6 +34,11 @@ try {
   assert.equal(await page.locator('#driver-grid .driver-card').count(),2);
   await page.getByRole('button', { name: 'Select Ferrari' }).click();
   await page.getByRole('button', { name: 'Drive as Lewis Hamilton' }).click();
+  // Game settings are now a separate panel, not a crowded start menu.
+  await page.locator('#menu-settings-btn').click();
+  assert.equal(await page.locator('#settings-overlay').isVisible(),true);
+  assert.equal(await page.locator('[data-weather]').count(),0,
+    'Weather is automatic and not manually selected');
   // Exercise both race-grid sizes without running an expensive 22-car race.
   await page.getByRole('button', { name: '22 CARS' }).click();
   assert.equal(await page.evaluate(() => window.__pitSmoke.details().selectedGridSize),22);
@@ -57,7 +62,22 @@ try {
   await page.getByRole('button', { name: 'PRECISION' }).click();
   await page.locator('[data-gearbox="manual"]').click();
   assert.equal(await page.locator('[data-gearbox="manual"]').getAttribute('aria-pressed'),'true');
-  await page.getByRole('button', { name: /START RACE/ }).click();
+  await page.locator('#settings-close-btn').click();
+  assert.equal(await page.locator('#settings-overlay').isVisible(),false);
+  // Verify the new driver weekend hub and starting tire selection.
+  await page.locator('#start-btn').click();
+  assert.equal(await page.evaluate(()=>window.__pitSmoke.details().phase),'garage');
+  assert.equal(await page.locator('#weekend-session-grid button').count(),5);
+  await page.locator('[data-session="fp2"]').click();
+  assert.match(await page.locator('#garage-session-name').innerText(),/PRACTICE 2/);
+  await page.locator('[data-start-compound="soft"]').click();
+  assert.equal(await page.locator('[data-start-compound="soft"]').getAttribute('aria-pressed'),'true');
+  await page.locator('#garage-settings-btn').click();
+  assert.equal(await page.locator('#settings-overlay').isVisible(),true);
+  await page.locator('#settings-close-btn').click();
+  await page.locator('#weekend-return-btn').click();
+  assert.equal(await page.evaluate(()=>window.__pitSmoke.details().phase),'menu');
+  await page.locator('#quick-race-btn').click();
   assert.equal(await page.evaluate(() => window.__pitSmoke.details().rivalCount),10);
   assert.match(await page.locator('#lap').innerText(), /5/);
   await page.locator('#menu').waitFor({ state: 'hidden' });
@@ -184,8 +204,9 @@ try {
   // Actual touch gestures (not mouse clicks): all menu buttons must respond.
   await phonePage.getByRole('button',{name:'Select McLaren'}).tap();
   assert.equal(await phonePage.getByRole('button',{name:'Select McLaren'}).getAttribute('aria-pressed'),'true');
-  await phonePage.locator('[data-weather="rain"]').tap();
-  assert.equal(await phonePage.locator('[data-weather="rain"]').getAttribute('aria-pressed'),'true');
+  await phonePage.locator('#menu-settings-btn').tap();
+  assert.equal(await phonePage.locator('#settings-overlay').isVisible(),true);
+  assert.equal(await phonePage.locator('[data-weather]').count(),0);
   await phonePage.locator('[data-mode="practice"]').tap();
   assert.equal(await phonePage.locator('[data-mode="practice"]').getAttribute('aria-pressed'),'true');
   await phonePage.locator('[data-mode="race"]').tap();
@@ -205,7 +226,8 @@ try {
   const startButton=await phonePage.locator('#start-btn').boundingBox();
   assert.ok(startButton&&startButton.y>=0&&startButton.y+startButton.height<=844,
     'START RACE must stay on-screen even after scrolling the long menu');
-  await phonePage.locator('#start-btn').tap();
+  await phonePage.locator('#settings-close-btn').tap();
+  await phonePage.locator('#quick-race-btn').tap();
   await phonePage.waitForFunction(()=>window.__pitSmoke.details().rivalCount===10,
     null,{timeout:45000});
   assert.equal(await phonePage.evaluate(()=>window.__pitSmoke.details().raceLaps),20);
@@ -257,7 +279,7 @@ try {
   await restricted.getByRole('button',{name:'Select Cadillac'}).click();
   assert.equal(await restricted.getByRole('button',{name:'Select Cadillac'})
     .getAttribute('aria-pressed'),'true');
-  await restricted.locator('#start-btn').click();
+  await restricted.locator('#quick-race-btn').click();
   await restricted.waitForFunction(
     ()=>window.__pitSmoke?.details().phase==='countdown'||
          window.__pitSmoke?.details().phase==='racing',
