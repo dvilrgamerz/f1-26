@@ -74,7 +74,8 @@ export function crossesPitWall(previousOffset, nextOffset, distance, length) {
 
 export function createPitState() {
   return { status: 'idle', elapsed: 0, stopped: 0,
-    selectedCompound: 'soft', lastStopTime: null, changed: false, inLane: false };
+    selectedCompound: 'soft', lastStopTime: null, changed: false, inLane: false,
+    penaltyHoldRemaining:0,penaltyHoldServed:0 };
 }
 
 export function canBeginPitStop(pit, driver, length) {
@@ -94,6 +95,18 @@ export function stepPitStop(pit, driver, dt, trackLength, request = false) {
     driver.speed = 0;
     driver.steer = 0;
     driver.aeroOpen = false;
+    // Per the simulated steward rule the crew cannot touch the car until
+    // the outstanding hold has fully elapsed.
+    if(pit.penaltyHoldRemaining>0){
+      const step=Math.min(pit.penaltyHoldRemaining,clamp(dt,0,.05));
+      pit.penaltyHoldRemaining=Math.max(0,pit.penaltyHoldRemaining-step);
+      pit.penaltyHoldServed+=step;
+      if(pit.penaltyHoldRemaining<=.000001){
+        pit.penaltyHoldRemaining=0;
+        return 'penalty-served';
+      }
+      return null;
+    }
     pit.elapsed = Math.min(PIT.serviceTime, pit.elapsed + clamp(dt, 0, 0.05));
     if (!pit.changed && pit.elapsed >= PIT.changeAt) {
       pit.changed = true;
@@ -132,6 +145,7 @@ export function stepPitStop(pit, driver, dt, trackLength, request = false) {
     pit.status = 'servicing';
     pit.elapsed = 0;
     pit.changed = false;
+    pit.penaltyHoldServed=0;
     pit.inLane = true;
     return 'started';
   }

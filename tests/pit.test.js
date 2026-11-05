@@ -91,3 +91,16 @@ test('pit lane wall blocks driving across at the middle, entry remains open',()=
  assert.ok(car.offset < -14.6, 'player cannot drive through the solid pit divider');
  assert.ok(car.speed < 20, 'wall collision slows the car');
 });
+
+test('five second penalty delays tire crew before service begins',()=>{
+ const pit=createPitState(),car=createDriverState();
+ pit.status='servicing';pit.penaltyHoldRemaining=5;pit.penaltyHoldServed=0;
+ for(let i=0;i<99;i++)stepPitStop(pit,car,.05,1000);
+ assert.equal(pit.elapsed,0,'no tire work while serving stewards hold');
+ assert.equal(pit.changed,false);
+ assert.equal(stepPitStop(pit,car,.05,1000),'penalty-served');
+ assert.equal(pit.penaltyHoldRemaining,0);
+ assert.ok(pit.penaltyHoldServed>=4.99);
+ stepPitStop(pit,car,.05,1000);
+ assert.ok(pit.elapsed>0,'service begins after hold');
+});
