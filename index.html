@@ -17,7 +17,7 @@
       <div class="brand"><span class="brand-mark">F1<span>26</span></span><small id="track-brand">APEX CIRCUIT</small></div>
       <div id="race-top" class="race-top hidden">
         <div><small>POSITION</small><strong id="position">6 <span>/ 6</span></strong></div>
-        <div><small>LAP</small><strong id="lap">1 <span>/ 3</span></strong></div>
+        <div><small>LAP</small><strong id="lap">1 <span>/ 5</span></strong></div>
         <div><small>RACE TIME</small><strong id="race-time">00:00.000</strong></div>
         <div><small>BEST LAP</small><strong id="best-lap">—</strong></div>
       </div>
@@ -64,9 +64,12 @@
           </div>
           <div class="option-set" role="group" aria-label="Race length">
             <span>RACE DISTANCE</span>
-            <button type="button" class="option-btn selected" data-laps="3" aria-pressed="true">3 LAPS</button>
-            <button type="button" class="option-btn" data-laps="5" aria-pressed="false">5 LAPS</button>
+            <button type="button" class="option-btn" data-laps="3" aria-pressed="false">3 LAPS</button>
+            <button type="button" class="option-btn selected" data-laps="5" aria-pressed="true">5 LAPS</button>
+            <button type="button" class="option-btn" data-laps="20" aria-pressed="false">20 LAPS</button>
+            <button type="button" class="option-btn" data-laps="full" aria-pressed="false">FULL RACE</button>
           </div>
+          <p id="race-length-note" class="race-length-note" role="status">5 LAPS</p>
           <div class="option-set" role="group" aria-label="Handling responsiveness">
             <span>DRIVING</span>
             <button type="button" class="option-btn selected" data-handling="balanced" aria-pressed="true">BALANCED</button>

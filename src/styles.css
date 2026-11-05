@@ -300,3 +300,5 @@
   #auto-pit-btn{font-size:10px;min-height:36px}
   .pit-actions #pit-stop-btn{min-height:36px}
 }
+
+.race-length-note{font:600 11px/1.35 sans-serif;letter-spacing:.3px;margin:4px 0;color:#bed7eb;overflow-wrap:anywhere}

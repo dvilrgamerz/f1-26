@@ -47,6 +47,11 @@ try {
   assert.equal(await page.evaluate(() => window.__pitSmoke.details().selectedGridSize),11);
   assert.equal(await page.evaluate(() => window.__pitSmoke.details().rivalCount),0,
     'Opponent meshes should spawn at race start, not in menu');
+  await page.getByRole('button', { name: '20 LAPS' }).click();
+  assert.equal(await page.evaluate(()=>window.__pitSmoke.details().selectedLaps),20);
+  await page.getByRole('button', { name: 'FULL RACE' }).click();
+  assert.ok((await page.evaluate(()=>window.__pitSmoke.details().selectedLaps))>150);
+  assert.match(await page.locator('#race-length-note').innerText(),/305 KM/);
   await page.getByRole('button', { name: '5 LAPS' }).click();
   await page.getByRole('button', { name: 'EXPERT' }).click();
   await page.getByRole('button', { name: 'PRECISION' }).click();
@@ -184,6 +189,10 @@ try {
   await phonePage.locator('[data-mode="practice"]').tap();
   assert.equal(await phonePage.locator('[data-mode="practice"]').getAttribute('aria-pressed'),'true');
   await phonePage.locator('[data-mode="race"]').tap();
+  await phonePage.locator('[data-laps="full"]').tap();
+  assert.ok((await phonePage.evaluate(()=>window.__pitSmoke.details().selectedLaps))>150);
+  await phonePage.locator('[data-laps="20"]').tap();
+  assert.equal(await phonePage.evaluate(()=>window.__pitSmoke.details().selectedLaps),20);
   await phonePage.locator('[data-gearbox="manual"]').tap();
   assert.equal(await phonePage.locator('[data-gearbox="manual"]').getAttribute('aria-pressed'),'true');
   await phonePage.locator('[data-grid="22"]').tap();
@@ -199,6 +208,8 @@ try {
   await phonePage.locator('#start-btn').tap();
   await phonePage.waitForFunction(()=>window.__pitSmoke.details().rivalCount===10,
     null,{timeout:45000});
+  assert.equal(await phonePage.evaluate(()=>window.__pitSmoke.details().raceLaps),20);
+  assert.match(await phonePage.locator('#lap').innerText(),/20/);
   assert.equal(await phonePage.locator('#touch-controls').isVisible(), true);
   await phonePage.waitForFunction(()=>window.__pitSmoke.details().phase==='racing',
     null,{timeout:45000});

@@ -16,6 +16,7 @@ import {
 } from './physics.js';
 import {shiftGear,stepGearbox} from './gearbox.js';
 import {computeAutoDriveInputs,isHumanDriveOverride} from './auto-drive.js';
+import {resolveRaceLaps,describeRaceLength,shouldPlanStrategyPit} from './race-length.js';
 import {createAutoPitState,queueAutoPit,cancelAutoPit,
   autoPitActive,getAutoPitGuidance,autoPitComplete,autoPitSuggestedCompound} from './auto-pit.js';
 import {normalizeSetup} from './car-setup.js';
@@ -69,7 +70,8 @@ const weatherVFX=createWeatherVFX(scene,{mobile});
 
 let teamIndex = 0;
 let driverIndex = 1; // Default Ferrari / Hamilton; user may select any 2026 driver.
-let selectedLaps = 3;
+let selectedRaceLength='5';
+let selectedLaps=5;
 let selectedDifficulty = 'pro';
 let selectedHandling = 'balanced';
 let selectedGearbox='automatic';
@@ -277,6 +279,16 @@ function disposeTrackWorld(root) {
   for (const texture of textures) texture.dispose();
 }
 
+function updateRaceDistanceUI(){
+ selectedLaps=resolveRaceLaps(selectedRaceLength,track.length);
+ for(const button of document.querySelectorAll('[data-laps]')){
+   const active=button.dataset.laps===selectedRaceLength;
+   button.classList.toggle('selected',active);
+   button.setAttribute('aria-pressed',String(active));
+ }
+ $('race-length-note').textContent=describeRaceLength(selectedRaceLength,track.length)+
+  (selectedRaceLength==='full'?' · LONG SESSION; NO AUTOSAVE':'');
+}
 function updateCircuitSelection() {
   for (const button of document.querySelectorAll('[data-circuit]')) {
     const selected = button.dataset.circuit === selectedCircuitId;
@@ -292,6 +304,7 @@ function updateCircuitSelection() {
     (personalBest === null ? '—' : formatTime(personalBest));
   $('minimap-title').textContent = track.name;
   $('track-brand').textContent = track.name;
+  updateRaceDistanceUI();
 }
 
 function selectCircuit(id) {
@@ -550,6 +563,7 @@ function startRace() {
   raceControl=createRaceControl();
   offTrackDuration=0;
   pitRequest = false;
+  selectedLaps=resolveRaceLaps(selectedRaceLength,track.length);
   track.laps = selectedMode==='qualifying'?1:selectedLaps;
   // Transition BEFORE spawning opponents; menu previews never spawn the grid.
   phase = 'countdown';
@@ -767,15 +781,16 @@ function startCareerRound() {
   phase='menu';
   hideAllOverlays();
   teamIndex=ti;driverIndex=di;
-  selectedMode='race';selectedGridSize=22;selectedLaps=5;
+  selectedMode='race';selectedGridSize=22;selectedRaceLength='5';selectedLaps=5;
   qualifying=null;qualifyingGridOrder=null;
   for(const button of document.querySelectorAll('[data-mode],[data-grid],[data-laps]')){
     const yes=button.dataset.mode==='race' ||
       (button.dataset.grid!==undefined && Number(button.dataset.grid)===22) ||
-      (button.dataset.laps!==undefined && Number(button.dataset.laps)===5);
+      button.dataset.laps==='5';
     button.classList.toggle('selected',yes);
     button.setAttribute('aria-pressed',String(yes));
   }
+  updateRaceDistanceUI();
   const next=season.rounds[season.round].id;
   if(selectedCircuitId!==next)selectCircuit(next);
   const buttons=$('team-grid').querySelectorAll('.team-card');
@@ -893,12 +908,8 @@ function bindControls() {
   for (const button of document.querySelectorAll('[data-laps]')) {
     button.addEventListener('click', () => {
       if (phase !== 'menu') return;
-      selectedLaps = Number(button.dataset.laps);
-      for (const peer of document.querySelectorAll('[data-laps]')) {
-        const selected = Number(peer.dataset.laps) === selectedLaps;
-        peer.classList.toggle('selected', selected);
-        peer.setAttribute('aria-pressed', String(selected));
-      }
+      selectedRaceLength=button.dataset.laps;
+      updateRaceDistanceUI();
     });
   }
   for (const button of document.querySelectorAll('[data-mode]')) {
@@ -1052,13 +1063,12 @@ function raceTick(dt) {
   const energyEvent=updateOvertakeStatus(overtakeState,player,rivals,track.length);
   if(energyEvent==='available')toast('OVERTAKE UNLOCKED · HOLD O');
   const input = currentInputs();
-  // Plan a single automatic GP pit stop during lap two, not lap one.
-  // This preserves an uninterrupted flying first lap and avoids pit stops
-  // being queued seconds after the start of a short three-lap race.
+  // Short races: one pit stop; long races: repeat once tires wear down.
   if(autoPitStrategy && !autoPitStrategyTriggered &&
      !autoPitActive(autoPit) && selectedDriveMode==='auto' &&
-     selectedMode==='race' && selectedLaps>=3 && pit.stopped===0 &&
-     player.distance>track.length*1.38){
+     selectedMode==='race' &&
+     shouldPlanStrategyPit({raceLaps:selectedLaps,trackLength:track.length,
+       distance:player.distance,tireWear:player.tireWear,stops:pit.stopped})){
     requestAutoPit('strategy');
   }
   if(autoPitActive(autoPit)&&pit.status!=='servicing'&&
@@ -1115,6 +1125,7 @@ function raceTick(dt) {
   }
   if(autoPitComplete(autoPit,player,pit)){
     restoreAfterAutoPit();
+    if(selectedLaps>=20)autoPitStrategyTriggered=false;
     toast('AUTO PIT COMPLETE · BACK ON TRACK');
   }
   const traffic=[player,...rivals];
@@ -1634,6 +1645,8 @@ if(import.meta.env.DEV && new URLSearchParams(location.search).has('pitSmoke')) 
     },
     details(){return {
       phase,mode:selectedMode,selectedGridSize,rivalCount:rivals.length,
+      selectedRaceLength,selectedLaps,raceLaps:track.laps,
+      completedLaps,lapTimes:lapTimes.length,
       gearboxMode:selectedGearbox,gear:player?.gear,engineRpm:player?.engineRpm,revLimiter:player?.revLimiter,
       driveMode:selectedDriveMode,autoDriveInput:lastAutoInput,
       autoPitPhase:autoPit.phase,autoPitEntry:autoPit.entryDistance,autoPitStrategy,

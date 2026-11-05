@@ -321,3 +321,17 @@ or in-traffic lap can match these solo benchmarks.
 The Auto Pit strategy now starts its planned stop **after the first lap**,
 not mid-way through lap one. Manual pit requests and on-demand Auto Pit
 remain available at any time when the game permits.
+
+
+## Expanded race lengths — 5, 20, Full Race
+
+Choose **3 Laps**, **5 Laps** (default), **20 Laps**, or **FULL RACE** in
+RACE DISTANCE. FULL RACE uses enough whole laps to strictly exceed 305km on
+each of the game's original short circuits, and the menu shows the lap
+count and race distance. That can exceed 200 laps and takes a long time.
+Qualifying remains a single-lap stage; Championship rounds remain five laps.
+The flag, timing, lap counter and opponents use the selected race length.
+**There is no saving a race in progress across reloads**; pause is supported.
+Auto Pit Strategy and AI opponents can make repeat tire stops during
+20/full-length races when tires wear, while shorter races retain their
+existing one-stop plan. This is an arcade approximation, not official F1 rules.

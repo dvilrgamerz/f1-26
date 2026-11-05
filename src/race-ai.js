@@ -53,7 +53,11 @@ export function stepRivalAI(ai,dt,track,traffic=[],conditions={}){
   ai.pitTimer=Math.max(0,ai.pitTimer-dt);
   ai.speed=0;
   ai.aiMode='pit';
-  if(ai.pitTimer===0){ai.tireWear=0;ai.compound=ai.nextCompound||'medium';ai.pitStops=(ai.pitStops||0)+1;}
+  if(ai.pitTimer===0){
+   ai.tireWear=0;ai.compound=ai.nextCompound||'medium';
+   ai.pitStops=(ai.pitStops||0)+1;
+   if((track.laps||3)>=20){ai.pitPlanned=false;ai.pitTaken=false;}
+  }
   return ai;
  }
  const laps=track.laps||3;
@@ -65,9 +69,15 @@ export function stepRivalAI(ai,dt,track,traffic=[],conditions={}){
   return ai;
  }
  if(!ai.pitPlanned && conditions.enablePits && laps>=3){
-  ai.pitPlanned=true;
-  ai.pitAt=track.length*(1+((ai.number||1)%4)*.13);
-  ai.nextCompound=ai.compound==='soft'?'medium':'soft';
+  if(laps<20){
+   ai.pitPlanned=true;
+   ai.pitAt=track.length*(1+((ai.number||1)%4)*.13);
+   ai.nextCompound=ai.compound==='soft'?'medium':'soft';
+  }else if((ai.tireWear||0)>=65 && ai.distance<(laps-1.5)*track.length){
+   ai.pitPlanned=true;
+   ai.pitAt=(Math.floor(ai.distance/track.length)+1)*track.length+37;
+   ai.nextCompound=ai.compound==='soft'?'medium':'soft';
+  }
  }
  const decision=computeAIDecision(ai,traffic,track,conditions);
  const tyreFactor=clamp(1-(ai.tireWear||0)*.0018,.76,1);
