@@ -982,7 +982,35 @@ function applyGraphicsQuality(){
  updateGraphicsButtons();
 }
 function bindControls() {
-  $('start-btn').addEventListener('click', startRace);
+  $('start-btn').addEventListener('click',enterTeamGarage);
+  $('quick-race-btn').addEventListener('click',()=>{
+    weekend=null;selectedMode='race';startRace();
+  });
+  $('menu-settings-btn').addEventListener('click',openSettings);
+  $('garage-settings-btn').addEventListener('click',openSettings);
+  $('settings-from-pause').addEventListener('click',openSettings);
+  $('settings-close-btn').addEventListener('click',closeSettings);
+  $('weekend-start-btn').addEventListener('click',driveWeekendSession);
+  $('weekend-return-btn').addEventListener('click',exitWeekendToMenu);
+  $('weekend-after-finish-btn').addEventListener('click',showWeekendGarage);
+  for(const button of document.querySelectorAll('[data-start-compound]')){
+    button.addEventListener('click',()=>{
+      if(phase!=='garage')return;
+      selectedStartCompound=button.dataset.startCompound;
+      updateStartingTyres();
+    });
+  }
+  for(const button of document.querySelectorAll('[data-radio]')){
+    button.addEventListener('click',()=>askEngineer(button.dataset.radio));
+  }
+  $('radio-voice-btn').addEventListener('click',()=>{
+    radioVoice=!radioVoice;
+    $('radio-voice-btn').textContent=radioVoice?'VOICE ON':'VOICE OFF';
+    $('radio-voice-btn').setAttribute('aria-pressed',String(radioVoice));
+    if(!radioVoice&&'speechSynthesis' in window)window.speechSynthesis.cancel();
+    if(radioVoice)sayEngineer('Team radio enabled. Radio check.','ENGINEER');
+  });
+  $('radio-mic-btn').addEventListener('click',startRadioMicrophone);
   $('career-new-btn').addEventListener('click',startNewCareer);
   $('career-continue-btn').addEventListener('click',resumeCareer);
   $('career-next-btn').addEventListener('click',startCareerRound);
@@ -997,12 +1025,13 @@ function bindControls() {
   }
   $('resume-btn').addEventListener('click', pauseRace);
   $('again-btn').addEventListener('click',()=>{
+    if(weekend){showWeekendGarage();return;}
     if(career.active&&!career.saved?.complete)startCareerRound();
     else{career.leave();startRace();}
   });
   $('restart-from-pause').addEventListener('click', startRace);
-  $('garage-from-pause').addEventListener('click', goToGarage);
-  $('garage-btn').addEventListener('click', goToGarage);
+  $('garage-from-pause').addEventListener('click',()=>weekend?showWeekendGarage():goToGarage());
+  $('garage-btn').addEventListener('click',()=>weekend?showWeekendGarage():goToGarage());
   $('camera-btn').addEventListener('click', changeCamera);
   $('sound-btn').addEventListener('click', toggleSound);
   $('pause-btn').addEventListener('click', pauseRace);
@@ -1010,7 +1039,7 @@ function bindControls() {
   $('auto-pit-btn').addEventListener('click',()=>requestAutoPit());
   for(const button of document.querySelectorAll('[data-auto-pit-strategy]')){
     button.addEventListener('click',()=>{
-      if(phase!=='menu')return;
+      if(phase!=='menu'&&phase!=='garage')return;
       autoPitStrategy=button.dataset.autoPitStrategy==='on';
       syncAutoPitUI();
     });
@@ -1148,7 +1177,9 @@ function bindControls() {
     if (['Digit1','Digit2','Digit3','Digit4','Digit5'].includes(event.code)) {
       selectCompound(PIT_COMPOUND_ORDER[Number(event.code.slice(-1))-1]);
     }
-    if (event.code === 'Enter' && phase === 'menu') startRace();
+    if(event.code==='KeyB'&&phase==='racing')askEngineer('status');
+    if(event.code==='Enter'&&phase==='menu'&&$('settings-overlay').classList.contains('hidden'))enterTeamGarage();
+    else if(event.code==='Enter'&&phase==='garage'&&$('settings-overlay').classList.contains('hidden'))driveWeekendSession();
   });
   window.addEventListener('keyup', event => { keys.delete(event.code); });
   window.addEventListener('blur', () => {
@@ -1745,7 +1776,7 @@ function animate(stamp) {
   hudAccumulator += dt;
   if (hudAccumulator >= 0.1) {
     hudAccumulator = 0;
-    if (phase !== 'menu') updateHUD();
+    if(['racing','countdown','paused','finished'].includes(phase))updateHUD();
     if (toastTimeout && stamp > toastTimeout) {
       $('toast').classList.add('hidden');
       toastTimeout = 0;
@@ -1803,6 +1834,8 @@ if(import.meta.env.DEV && new URLSearchParams(location.search).has('pitSmoke')) 
     },
     details(){return {
       phase,mode:selectedMode,selectedGridSize,rivalCount:rivals.length,
+       weekendSession:weekend?.selected??null,weekendStatus:weekend?.status??null,
+       startingCompound:selectedStartCompound,ruleCompounds:sporting.usedCompounds,
       selectedRaceLength,selectedLaps,raceLaps:track.laps,
       completedLaps,lapTimes:lapTimes.length,
       gearboxMode:selectedGearbox,gear:player?.gear,engineRpm:player?.engineRpm,revLimiter:player?.revLimiter,
