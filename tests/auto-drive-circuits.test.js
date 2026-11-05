@@ -23,9 +23,15 @@ for(const profile of CIRCUITS){
  test('Auto Drive drives real '+profile.name+' with physical steering/braking',()=>{
    const track=makeTrack(profile),car=createDriverState();
    let hits=0,maxAbsOffset=0,maxSpeed=0,offroad=0,completed=false,elapsed=0;
+   let sumAbsSteerDelta=0,steerSamples=0,brakeTransitions=0,lastBrake=false;
    for(let i=0;i<13000;i++){
      const input=computeAutoDriveInputs(car,track,[],{handling:'precision'});
+     const steerBefore=car.steer;
      stepPlayer(car,{...input,handling:'precision'},.04,track);
+     sumAbsSteerDelta+=Math.abs(car.steer-steerBefore);
+     steerSamples++;
+     if(input.brake!==lastBrake)brakeTransitions++;
+     lastBrake=input.brake;
      elapsed+=.04;
      if(car.justReset)hits++;
      if(car.offTrack)offroad++;
@@ -36,7 +42,10 @@ for(const profile of CIRCUITS){
    const diag=JSON.stringify({id:profile.id,distance:car.distance.toFixed(1),
      length:track.length.toFixed(1),speed:car.speed.toFixed(1),
      offset:car.offset.toFixed(1),hits,offroad,maxAbsOffset,
-     maxSpeed:maxSpeed.toFixed(1),elapsed:elapsed.toFixed(1)});
+     maxSpeed:maxSpeed.toFixed(1),elapsed:elapsed.toFixed(1),
+     avgAbsSteerDelta:(sumAbsSteerDelta/Math.max(1,steerSamples)).toFixed(4),
+     brakeTransitions});
+   console.log('AUTO_DRIVE_METRICS '+diag);
    assert.ok(completed,'Auto Drive must complete a real circuit lap '+diag);
    assert.ok(hits<=2,'avoid repeated barrier strikes '+diag);
    assert.ok(offroad<200,'avoid prolonged off-track driving '+diag);
