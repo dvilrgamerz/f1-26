@@ -35,6 +35,7 @@ export function createDriverState(distance = 0, offset = 0) {
     distance, offset, speed: 0, heading: 0, ers: 100, aeroOpen: false,
     finished: false, collisions: 0, offTrack: false, justReset: false,
     steer: 0, lateralG: 0, grip: 1, contactCooldown: 0,
+    lastImpactSpeed:0,lastContactRelativeSpeed:0,
     compound: 'medium', tireWear: 0, tireTemp: 85, brakeTemp: 315,
     yawRate: 0, slip: 0, throttleLevel: 0, overtakeActive:false,
     wetness:0, setup:null, damage:0, suspensionDamage:0, damageCooldown:0,
@@ -130,6 +131,7 @@ export function stepPlayer(state, input, dt, track) {
   // Pit wall physically separates the raceway from the service lane except at
   // the entry and exit. Car must use the openings; steering is always manual.
   if (crossesPitWall(previousOffset, state.offset, state.distance, track.length)) {
+    state.lastImpactSpeed=state.speed;
     const wall = -14.6;
     state.offset = previousOffset < wall ? wall - .65 : wall + .65;
     state.speed = Math.min(state.speed * .35, 7);
@@ -143,6 +145,7 @@ export function stepPlayer(state, input, dt, track) {
   const pitSide = state.offset < 0 && isPitAccess(state.distance, track.length);
   const barrierCenterLimit = pitSide ? PIT.outerLimit : boundary + 4.7;
   if (Math.abs(state.offset) > barrierCenterLimit) {
+    state.lastImpactSpeed=state.speed;
     state.offset = Math.sign(state.offset) * barrierCenterLimit;
     state.speed = Math.min(state.speed * 0.28, 8);
     state.aeroOpen = false;
@@ -175,6 +178,7 @@ export function preventOverlaps(player, opponents, track, dt) {
     if (Math.abs(player.distance - ai.distance) < 4.2 &&
         Math.abs(player.offset - ai.offset) < 2.3) {
       const impactSpeed=Math.abs(player.speed-ai.speed)+6;
+      player.lastContactRelativeSpeed=impactSpeed;
       if(!player.damageCooldown){
         applyCollisionDamage(player,impactSpeed,.95);player.damageCooldown=1.2;
       }

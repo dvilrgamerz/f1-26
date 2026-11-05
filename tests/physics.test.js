@@ -154,3 +154,16 @@ test('continuous AI throttle and brake fractions remain bounded and proportional
  stepPlayer(slow,{brake:true,brakeFraction:.25},.04,flat);
  assert.ok(fast.speed<slow.speed,'partial braking must decelerate less');
 });
+
+test('contact severity is distinct from accumulated car damage',()=>{
+ const flat={width:18,length:1200,laps:3,curvatureAt:()=>0};
+ const player=createDriverState(200,0);
+ player.speed=21;player.damage=90;
+ const ai={distance:203,offset:0,speed:21};
+ assert.equal(preventOverlaps(player,[ai],flat,.025),true);
+ assert.equal(player.lastContactRelativeSpeed,6);
+ const wall=createDriverState(170,flat.width/2+5.5);
+ wall.speed=8;
+ stepPlayer(wall,{throttle:true,steer:1},.04,flat);
+ assert.ok(wall.lastImpactSpeed>0);
+});

@@ -20,3 +20,11 @@ test('classification orders finished drivers by elapsed time plus penalties',()=
  const b={finished:true,finishTime:92};
  assert.equal(classificationWithPenalties([a,b])[0],b);
 });
+
+test('minor fresh contact produces yellow rather than a safety car',()=>{
+ const c=createRaceControl();
+ assert.equal(reportIncident(c,3,6),'yellow');
+ assert.equal(c.flag,'yellow');
+ stepRaceControl(c,5.1);
+ assert.equal(c.flag,'green');
+});

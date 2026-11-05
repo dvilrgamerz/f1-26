@@ -28,14 +28,17 @@ export function createSafetyCar(scene,track) {
  }
  scene.add(group);
  let distance=0;
+ let previouslyDeployed=false;
  return {
   group,
   update(dt,flag,leaderDistance,time){
    const on=flag==='safety-car';
    group.visible=on;
-   if(!on)return;
+   if(!on){previouslyDeployed=false;return;}
    const target=(leaderDistance||0)+75;
-   distance+=(target-distance)*Math.min(1,Math.max(0,dt)*1.7);
+   // Deploy ahead of the leader, not from the starting grid on lap 10.
+   if(!previouslyDeployed){distance=target;previouslyDeployed=true;}
+   else distance+=(target-distance)*Math.min(1,Math.max(0,dt)*1.7);
    const frame=track.sample(distance,0);
    group.position.copy(frame.position);
    group.position.y=.1;
