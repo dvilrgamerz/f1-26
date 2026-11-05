@@ -33,3 +33,20 @@ test('rivals stop changing lane and limit speed during caution',()=>{
   assert.ok(decision.targetSpeed<=limit);
  }
 });
+
+test('rival AI refuses to sweep across the player car while overtaking',()=>{
+ const car={distance:548,offset:-3.1,lane:-4.5,speed:65,maxSpeed:82,number:1};
+ const blockingPlayer={distance:546.1,offset:-.7,speed:60,number:44};
+ const slower={distance:564,offset:-4.5,speed:23,maxSpeed:50,number:2};
+ const decision=computeAIDecision(car,[car,blockingPlayer,slower],track);
+ assert.ok(Math.abs(decision.targetOffset-car.offset)<.01,
+   'AI must hold position when another car occupies its crossing corridor');
+ assert.notEqual(decision.mode,'overtaking');
+});
+test('rival AI still plans an overtake when both lanes are clear',()=>{
+ const car={distance:100,offset:-4.5,lane:-4.5,speed:60,maxSpeed:80,number:1};
+ const slow={distance:114,offset:-4.5,speed:27,maxSpeed:52,number:2};
+ const decision=computeAIDecision(car,[car,slow],track);
+ assert.ok(Math.abs(decision.targetOffset-car.offset)>3,'must use a clear lane');
+ assert.ok(['overtaking','avoiding'].includes(decision.mode));
+});

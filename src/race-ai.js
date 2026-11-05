@@ -18,6 +18,19 @@ export function computeAIDecision(ai,traffic,track,conditions={}){
  const weatherGrip=conditions.grip||1;
  const pace=Math.min(ai.maxSpeed||75,cornerSpeed*(ai.skill||1)*Math.sqrt(weatherGrip));
  const half=track.width/2-2.9;
+ // Prevent AI rivals from cutting laterally THROUGH another car, including
+ // the player car in their blind spot. Check the entire lane-change corridor,
+ // not just the target lane. This catches mid-maneuver side-swipes.
+ const blockedMerge=(requestedLane,exclude)=>{
+  const current=ai.offset||0;
+  if(Math.abs(requestedLane-current)<.12)return false;
+  const lo=Math.min(current,requestedLane)-3.6;
+  const hi=Math.max(current,requestedLane)+3.6;
+  return other.some(car=>car!==exclude&&!car.finished&&!car.retired&&
+   !car.pitTimer&&Number.isFinite(car.offset) &&
+   Math.abs(car.distance-d)<Math.max(20,Math.max(ai.speed||0,car.speed||0)*.45) &&
+   car.offset>=lo&&car.offset<=hi);
+ };
  let target=clamp(ai.lane||0,-half,half);
  let speed=pace,mode='racing';
  if(ahead&&!caution){
@@ -28,18 +41,30 @@ export function computeAIDecision(ai,traffic,track,conditions={}){
    const side=((ai.number||0)%2?1:-1);
    const bestSide=(ai.offset||0)>0?-1:1;
    const direction= Math.abs(target+side*3.5)<=half ? side:bestSide;
-   target=clamp((ahead.offset||0)+direction*4.9,-half,half);
-   mode=faster?'overtaking':'avoiding';
-   // Don't drive through the car ahead before safely changing lane.
+   const proposed=clamp((ahead.offset||0)+direction*4.9,-half,half);
+   if(!blockedMerge(proposed,ahead)){
+     target=proposed;
+     mode=faster?'overtaking':'avoiding';
+   }else{
+     target=clamp(ai.offset??target,-half,half);
+     mode='following';
+   }
+   // Maintain a buffer until actual lateral clearance is established.
    if(lateralGap<3.3) speed=Math.min(speed,Math.max(4,(ahead.speed||0)+(gap-7)*.65));
   }
  }
  if(behind&&!ahead&&!caution){
   const closing=(behind.speed||0)-(ai.speed||0);
   if(closing>1.5&&d-behind.distance<19){
-   target=clamp(target+(((ai.number||0)%2)?1:-1)*1.25,-half,half);
-   mode='defending';
+   const proposed=clamp(target+(((ai.number||0)%2)?1:-1)*1.25,-half,half);
+   if(!blockedMerge(proposed,null)){target=proposed;mode='defending';}
   }
+ }
+ // Even when no slower car is directly ahead, a rival should not dive
+ // back to its default lane through a side-by-side competitor.
+ if(blockedMerge(target,null)){
+   target=clamp(ai.offset??target,-half,half);
+   if(!caution)mode='holding';
  }
  if(caution){
   target=clamp(ai.offset??target,-half,half);
