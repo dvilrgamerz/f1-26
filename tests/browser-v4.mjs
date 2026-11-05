@@ -46,6 +46,8 @@ try{
  assert.equal(await page.evaluate(()=>window.__pitSmoke.flagIncident()),'safety-car');
  await page.waitForFunction(()=>window.__pitSmoke.details().safetyCarVisible,
    null,{timeout:15000});
+ await page.waitForFunction(()=>document.querySelector('#race-flag')?.textContent==='SAFETY CAR',
+   null,{timeout:15000});
  assert.equal(await page.locator('#race-flag').innerText(),'SAFETY CAR');
  assert.equal(await page.evaluate(()=>window.__pitSmoke.finishCurrentSession()),true);
  await page.waitForTimeout(1200);
