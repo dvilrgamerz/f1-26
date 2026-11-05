@@ -140,6 +140,6 @@ test('Auto Drive will not pass under yellow or safety-car conditions',()=>{
   const input=computeAutoDriveInputs(car,track,[rival],flags);
   assert.notEqual(input.mode,'passing');
   assert.equal(input.overtake,false);
-  assert.equal(car.autoPass,null);
+  assert.ok(car.autoPass==null);
  }
 });
