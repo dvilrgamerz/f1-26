@@ -51,6 +51,13 @@ export function stepPlayer(state, input, dt, track) {
   state.damageCooldown=Math.max(0,(state.damageCooldown||0)-dt);
   const setup=setupModifiers(state.setup);
   stepGearbox(state,input.gearboxMode||'automatic');
+  // Human keys remain digital. AI may supply continuous pedals to prevent
+  // rapid full-throttle/full-brake toggling. Clamp untrusted control inputs.
+  const throttle=clamp(Number.isFinite(input.throttleFraction)?
+    input.throttleFraction:(input.throttle?1:0),0,1);
+  const brake=clamp(Number.isFinite(input.brakeFraction)?
+    input.brakeFraction:(input.brake?1:0),0,1);
+  const isBraking=brake>.001;
   const turn = clamp(input.steer || 0, -1, 1);
   // Smooth discrete keyboard/button presses, never steer for the driver.
   // Short A/D keypresses produce a prompt response, subject to tire grip.
@@ -59,31 +66,31 @@ export function stepPlayer(state, input, dt, track) {
   const curvature = Math.abs(track.curvatureAt(state.distance));
   const inPitLane = isPitLanePosition(state.distance, state.offset, track.length);
   const onRoad = Math.abs(state.offset) <= track.width / 2 + 0.7 || inPitLane;
-  const aeroAllowed = onRoad && !inPitLane && !input.brake && !!input.throttle && curvature < 0.0042 && state.speed >= 32;
+  const aeroAllowed = onRoad && !inPitLane && !isBraking && throttle>.1 && curvature < 0.0042 && state.speed >= 32;
   state.aeroOpen = !!input.aero && aeroAllowed;
-  const useErs = !!input.ers && !!input.throttle && !input.brake && state.ers > 2 && state.speed > 5;
+  const useErs = !!input.ers && throttle>.1 && !isBraking && state.ers > 2 && state.speed > 5;
   const useOvertake=!!input.overtake && !!input.overtakeEligible &&
-    !!input.throttle && !input.brake && state.ers > 4;
+    throttle>.1 && !isBraking && state.ers > 4;
   state.overtakeActive=useOvertake;
-  state.throttleLevel += ((input.throttle && !input.brake ? 1 : 0) - state.throttleLevel) *
+  state.throttleLevel += ((isBraking?0:throttle) - state.throttleLevel) *
     (1-Math.exp(-dt*(input.handling==='precision'?12:9)));
   state.ers = clamp(state.ers +
-    ((useErs?-19:input.brake?15:3.2)-(useOvertake?12:0))*dt,0,100);
+    ((useErs?-19:isBraking?15:3.2)-(useOvertake?12:0))*dt,0,100);
 
   const aero = (state.aeroOpen ? 0.00048 : 0.00077)*setup.drag;
-  const drag = aero * state.speed * state.speed + 0.023 * state.speed + (input.throttle ? 0 : 1.7);
+  const drag = aero * state.speed * state.speed + 0.023 * state.speed + (throttle>.01 ? 0 : 1.7);
   const thermalGrip=tireGrip(state,onRoad);
   const usableTraction=clamp(thermalGrip,0.5,1.07);
-  const engine = (input.throttle && !input.brake ? state.throttleLevel : 0) *
+  const engine = (isBraking?0:state.throttleLevel) *
     Math.max(5.1, 16.2 - 0.062 * state.speed) *
     (state.speed < 20 ? .85 + .15*usableTraction : 1) *
     clamp(1-(state.damage||0)*.0045,.55,1)*
     (1+Math.min(3,state.engineLevel||0)*.022)*
     gearboxTorqueFactor(state.speed,state.gear);
-  const braking = input.brake ? (21 + .13*state.speed)*usableTraction*
+  const braking = brake * (21 + .13*state.speed)*usableTraction*
     clamp(1-Math.max(0,state.brakeTemp-750)/800,.5,1)*
     (state.lockup?.65:1) : 0;
-  const ersBoost = (useErs && input.throttle ? 3.5 : 0) + (useOvertake ? 2.8 : 0);
+  const ersBoost = (useErs ? 3.5 : 0) + (useOvertake ? 2.8 : 0);
   const offRoadPenalty = onRoad ? 0 : 8.2;
   // Tire scrub taxes speed when the front tires exceed lateral grip.
   const tireScrub=Math.min(5,(state.slip||0)*1.9+
@@ -93,7 +100,7 @@ export function stepPlayer(state, input, dt, track) {
     0, Math.min(inPitLane ? PIT.speedLimit : 98,
       Number.isFinite(input.speedCap)?input.speedCap:98,gearSpeedLimit(state))
   );
-  state.revLimiter=!!input.throttle && !input.brake &&
+  state.revLimiter=throttle>.1 && !isBraking &&
     state.speed>=gearSpeedLimit(state)-.05;
   state.engineRpm=engineRpm(state.speed,state.gear);
 
@@ -144,7 +151,7 @@ export function stepPlayer(state, input, dt, track) {
       applyCollisionDamage(state,state.speed+17,.6);state.damageCooldown=1.3;
     }
   }
-  updateTires(state,dt,{onRoad,throttle:input.throttle,brake:input.brake});
+  updateTires(state,dt,{onRoad,throttle:throttle>.1,brake:isBraking});
   state.offTrack = Math.abs(state.offset) > boundary &&
     !isPitLanePosition(state.distance, state.offset, track.length);
   state.finished = isFinished(state.distance, track.length, track.laps);

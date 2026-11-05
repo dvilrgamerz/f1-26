@@ -137,3 +137,20 @@ test('A and D physically turn the player car rather than merely updating HUD',()
  assert.ok(right.offset>.3,'D must move car right at speed');
  assert.ok(left.heading<0&&right.heading>0);
 });
+
+test('continuous AI throttle and brake fractions remain bounded and proportional',()=>{
+ const flat={...track,width:60,curvatureAt:()=>0};
+ const full=createDriverState(),half=createDriverState(),zero=createDriverState();
+ for(let i=0;i<80;i++){
+  stepPlayer(full,{throttle:true},.02,flat);
+  stepPlayer(half,{throttle:true,throttleFraction:.5},.02,flat);
+  stepPlayer(zero,{throttle:false,throttleFraction:0},.02,flat);
+ }
+ assert.ok(full.speed>half.speed);
+ assert.ok(half.speed>zero.speed);
+ const fast=createDriverState();fast.speed=28;
+ const slow=createDriverState();slow.speed=28;
+ stepPlayer(fast,{brake:true},.04,flat);
+ stepPlayer(slow,{brake:true,brakeFraction:.25},.04,flat);
+ assert.ok(fast.speed<slow.speed,'partial braking must decelerate less');
+});

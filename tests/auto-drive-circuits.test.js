@@ -24,9 +24,15 @@ for(const profile of CIRCUITS){
    const track=makeTrack(profile),car=createDriverState();
    let hits=0,maxAbsOffset=0,maxSpeed=0,offroad=0,completed=false,elapsed=0;
    let sumAbsSteerDelta=0,steerSamples=0,brakeTransitions=0,lastBrake=false;
+   let pedalChangeSum=0,lastThrottle=0,lastBrakeFraction=0;
    for(let i=0;i<13000;i++){
      const input=computeAutoDriveInputs(car,track,[],{handling:'precision'});
      const steerBefore=car.steer;
+     const t=input.throttleFraction??(input.throttle?1:0);
+     const b=input.brakeFraction??(input.brake?1:0);
+     pedalChangeSum+=Math.abs(t-lastThrottle)+Math.abs(b-lastBrakeFraction);
+     lastThrottle=t;
+     lastBrakeFraction=b;
      stepPlayer(car,{...input,handling:'precision'},.04,track);
      sumAbsSteerDelta+=Math.abs(car.steer-steerBefore);
      steerSamples++;
@@ -44,7 +50,8 @@ for(const profile of CIRCUITS){
      offset:car.offset.toFixed(1),hits,offroad,maxAbsOffset,
      maxSpeed:maxSpeed.toFixed(1),elapsed:elapsed.toFixed(1),
      avgAbsSteerDelta:(sumAbsSteerDelta/Math.max(1,steerSamples)).toFixed(4),
-     brakeTransitions});
+     brakeTransitions,
+     pedalChangePerSecond:(pedalChangeSum/elapsed).toFixed(2)});
    console.log('AUTO_DRIVE_METRICS '+diag);
    assert.ok(completed,'Auto Drive must complete a real circuit lap '+diag);
    assert.ok(hits<=2,'avoid repeated barrier strikes '+diag);

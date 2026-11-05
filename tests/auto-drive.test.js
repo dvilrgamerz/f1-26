@@ -71,3 +71,23 @@ test('pit-mode guidance overrides racing line and can brake to zero',()=>{
  assert.equal(input.mode,'pit');
  assert.equal(input.targetOffset,-24.5);
 });
+
+test('Auto Drive uses partial pedals near the target instead of full-stop pulses',()=>{
+ const flat={...track,curvatureAt:()=>0};
+ const car=createDriverState();car.speed=52;car.ers=80;
+ const decision=computeAutoDriveInputs(car,flat,[],{maxSpeed:52});
+ assert.equal(decision.throttle,true);
+ assert.ok(decision.throttleFraction>0&&decision.throttleFraction<1);
+ assert.ok(decision.brakeFraction===0);
+ const above=computeAutoDriveInputs({...car,speed:55},flat,[],{maxSpeed:52});
+ assert.ok(above.brakeFraction>0&&above.brakeFraction<1);
+ assert.equal(above.throttleFraction,0);
+});
+test('ERS assist is only used on appropriate straights and preserves reserve',()=>{
+ const flat={...track,curvatureAt:()=>0};
+ const car=createDriverState();car.speed=40;car.ers=85;
+ assert.equal(computeAutoDriveInputs(car,flat).ers,true);
+ assert.equal(computeAutoDriveInputs({...car,ers:30},flat).ers,false);
+ assert.equal(computeAutoDriveInputs(car,flat,[],{safetyCar:true}).ers,false);
+ assert.equal(computeAutoDriveInputs(car,flat,[],{pitMode:true,maxSpeed:20}).ers,false);
+});

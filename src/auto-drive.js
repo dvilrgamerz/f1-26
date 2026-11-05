@@ -23,13 +23,15 @@ export function computeAutoDriveInputs(player,track,traffic=[],conditions={}){
  let targetLane=Number.isFinite(conditions.targetOffset)?
    clamp(conditions.targetOffset,-Math.max(28,maxSide),maxSide):0;
  let mode=conditions.pitMode?'pit':'track';
- let speedCap=clamp(conditions.maxSpeed??89,0,94);
+ let speedCap=clamp(conditions.maxSpeed??94,0,94);
  // Predict braking from corners up to 115 metres ahead. Each future
  // curvature is converted into a lateral-acceleration-based safe speed.
  const deceleration=Math.max(4,15.5*grip);
  for(const look of [0,12,24,40,60,82,110]){
   const curve=Math.max(Math.abs(curveAt(distance+look)),.00015);
-  const cornerSpeed=Math.sqrt((14.2*grip)/curve);
+  // Allow a higher but bounded corner pace. The physical tire model has
+  // speed-dependent lateral grip; this remains a conservative envelope.
+  const cornerSpeed=Math.sqrt((17.0*grip)/curve);
   const allowable=Math.sqrt(cornerSpeed*cornerSpeed+2*deceleration*Math.max(0,look-6));
   speedCap=Math.min(speedCap,allowable);
  }
@@ -77,12 +79,31 @@ export function computeAutoDriveInputs(player,track,traffic=[],conditions={}){
  const handling=conditions.handling==='precision'?'precision':'balanced';
  const maxFrontAngle=(.38-.25*speedRatio)*(handling==='precision'?1.07:.88)*mods.steering;
  const steer=clamp(Math.atan(desiredYaw*WHEELBASE/Math.max(speed,3))/maxFrontAngle,-1,1);
- const brake=speed>speedCap+(conditions.pitMode?.45:1.2);
- const throttle=!brake&&speed<speedCap-(conditions.pitMode?.5:1.1);
+ // Racing uses continuous, proportional pedal commands instead of repeatedly
+ // alternating between FULL throttle and FULL braking at a speed threshold.
+ // Pit mode intentionally retains the existing binary control, including
+ // precise zero-speed positioning required by the garage alignment rules.
+ let throttle,brake;
+ let pedals={};
+ if(conditions.pitMode){
+  brake=speed>speedCap+.45;
+  throttle=!brake&&speed<speedCap-.5;
+ }else{
+  const speedError=speedCap-speed;
+  const throttleFraction=clamp((speedError+1.8)/6.0,0,1);
+  const brakeFraction=clamp((-speedError-.65)/5.0,0,1);
+  throttle=throttleFraction>.03;
+  brake=brakeFraction>.03;
+  pedals={throttleFraction,brakeFraction};
+ }
+ const straight=Math.abs(upcomingCurve)<.0027 && !player.offTrack;
+ const useErs=!conditions.pitMode && throttle && !brake && straight &&
+   speed>30 && speed<speedCap-6 && (player.ers||0)>46 &&
+   !conditions.safetyCar;
  return {
-  steer,throttle,brake,gearboxMode:'automatic',
-  aero:!conditions.pitMode&&throttle&&Math.abs(upcomingCurve)<.003&&speed>33&&!player.offTrack,
-  ers:false,overtake:false,
+  steer,throttle,brake,...pedals,gearboxMode:'automatic',
+  aero:!conditions.pitMode&&throttle&&straight&&speed>33,
+  ers:useErs,overtake:false,
   targetSpeed:Math.round(speedCap*10)/10,targetOffset:targetLane,mode
  };
 }
