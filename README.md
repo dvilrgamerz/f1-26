@@ -335,3 +335,22 @@ The flag, timing, lap counter and opponents use the selected race length.
 Auto Pit Strategy and AI opponents can make repeat tire stops during
 20/full-length races when tires wear, while shorter races retain their
 existing one-stop plan. This is an arcade approximation, not official F1 rules.
+
+
+### Auto Drive clean overtaking and race control
+
+The autonomous driver now selects a passing lane earlier, checks
+surrounding traffic before changing lanes, **stays in that lane until
+safely ahead**, and adjusts speed to actual lateral separation rather
+than the intended lane. It does not simply disable Safety Car flags:
+real contact and barrier incidents still invoke the original race
+control logic. When the existing game unlocks Overtake Mode, the
+autonomous driver may deploy it after it is safely alongside a rival,
+subject to energy reserves and flag conditions.
+
+Deterministic tests include a physically simulated clean pass and
+scripted 11-car and 22-car mixed-speed grids. They all ran without
+contacts or unnecessary safety cars under their test conditions.
+Collision-free races are **not guaranteed** against every possible
+opponent maneuver. Driving behavior is aggressive but controlled;
+it is not an accurate simulation of a specific real Formula 1 driver.

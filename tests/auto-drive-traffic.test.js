@@ -106,3 +106,18 @@ for(const gridSize of [11,22]){
   assert.ok(player.distance>500,'maintain reasonable forward pace');
  });
 }
+
+test('automatic overtaking boosts only after lateral clearance and unlocking',()=>{
+ const player=createDriverState(200,0);
+ Object.assign(player,{number:44,speed:55,ers:80});
+ const rival={...createDriverState(270,0),number:8,speed:32};
+ const first=computeAutoDriveInputs(player,track,[rival],{overtakeEligible:true});
+ assert.equal(first.mode,'passing');
+ assert.equal(first.overtake,false,'boosting from directly behind risks contact');
+ player.offset=first.targetOffset;
+ const clear=computeAutoDriveInputs(player,track,[rival],{overtakeEligible:true});
+ assert.equal(clear.mode,'passing');
+ assert.equal(clear.overtake,true);
+ assert.equal(computeAutoDriveInputs(player,track,[rival],{overtakeEligible:false}).overtake,false);
+ assert.equal(computeAutoDriveInputs(player,track,[rival],{overtakeEligible:true,safetyCar:true}).overtake,false);
+});

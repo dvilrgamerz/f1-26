@@ -147,10 +147,18 @@ export function computeAutoDriveInputs(player,track,traffic=[],conditions={}){
  const useErs=!conditions.pitMode && throttle && !brake && straight &&
    speed>30 && speed<speedCap-6 && (player.ers||0)>46 &&
    !conditions.safetyCar;
+ // Deploy racing boost only after physically clearing the other car's
+ // lateral position. Keep it off during close following or safety car.
+ const target=player.autoPass&&traffic.find(car=>car.number===player.autoPass.number);
+ const safeToBoost=target&&Math.abs(player.offset-target.offset)>4.2 &&
+   target.distance-distance>-12 && target.distance-distance<100;
+ const useOvertake=!!conditions.overtakeEligible && !conditions.pitMode &&
+   !conditions.safetyCar && throttle && !brake && !!safeToBoost &&
+   (player.ers||0)>43 && speed<speedCap-2;
  return {
   steer,throttle,brake,...pedals,gearboxMode:'automatic',
   aero:!conditions.pitMode&&throttle&&straight&&speed>33,
-  ers:useErs,overtake:false,
+  ers:useErs,overtake:useOvertake,
   targetSpeed:Math.round(speedCap*10)/10,targetOffset:targetLane,mode
  };
 }

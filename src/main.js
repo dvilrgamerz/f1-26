@@ -1095,7 +1095,8 @@ function raceTick(dt) {
     }else{
       lastAutoInput=computeAutoDriveInputs(player,track,rivals,{
         handling:selectedHandling,wetness:weather.wetness,
-        safetyCar:raceControl.flag==='safety-car',pitLane:pit.inLane
+        safetyCar:raceControl.flag==='safety-car',pitLane:pit.inLane,
+        overtakeEligible:overtakeState.available
       });
       Object.assign(input,lastAutoInput);
     }
