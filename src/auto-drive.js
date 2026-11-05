@@ -78,23 +78,6 @@ export function computeAutoDriveInputs(player,track,traffic=[],conditions={}){
    }
    // Use the real lateral separation, not the intended lane, before
    // removing following-speed restrictions. This prevents rear impacts.
-   // Faster rivals can sweep across from behind. Leave safe lateral room
-   // before they close the longitudinal gap; no instant repositioning.
-   if(!pass){
-     const flank=cars.filter(car=>{
-       const gap=gapTo(car),separation=player.offset-car.offset;
-       return gap>-23&&gap<14 &&
-         Math.abs(separation)>1.3 && Math.abs(separation)<4.7 &&
-         (car.speed||0)>=speed-7;
-     }).sort((a,b)=>Math.abs(gapTo(a))-Math.abs(gapTo(b)))[0];
-     if(flank){
-       const dir=player.offset>=flank.offset?1:-1;
-       const escape=clamp(flank.offset+dir*5.0,-maxSide,maxSide);
-       targetLane=Math.abs(escape-flank.offset)>=3.7 && freeLane(escape,flank)
-         ?escape:clamp(player.offset+dir*2.2,-maxSide,maxSide);
-       mode='avoiding';
-     }
-   }
    const blockers=cars.filter(car=>gapTo(car)>-2 && gapTo(car)<150 &&
      Math.abs(car.offset-player.offset)<4.1).sort((a,b)=>gapTo(a)-gapTo(b));
    for(const car of blockers.slice(0,3)){
