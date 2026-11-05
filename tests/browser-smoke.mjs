@@ -154,10 +154,12 @@ try {
   // The same game also starts a genuinely solo time trial with no AI grid.
   await page.keyboard.press('p');
   await page.locator('#garage-from-pause').click();
+  await page.locator('#menu-settings-btn').click();
   await page.locator('[data-mode="time-trial"]').click();
   await page.locator('[data-drive-mode="auto"]').click();
   assert.equal(await page.locator('[data-drive-mode="auto"]').getAttribute('aria-pressed'),'true');
-  await page.getByRole('button', { name: /START RACE/ }).click();
+  await page.locator('#settings-close-btn').click();
+  await page.locator('#quick-race-btn').click();
   await page.waitForFunction(() => document.querySelector('#countdown').classList.contains('hidden'),
     null, { timeout: 45000 });
   await page.waitForFunction(() => document.querySelectorAll('#leader-list .driver-row').length === 1,
