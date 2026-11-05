@@ -89,7 +89,7 @@ export function stepPlayer(state, input, dt, track) {
     gearboxTorqueFactor(state.speed,state.gear);
   const braking = brake * (21 + .13*state.speed)*usableTraction*
     clamp(1-Math.max(0,state.brakeTemp-750)/800,.5,1)*
-    (state.lockup?.65:1) : 0;
+    (state.lockup?.65:1);
   const ersBoost = (useErs ? 3.5 : 0) + (useOvertake ? 2.8 : 0);
   const offRoadPenalty = onRoad ? 0 : 8.2;
   // Tire scrub taxes speed when the front tires exceed lateral grip.
