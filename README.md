@@ -230,3 +230,23 @@ In the team-selection menu, **WHO DRIVES?** offers **MANUAL DRIVE** (default) or
 - Auto Drive is a simplified circuit-following game controller; it cannot
   guarantee zero collisions, perfect lap times or competition-level AI.
 
+
+## Auto Pit Stop (pit-lane AI and real tire service)
+
+- **Q** or **AUTO PIT STOP** in the tyre-strategy HUD queues a complete
+  stop at the next safely reachable pit entry. Press it again before
+  service begins to cancel. You can use this while driving manually.
+- The car drives into the existing pit lane using steering/throttle/brake
+  controls, slows to the 80 km/h pit limit, aligns with the garage box,
+  triggers the existing 4.25-second animated tire service, and drives out
+  through the exit opening. It returns the previous drive and gearbox modes
+  after rejoining.
+- **AUTO PIT STRATEGY** (ON/OFF in the pre-race garage) allows Auto Drive to
+  request one pit stop automatically during a multi-lap Grand Prix.
+  Practice/qualifying/time trial do not schedule that strategic stop.
+- Pressing steering, throttle or brake during the approach/exiting gives
+  manual control back. Service already underway must finish safely.
+  Manual pit stops with **T** remain available.
+- Auto Pit is fictional arcade strategy and has safety checks for the entry
+  and pit wall; it cannot guarantee a perfect stop on every track or after
+  heavy damage. 

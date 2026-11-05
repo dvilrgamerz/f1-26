@@ -77,6 +77,11 @@
             <button type="button" class="option-btn selected" data-drive-mode="manual" aria-pressed="true">MANUAL DRIVE</button>
             <button type="button" class="option-btn" data-drive-mode="auto" aria-pressed="false">AUTO DRIVE</button>
           </div>
+          <div class="option-set" role="group" aria-label="Automatic pit stop strategy">
+            <span>AUTO PIT STRATEGY</span>
+            <button type="button" class="option-btn selected" data-auto-pit-strategy="on" aria-pressed="true">ON</button>
+            <button type="button" class="option-btn" data-auto-pit-strategy="off" aria-pressed="false">OFF</button>
+          </div>
           <div class="option-set" role="group" aria-label="Transmission choice">
             <span>GEARBOX</span>
             <button type="button" class="option-btn selected" data-gearbox="automatic" aria-pressed="true">AUTOMATIC</button>
@@ -131,7 +136,7 @@
           <div class="menu-facts"><span>11 REAL TEAM NAMES</span><span>22 DRIVER OPTIONS</span><span>4 CIRCUITS</span><span>MANUAL DRIVING</span></div>
           <button id="start-btn" class="primary-button">START RACE <span>→</span></button>
         </div>
-        <div class="controls-help"><strong>KEYBOARD:</strong> W/↑ accelerate · S/↓ brake · A/D steer · Shift BOOST · F ACTIVE AERO · O OVERTAKE · C camera · P pause · R reset · T pit stop · 1/2/3 tire choice · G gearbox mode · Z shift down · X shift up · V Auto/Manual Drive. <strong>MOBILE:</strong> tap the drive-mode switch; steering or pedals return to Manual Drive. Manual gearbox paddles remain available.</div>
+        <div class="controls-help"><strong>KEYBOARD:</strong> W/↑ accelerate · S/↓ brake · A/D steer · Shift BOOST · F ACTIVE AERO · O OVERTAKE · C camera · P pause · R reset · T pit stop · 1/2/3 tire choice · G gearbox mode · Z shift down · X shift up · V Auto/Manual Drive · Q Auto Pit Stop. <strong>MOBILE:</strong> tap the drive-mode switch; steering or pedals return to Manual Drive. Manual gearbox paddles remain available.</div>
       </div>
     </section>
 
@@ -160,7 +165,10 @@
       </div>
       <div class="pit-progress"><div id="pit-progress-fill"></div></div>
       <p id="pit-instruction">PIT ENTRY BEFORE START/FINISH · STEER TO GARAGE SIDE</p>
-      <button id="pit-stop-btn" type="button" disabled> PIT BOX · T </button>
+      <div class="pit-actions">
+        <button id="auto-pit-btn" type="button" aria-pressed="false">AUTO PIT STOP · Q</button>
+        <button id="pit-stop-btn" type="button" disabled>PIT BOX · T</button>
+      </div>
     </aside>
 
     <aside id="race-control-hud" class="race-control-hud hidden" aria-label="Weather, flag and vehicle health">

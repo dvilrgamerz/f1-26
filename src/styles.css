@@ -287,3 +287,16 @@
 @media(max-width:660px) and (max-height:650px){
   .drive-toggle{bottom:calc(195px + env(safe-area-inset-bottom,0px))}
 }
+
+/* Autopit request stays accessible in the tyre-strategy panel on mobile. */
+.pit-actions{display:flex;gap:7px;flex-wrap:wrap}
+#auto-pit-btn{flex:1 1 114px;min-height:40px;padding:7px;border-radius:5px;
+  background:#164b59dc;border:1px solid #62bdda;color:#d8faff;
+  font:900 11px 'Barlow Condensed',sans-serif;letter-spacing:.6px}
+#auto-pit-btn.active{background:#725627e6;border-color:#ffcb78;color:#fff5cf}
+.pit-actions #pit-stop-btn{flex:1 1 112px;min-height:40px}
+@media(max-width:660px){
+  .pit-actions{gap:4px}
+  #auto-pit-btn{font-size:10px;min-height:36px}
+  .pit-actions #pit-stop-btn{min-height:36px}
+}

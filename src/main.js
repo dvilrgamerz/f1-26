@@ -16,6 +16,8 @@ import {
 } from './physics.js';
 import {shiftGear,stepGearbox} from './gearbox.js';
 import {computeAutoDriveInputs,isHumanDriveOverride} from './auto-drive.js';
+import {createAutoPitState,queueAutoPit,cancelAutoPit,
+  autoPitActive,getAutoPitGuidance,autoPitComplete} from './auto-pit.js';
 import {normalizeSetup} from './car-setup.js';
 import {createQualifying,completeQualifyingStage,startingOrder,QUALIFYING_STAGES} from './qualifying.js';
 import {createWeather,stepWeather,weatherGrip,weatherLabel} from './weather.js';
@@ -73,6 +75,9 @@ let selectedHandling = 'balanced';
 let selectedGearbox='automatic';
 let selectedDriveMode='manual';
 let lastAutoInput=null;
+let autoPit=createAutoPitState();
+let autoPitStrategy=true;
+let autoPitStrategyTriggered=false;
 let selectedGridSize=11;
 let selectedQuality=mobile?'performance':'quality';
 let selectedWeather='dry';
@@ -376,6 +381,7 @@ function setGameplayHUD(visible) {
   $('touch-controls').classList.toggle('hidden', !visible || !mobile);
   syncGearboxUI();
   syncDriveModeUI();
+  syncAutoPitUI();
   $('pause-btn').disabled = !visible;
 }
 
@@ -409,9 +415,75 @@ function syncDriveModeUI(){
   $('drive-status').textContent=auto?'AUTO STEERING + PEDALS':'YOU ARE DRIVING';
   $('drive-status').classList.toggle('auto-active',auto);
 }
+function syncAutoPitUI(){
+  for(const button of document.querySelectorAll('[data-auto-pit-strategy]')){
+    const on=button.dataset.autoPitStrategy===(autoPitStrategy?'on':'off');
+    button.classList.toggle('selected',on);
+    button.setAttribute('aria-pressed',String(on));
+  }
+  const active=autoPitActive(autoPit);
+  const button=$('auto-pit-btn');
+  button.textContent=active?'CANCEL AUTO PIT · Q':'AUTO PIT STOP · Q';
+  button.setAttribute('aria-pressed',String(active));
+  button.classList.toggle('active',active);
+}
+function restoreAfterAutoPit(){
+  const previousDrive=autoPit.returnDriveMode;
+  const previousGearbox=autoPit.returnGearbox;
+  cancelAutoPit(autoPit);
+  if(previousDrive==='auto'){
+    selectedDriveMode='auto';
+    selectedGearbox='automatic';
+    stepGearbox(player,'automatic');
+  }else{
+    selectedDriveMode='manual';
+    selectedGearbox=previousGearbox;
+    stepGearbox(player,previousGearbox);
+  }
+  lastAutoInput=null;
+  syncGearboxUI();
+  syncDriveModeUI();
+  syncAutoPitUI();
+}
+function requestAutoPit(reason='requested'){
+  if(phase!=='racing'||!player)return;
+  if(autoPitActive(autoPit)){
+    if(pit.status==='servicing'){
+      toast('PIT SERVICE IN PROGRESS · CANNOT CANCEL');
+      return;
+    }
+    restoreAfterAutoPit();
+    autoPitStrategyTriggered=true;
+    toast('AUTO PIT CANCELED · CONTROL RETURNED');
+    return;
+  }
+  if(pit.inLane||pit.status==='servicing'||pit.status==='release'){
+    toast('AUTO PIT: REQUEST ON TRACK BEFORE ENTRY');
+    return;
+  }
+  if(!queueAutoPit(autoPit,player,pit,track.length,{
+     driveMode:selectedDriveMode,gearboxMode:selectedGearbox,reason
+  })){
+    toast('AUTO PIT NOT AVAILABLE');
+    return;
+  }
+  autoPitStrategyTriggered=true;
+  clearInputs();
+  selectedGearbox='automatic';
+  stepGearbox(player,'automatic');
+  selectedDriveMode='auto';
+  lastAutoInput=null;
+  syncGearboxUI();
+  syncDriveModeUI();
+  syncAutoPitUI();
+  toast('AUTO PIT QUEUED · AI WILL DRIVE TO BOX');
+}
 function setDriveMode(mode){
   if(!['auto','manual'].includes(mode))return;
   if(!['menu','racing','countdown'].includes(phase))return;
+  if(mode==='manual'&&autoPitActive(autoPit)&&pit.status!=='servicing'){
+    restoreAfterAutoPit();
+  }
   if(mode==='auto'&&phase==='racing'&&(pit.inLane||pit.status==='servicing')){
     toast('AUTO DRIVE UNAVAILABLE IN PIT LANE');
     return;
@@ -427,6 +499,9 @@ function setDriveMode(mode){
 function setGearboxMode(mode){
   if(!['automatic','manual'].includes(mode))return;
   if(!['menu','racing','countdown'].includes(phase))return;
+  if(mode==='manual'&&autoPitActive(autoPit)&&pit.status!=='servicing'){
+    restoreAfterAutoPit();
+  }
   selectedGearbox=mode;
   if(mode==='manual'&&selectedDriveMode==='auto'){
     selectedDriveMode='manual';
@@ -461,6 +536,8 @@ function startRace() {
   if(selectedMode!=='qualifying' && !qualifyingGridOrder)qualifying=null;
   hideAllOverlays();
   pit = createPitState();
+  autoPit=createAutoPitState();
+  autoPitStrategyTriggered=false;
   overtakeState=createOvertakeState();
   weather=createWeather(selectedWeather);
   raceControl=createRaceControl();
@@ -633,6 +710,7 @@ function resetToTrack() {
   player.steer = 0;
   pit.status = 'idle';
   pit.inLane = false;
+  if(autoPitActive(autoPit)){restoreAfterAutoPit();autoPitStrategyTriggered=true;}
   player.speed = Math.min(18, player.speed);
   player.aeroOpen = false;
   aeroRequest = false;
@@ -760,6 +838,14 @@ function bindControls() {
   $('sound-btn').addEventListener('click', toggleSound);
   $('pause-btn').addEventListener('click', pauseRace);
   $('pit-stop-btn').addEventListener('click', requestPitStop);
+  $('auto-pit-btn').addEventListener('click',()=>requestAutoPit());
+  for(const button of document.querySelectorAll('[data-auto-pit-strategy]')){
+    button.addEventListener('click',()=>{
+      if(phase!=='menu')return;
+      autoPitStrategy=button.dataset.autoPitStrategy==='on';
+      syncAutoPitUI();
+    });
+  }
   for(const btn of document.querySelectorAll('.compound-btn')) {
     btn.addEventListener('click', () => selectCompound(btn.dataset.compound));
   }
@@ -863,10 +949,19 @@ function bindControls() {
   }
 
   window.addEventListener('keydown', event => {
-    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(event.code)) event.preventDefault();
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space',
+      'KeyA','KeyD','KeyW','KeyS'].includes(event.code)&&phase==='racing')
+      event.preventDefault();
     const fresh = !keys.has(event.code);
     keys.add(event.code);
     if (!fresh) return;
+    if(phase==='racing'&&isHumanDriveOverride(keys,pressed)){
+      if(autoPitActive(autoPit)&&pit.status!=='servicing'){
+        restoreAfterAutoPit();
+        autoPitStrategyTriggered=true;
+      }
+      if(selectedDriveMode==='auto')setDriveMode('manual');
+    }
     if (event.code === 'KeyP' || event.code === 'Escape') {
       if (phase === 'racing' || phase === 'countdown' || phase === 'paused') pauseRace();
     }
@@ -875,6 +970,7 @@ function bindControls() {
     if (event.code === 'KeyF') toggleAero();
     if (event.code === 'KeyR') resetToTrack();
     if (event.code === 'KeyT') requestPitStop();
+    if (event.code === 'KeyQ')requestAutoPit();
     if (event.code === 'KeyV')setDriveMode(
       selectedDriveMode==='auto'?'manual':'auto');
     if (event.code === 'KeyG')setGearboxMode(
@@ -946,7 +1042,32 @@ function raceTick(dt) {
   const energyEvent=updateOvertakeStatus(overtakeState,player,rivals,track.length);
   if(energyEvent==='available')toast('OVERTAKE UNLOCKED · HOLD O');
   const input = currentInputs();
-  if(selectedDriveMode==='auto'&&pit.status!=='servicing'){
+  // Auto Drive can optionally plan one strategic pit stop during a GP.
+  if(autoPitStrategy && !autoPitStrategyTriggered &&
+     !autoPitActive(autoPit) && selectedDriveMode==='auto' &&
+     selectedMode==='race' && selectedLaps>=3 && pit.stopped===0 &&
+     player.distance>track.length*.38){
+    requestAutoPit('strategy');
+  }
+  if(autoPitActive(autoPit)&&pit.status!=='servicing'&&
+     isHumanDriveOverride(keys,pressed)){
+    restoreAfterAutoPit();
+    autoPitStrategyTriggered=true;
+    selectedDriveMode='manual';
+    syncDriveModeUI();
+    toast('AUTO PIT ABORTED · YOU ARE DRIVING');
+  }
+  const pitGuide=autoPitActive(autoPit)?
+     getAutoPitGuidance(autoPit,player,pit,track.length):null;
+  if(pitGuide && pit.status!=='servicing' && autoPitActive(autoPit)){
+    lastAutoInput=computeAutoDriveInputs(player,track,[],{
+      targetOffset:pitGuide.targetOffset,maxSpeed:pitGuide.targetSpeed,
+      skipTraffic:true,pitMode:true,handling:'precision',
+      wetness:weather.wetness
+    });
+    Object.assign(input,lastAutoInput);
+    input.handling='precision';
+  }else if(selectedDriveMode==='auto'&&pit.status!=='servicing'){
     if(isHumanDriveOverride(keys,pressed)){
       setDriveMode('manual');
     }else{
@@ -964,10 +1085,13 @@ function raceTick(dt) {
   } else {
     // Both drive modes use the real player physics; only input origin changes.
     stepPlayer(player, input, dt, track);
-    pitEvent = stepPitStop(pit, player, dt, track.length, pitRequest);
+    pitEvent = stepPitStop(pit, player, dt, track.length,
+      pitRequest||(autoPitActive(autoPit)&&autoPit.phase==='box'&&
+        canBeginPitStop(pit,player,track.length)));
     pitRequest = false;
   }
   if (pitEvent === 'started') {
+    if(autoPitActive(autoPit))autoPit.phase='service';
     player.overtakeActive=false;
     aeroRequest = false;
     toast('PIT STOP · CREW MOVING · CHANGING FOUR TYRES');
@@ -976,6 +1100,10 @@ function raceTick(dt) {
     toast(COMPOUNDS[player.compound].label + ' TYRES FITTED');
   } else if (pitEvent === 'release') {
     toast('GREEN LIGHT · PIT STOP COMPLETE · DRIVE OUT');
+  }
+  if(autoPitComplete(autoPit,player,pit)){
+    restoreAfterAutoPit();
+    toast('AUTO PIT COMPLETE · BACK ON TRACK');
   }
   const traffic=[player,...rivals];
   for (const ai of rivals) {
@@ -1310,7 +1438,9 @@ function updatePitHUD() {
   const d = pitLocalDistance(player.distance, track.length);
   const allowed = canBeginPitStop(pit,player,track.length);
   const active = pit.status === 'servicing' || pit.status === 'release';
-  const readyText = active
+  const readyText = autoPitActive(autoPit)&&pit.status!=='servicing'
+    ? 'AUTO PIT · '+autoPit.phase.toUpperCase()
+    : active
     ? pit.status === 'servicing' ? 'CREW WORKING' : 'RELEASED'
     : allowed ? 'BOX NOW · PRESS T'
     : pit.inLane ? 'PIT LANE · 80 KM/H'
@@ -1326,13 +1456,16 @@ function updatePitHUD() {
   $('pit-stop-btn').disabled = !allowed;
   $('pit-stop-btn').textContent = allowed ? 'CHANGE TIRES · T' : pit.status === 'servicing'
     ? 'CREW CHANGING TIRES' : pit.status === 'release' ? 'GO GO GO' : 'PIT BOX · T';
-  const instruction = pit.status === 'servicing'
+  const instruction = autoPitActive(autoPit) && pit.status!=='servicing'
+    ? 'AUTO PIT · '+autoPit.phase.toUpperCase()+' · AI CONTROLS ENTRY AND EXIT'
+    : pit.status === 'servicing'
     ? pit.elapsed < PIT.changeAt ? 'WHEEL GUNS · REMOVING OLD TYRES' : 'NEW TYRES FITTED · CLEARING CREW'
     : pit.status === 'release' ? 'GREEN LIGHT · W TO EXIT MANUALLY'
     : allowed ? 'STOP MARK REACHED · PRESS T'
     : pit.inLane ? 'SLOW TO 80 KM/H · PARK AT WHITE PIT BOX'
     : 'PIT ENTRY BEFORE START/FINISH · STEER TO GARAGE SIDE';
   $('pit-instruction').textContent = instruction;
+  syncAutoPitUI();
   for(const btn of document.querySelectorAll('.compound-btn')) {
     const selected=btn.dataset.compound===pit.selectedCompound;
     btn.classList.toggle('selected',selected);
@@ -1471,7 +1604,9 @@ if(import.meta.env.DEV && new URLSearchParams(location.search).has('pitSmoke')) 
       phase,mode:selectedMode,selectedGridSize,rivalCount:rivals.length,
       gearboxMode:selectedGearbox,gear:player?.gear,engineRpm:player?.engineRpm,revLimiter:player?.revLimiter,
       driveMode:selectedDriveMode,autoDriveInput:lastAutoInput,
-      playerDistance:player?.distance,playerOffset:player?.offset,playerSpeed:player?.speed,
+      autoPitPhase:autoPit.phase,autoPitEntry:autoPit.entryDistance,autoPitStrategy,
+      playerDistance:player?.distance,playerOffset:player?.offset,
+      playerHeading:player?.heading,playerSteer:player?.steer,playerSpeed:player?.speed,
       weather:weather.wetness,weatherMode:weather.mode,
       selectedSetup:selectedCarSetup,carSetup:player.setup,
       damage:player.damage,flag:raceControl.flag,safetyCarVisible:safetyCar.group.visible,
