@@ -1,7 +1,8 @@
 /**
- * Deterministic manual pit-stop rules. Distances are metres along the main
- * racing-line spline; negative local distances wrap across start/finish.
- * There is NO player autopilot: a stop requires manual alignment and T/PIT.
+ * Deterministic pit-stop rules shared by manual driving and Auto Pit.
+ * Distances are metres along the main racing-line spline; negative local
+ * distances wrap across start/finish. Service requires valid box alignment:
+ * manually with T/PIT, or via the optional auto-pit driving controller.
  */
 export const PIT = Object.freeze({
   entryStart: -115,

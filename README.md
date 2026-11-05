@@ -250,3 +250,18 @@ In the team-selection menu, **WHO DRIVES?** offers **MANUAL DRIVE** (default) or
 - Auto Pit is fictional arcade strategy and has safety checks for the entry
   and pit wall; it cannot guarantee a perfect stop on every track or after
   heavy damage. 
+
+### Keyboard steering and handling update
+
+Use **W + A** to accelerate and turn left, or **W + D** to accelerate and
+turn right. Left/Right Arrow also work; holding both directions cancels the
+steering axis. As in a real rolling car, steering by itself does **not** spin
+the vehicle around at a standstill. A/D now has quicker response at speed;
+tire lateral grip still constrains sharp high-speed turns. The car will run
+wide if you turn too sharply without slowing down.
+
+The improved Auto Drive controller targets higher straight-line speed when
+the circuit permits (up to roughly 320 km/h as a speed *target*, not a
+guaranteed achievable speed). It still brakes for corners, tire grip,
+weather and traffic. Tests exercise physical steering and a complete
+driving lap on all four original circuit splines.

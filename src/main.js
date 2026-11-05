@@ -484,6 +484,10 @@ function requestAutoPit(reason='requested'){
 function setDriveMode(mode){
   if(!['auto','manual'].includes(mode))return;
   if(!['menu','racing','countdown'].includes(phase))return;
+  if(pit.status==='servicing'&&autoPitActive(autoPit)){
+    toast('PIT CREW WORKING · TAKE OVER AFTER RELEASE');
+    return;
+  }
   if(mode==='manual'&&autoPitActive(autoPit)&&pit.status!=='servicing'){
     restoreAfterAutoPit();
   }
@@ -965,6 +969,9 @@ function bindControls() {
       }
       if(selectedDriveMode==='auto')setDriveMode('manual');
     }
+    if(phase==='racing' && ['KeyA','KeyD'].includes(event.code) &&
+       (player?.speed||0)<2 && !keys.has('KeyW')&&!keys.has('ArrowUp'))
+      toast('HOLD W TO MOVE · A LEFT · D RIGHT');
     if (event.code === 'KeyP' || event.code === 'Escape') {
       if (phase === 'racing' || phase === 'countdown' || phase === 'paused') pauseRace();
     }
@@ -1529,7 +1536,8 @@ function animate(stamp) {
       phase = 'racing';
       $('start-lights').classList.add('hidden');
       toast(selectedMode==='qualifying'?'QUALIFYING · SET YOUR FLYING LAP':
-        'MANUAL DRIVE · W ACCELERATE · A/D STEER');
+        selectedDriveMode==='auto'?'AUTO DRIVE ON · PRESS A/D OR W TO TAKE OVER':
+        'MANUAL DRIVE · HOLD W + A/D TO STEER');
       $('countdown').textContent = 'GO!';
       $('countdown').classList.add('go');
       setTimeout(() => $('countdown').classList.add('hidden'), 770);
