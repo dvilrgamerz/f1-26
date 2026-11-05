@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createDriverState,stepPlayer} from '../src/physics.js';
+import {computeAutoDriveInputs,isHumanDriveOverride} from '../src/auto-drive.js';
+const track={width:18,length:6000,laps:3,curvatureAt:()=>.003};
+
+test('Auto Drive follows a gentle bend through the real player physics and accelerates',()=>{
+ const car=createDriverState();
+ for(let i=0;i<900;i++){
+  const input=computeAutoDriveInputs(car,track,[],{handling:'balanced'});
+  stepPlayer(car,{...input,handling:'balanced'},.03,track);
+ }
+ assert.ok(car.distance>160,'car should drive without manual throttle');
+ assert.ok(Math.abs(car.offset)<4,'controller must follow the spline rather than hit barriers');
+ assert.ok(car.speed>8);
+ assert.equal(car.collisions,0);
+ assert.equal(car.damage,0);
+});
+test('controller recovers lane offset without snapping the car',()=>{
+ const car=createDriverState(170,5);
+ car.speed=26;
+ const decision=computeAutoDriveInputs(car,track);
+ assert.ok(decision.steer<0,'positive lateral offset must steer toward center');
+ assert.equal(car.offset,5,'controller must not teleport the state');
+});
+test('controller slows for sharp bends and poor wet traction',()=>{
+ const base=createDriverState(0,0);
+ base.speed=31;
+ const sharp={...track,curvatureAt:()=>.014};
+ const dry=computeAutoDriveInputs(base,sharp);
+ const wet=computeAutoDriveInputs({...base,wetness:.8},sharp,[],{wetness:.8});
+ assert.ok(dry.targetSpeed<60);
+ assert.ok(wet.targetSpeed<dry.targetSpeed);
+});
+test('controller slows for nearby traffic and can change lane',()=>{
+ const car=createDriverState(200,0);car.number=44;car.speed=35;
+ const rival={...createDriverState(214,0),speed:13,number:2};
+ const decision=computeAutoDriveInputs(car,track,[rival]);
+ assert.ok(decision.targetSpeed<20);
+ assert.ok(Math.abs(decision.targetOffset)>3);
+});
+test('controller obeys safety car and leaves gearbox in automatic',()=>{
+ const car=createDriverState(200);
+ car.speed=42;
+ const input=computeAutoDriveInputs(car,track,[],{safetyCar:true});
+ assert.ok(input.targetSpeed<=27);
+ assert.equal(input.brake,true);
+ assert.equal(input.gearboxMode,'automatic');
+});
+test('real steering and pedals override Auto Drive; other keys do not',()=>{
+ assert.equal(isHumanDriveOverride(new Set(['KeyA']),{}),true);
+ assert.equal(isHumanDriveOverride(new Set(['ArrowUp']),{}),true);
+ assert.equal(isHumanDriveOverride(new Set(),{brake:true}),true);
+ assert.equal(isHumanDriveOverride(new Set(['KeyM']),{}),false);
+});
