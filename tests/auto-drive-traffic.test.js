@@ -1,0 +1,76 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createDriverState,stepPlayer,preventOverlaps} from '../src/physics.js';
+import {computeAutoDriveInputs} from '../src/auto-drive.js';
+import {createRaceControl,reportIncident} from '../src/race-control.js';
+
+const track={length:6000,width:18,laps:5,curvatureAt:()=>0};
+
+test('the passing lane is chosen early and held until a safe gap ahead',()=>{
+ const car=createDriverState(180,0);
+ Object.assign(car,{number:44,speed:75,ers:70});
+ const rival={...createDriverState(300,0),number:8,speed:38};
+ let input=computeAutoDriveInputs(car,track,[rival]);
+ assert.equal(input.mode,'passing');
+ assert.ok(Math.abs(input.targetOffset)>4.5);
+ const lane=input.targetOffset;
+ car.distance=294;car.offset=lane;
+ input=computeAutoDriveInputs(car,track,[rival]);
+ assert.equal(input.mode,'passing');
+ assert.equal(input.targetOffset,lane,'must not cut back into rival while alongside');
+ car.distance=316;
+ input=computeAutoDriveInputs(car,track,[rival]);
+ assert.equal(input.targetOffset,lane,'maintain passing lane until 17m clear');
+ car.distance=319;
+ input=computeAutoDriveInputs(car,track,[rival]);
+ assert.equal(input.mode,'track');
+ assert.equal(input.targetOffset,0);
+});
+test('avoids an occupied passing lane and follows when both sides are blocked',()=>{
+ const car=createDriverState(200,0);Object.assign(car,{number:44,speed:67});
+ const front={...createDriverState(235,0),number:8,speed:22};
+ const left={...createDriverState(250,-5.8),number:9,speed:30};
+ const right={...createDriverState(245,5.8),number:10,speed:30};
+ const leftClear=computeAutoDriveInputs(car,track,[front,right]);
+ assert.equal(leftClear.mode,'passing');
+ assert.ok(leftClear.targetOffset<0,'do not move into the occupied right lane');
+ car.autoPass=null;
+ const boxed=computeAutoDriveInputs(car,track,[front,left,right]);
+ assert.equal(boxed.mode,'following');
+ assert.equal(boxed.targetOffset,0);
+ assert.ok(boxed.targetSpeed<car.speed,'brake safely if passing is blocked');
+});
+test('skip cars in pit lane and obey legitimate safety-car speed limits',()=>{
+ const car=createDriverState(250,0);
+ Object.assign(car,{number:44,speed:54,ers:100});
+ const pitCar={...createDriverState(285,-24.5),number:8,speed:0,pitTimer:3,aiMode:'pit'};
+ const free=computeAutoDriveInputs(car,track,[pitCar]);
+ assert.equal(free.mode,'track');
+ assert.equal(free.targetOffset,0);
+ const slow=computeAutoDriveInputs(car,track,[],{safetyCar:true});
+ assert.equal(slow.mode,'safety-car');
+ assert.ok(slow.targetSpeed<=27);
+});
+test('overtaking slower moving traffic avoids physical contact and unnecessary flags',()=>{
+ const car=createDriverState(50,0);
+ Object.assign(car,{number:44,speed:64,ers:80});
+ const lead={...createDriverState(117,0),number:8,speed:31};
+ const controller=createRaceControl();
+ let closest=Infinity,passed=false,collisions=0;
+ for(let i=0;i<1000;i++){
+  const input=computeAutoDriveInputs(car,track,[lead],{handling:'balanced'});
+  stepPlayer(car,{...input,handling:'balanced'},.025,track);
+  lead.distance+=lead.speed*.025;
+  closest=Math.min(closest,Math.abs(car.distance-lead.distance));
+  if(preventOverlaps(car,[lead],track,.025)){
+   collisions++;
+   reportIncident(controller,i*.025,car.speed-lead.speed);
+  }
+  if(car.distance>lead.distance+20)passed=true;
+  if(passed)break;
+ }
+ assert.equal(collisions,0,'clean passes should not trigger the damage/flag system');
+ assert.equal(controller.flag,'green');
+ assert.ok(passed,'auto driving should overtake rather than remain indefinitely stuck');
+ assert.ok(closest<50,'scenario must genuinely close the gap to the rival');
+});
