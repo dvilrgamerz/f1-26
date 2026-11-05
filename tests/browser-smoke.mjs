@@ -50,6 +50,8 @@ try {
   await page.getByRole('button', { name: '5 LAPS' }).click();
   await page.getByRole('button', { name: 'EXPERT' }).click();
   await page.getByRole('button', { name: 'PRECISION' }).click();
+  await page.locator('[data-gearbox="manual"]').click();
+  assert.equal(await page.locator('[data-gearbox="manual"]').getAttribute('aria-pressed'),'true');
   await page.getByRole('button', { name: /START RACE/ }).click();
   assert.equal(await page.evaluate(() => window.__pitSmoke.details().rivalCount),10);
   assert.match(await page.locator('#lap').innerText(), /5/);
@@ -58,6 +60,18 @@ try {
   // Wait for the actual countdown to finish even with slow software WebGL rendering.
   await page.waitForFunction(() => document.querySelector('#countdown').classList.contains('hidden'),
     null, { timeout: 45000 });
+  // Manual gearbox must expose actual shift controls and affect the real gear.
+  assert.equal(await page.evaluate(()=>window.__pitSmoke.details().gearboxMode),'manual');
+  assert.equal(await page.evaluate(()=>window.__pitSmoke.details().gear),1);
+  await page.keyboard.press('x');
+  assert.equal(await page.evaluate(()=>window.__pitSmoke.details().gear),2);
+  await page.keyboard.press('z');
+  assert.equal(await page.evaluate(()=>window.__pitSmoke.details().gear),1);
+  await page.keyboard.press('g');
+  assert.equal(await page.evaluate(()=>window.__pitSmoke.details().gearboxMode),'automatic');
+  await page.keyboard.press('x');
+  assert.equal(await page.evaluate(()=>window.__pitSmoke.details().gear),1,
+    'Manual upshift must be ignored in automatic mode');
   // The player must not start rolling by itself; AI opponents may still race.
   await page.waitForTimeout(500);
   assert.equal(Number(await page.locator('#speed').innerText()), 0, 'No player autopilot acceleration');
@@ -130,6 +144,8 @@ try {
   await phonePage.locator('[data-mode="practice"]').tap();
   assert.equal(await phonePage.locator('[data-mode="practice"]').getAttribute('aria-pressed'),'true');
   await phonePage.locator('[data-mode="race"]').tap();
+  await phonePage.locator('[data-gearbox="manual"]').tap();
+  assert.equal(await phonePage.locator('[data-gearbox="manual"]').getAttribute('aria-pressed'),'true');
   await phonePage.locator('[data-grid="22"]').tap();
   assert.equal(await phonePage.evaluate(()=>window.__pitSmoke.details().rivalCount),0);
   await phonePage.locator('[data-grid="11"]').tap();
@@ -144,6 +160,16 @@ try {
   await phonePage.waitForFunction(()=>window.__pitSmoke.details().rivalCount===10,
     null,{timeout:45000});
   assert.equal(await phonePage.locator('#touch-controls').isVisible(), true);
+  await phonePage.waitForFunction(()=>window.__pitSmoke.details().phase==='racing',
+    null,{timeout:45000});
+  assert.equal(await phonePage.locator('#manual-shift-controls').isVisible(),true);
+  await phonePage.locator('#gear-up-btn').tap();
+  assert.equal(await phonePage.evaluate(()=>window.__pitSmoke.details().gear),2);
+  await phonePage.locator('#gear-down-btn').tap();
+  assert.equal(await phonePage.evaluate(()=>window.__pitSmoke.details().gear),1);
+  await phonePage.locator('#gearbox-toggle').tap();
+  assert.equal(await phonePage.evaluate(()=>window.__pitSmoke.details().gearboxMode),'automatic');
+  assert.equal(await phonePage.locator('#manual-shift-controls').isVisible(),false);
   await phonePage.screenshot({ path: '/tmp/f1-26-mobile.png' });
   assert.deepEqual(errors, [], 'Mobile browser runtime errors');
   console.log('PASS: mobile boot, scrollable garage, real touch taps and visible Start Race.');
