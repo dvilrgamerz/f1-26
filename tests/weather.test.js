@@ -14,3 +14,10 @@ test('dynamic weather is deterministic and bounded',()=>{
  assert.equal(a.wetness,b.wetness);
  assert.ok(a.wetness>=0&&a.wetness<=1);
 });
+
+test('different dynamic weekend seeds produce variable but deterministic start weather',()=>{
+ const a=createWeather('dynamic',42),b=createWeather('dynamic',42),c=createWeather('dynamic',43);
+ assert.equal(a.wetness,b.wetness);
+ assert.notEqual(a.wetness,c.wetness);
+ assert.ok(a.wetness>=0&&a.wetness<=1);
+});

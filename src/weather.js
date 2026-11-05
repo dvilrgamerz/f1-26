@@ -1,9 +1,15 @@
-/** Deterministic fictional local weather; user-selectable dry, rain or changeable. */
+/** Deterministic seeded weather profile; weekend sessions pick a fresh seed. */
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 export const WEATHER_PRESETS=['dry','rain','dynamic'];
 export function createWeather(mode='dry',seed=1){
- return {mode:WEATHER_PRESETS.includes(mode)?mode:'dry',wetness:mode==='rain'?.7:0,
-    elapsed:0,seed,temperature:mode==='rain'?20:26};
+ const valid=WEATHER_PRESETS.includes(mode)?mode:'dry';
+ const safeSeed=Number.isFinite(seed)?seed:1;
+ // Starts can be dry, damp or wet, rather than every weekend starting dry.
+ const initial=valid==='rain'?.7:valid==='dynamic'?
+   clamp(.18+.39*Math.sin(safeSeed*1.73+1.4)+
+     .18*Math.sin(safeSeed*.31),0,.8):0;
+ return {mode:valid,wetness:initial,
+   elapsed:0,seed:safeSeed,temperature:valid==='rain'?20:Math.round(26-initial*9)};
 }
 export function stepWeather(weather,dt){
  dt=clamp(dt,0,.05);

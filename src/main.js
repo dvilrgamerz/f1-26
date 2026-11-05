@@ -31,7 +31,8 @@ import {championshipStandings} from './championship.js';
 import {createOvertakeState,updateOvertakeStatus} from './overtake.js';
 import {WEEKEND_SESSIONS,createRaceWeekend,selectWeekendSession,recordWeekendResult,getWeekendSession,weatherSeedForSession,sessionForecast} from './race-weekend.js';
 import {createRadioState,radioAnswer,engineerUpdate} from './race-radio.js';
-import {createSportingState,recordCompoundUse,checkDryTyreRule,checkPitEntrySpeed} from './sporting-rules.js';
+import {createSportingState,recordCompoundUse,checkDryTyreRule,
+  checkPitEntrySpeed,trackCautionOvertakes} from './sporting-rules.js';
 
 const $ = id => document.getElementById(id);
 const viewport = $('viewport');
@@ -850,7 +851,7 @@ function finishRace() {
     selectedMode === 'time-trial'?'TIME TRIAL COMPLETE':
     position===1?'RACE WINNER':'P'+position+' · FINISHED';
   $('finish-message').textContent = player.disqualified?
-    '2026-inspired dry tyre rule: two different dry compounds required unless intermediate or wet tyres were used.':
+    '2026-inspired dry tyre rule: two different dry compounds including mandatory MEDIUM required unless intermediate or wet tyres were used.':
     ['time-trial','practice'].includes(selectedMode)
     ? track.name + ': ' + track.laps + ' timed laps complete. Best: ' + formatTime(bestLap) + '.'
     : position === 1 ? 'You took the chequered flag in first place. Championship drive.'
@@ -1352,6 +1353,15 @@ function raceTick(dt) {
        enablePits: selectedMode==='race'
     });
     if(ai.finished && ai.finishTime===null)ai.finishTime=raceTime+dt;
+  }
+  // An actual completed overtake under yellow/SC earns a 10-second penalty.
+  // A stopped pit car or retired rival is not counted as an illegal pass.
+  const flaggedPasses=trackCautionOvertakes(sporting,player,rivals,
+    selectedMode==='race'&&raceControl.flag!=='green'&&!pit.inLane);
+  if(flaggedPasses.length){
+    addRacePenalty(raceControl,10,'OVERTAKE UNDER CAUTION');
+    toast('ILLEGAL OVERTAKE UNDER CAUTION · +10 SECONDS');
+    sayEngineer('Ten second penalty. You overtook under yellow or safety car.','RACE ENGINEER');
   }
   if (pit.status !== 'servicing' && !pit.inLane &&
       preventOverlaps(player, rivals, track, dt) && raceTime - lastCollisionTime > 1.3) {

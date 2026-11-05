@@ -3,6 +3,7 @@
  * Practice is playable as short runs; this is not a 60-minute FIA simulator.
  * Qualifying uses the existing Q1/Q2/Q3 elimination engine.
  */
+import {createWeather} from './weather.js';
 export const WEEKEND_SESSIONS=Object.freeze([
  {id:'fp1',title:'PRACTICE 1',short:'FP1',subtitle:'Friday · Learn the circuit',kind:'practice'},
  {id:'fp2',title:'PRACTICE 2',short:'FP2',subtitle:'Friday · Test race pace',kind:'practice'},
@@ -39,9 +40,8 @@ export function weatherSeedForSession(weekend,id){
  return ((weekend?.seed||1)*37+(index+1)*173)%997+1;
 }
 export function sessionForecast(weekend,id){
- const seed=weatherSeedForSession(weekend,id);
- const value=Math.abs(Math.sin(seed*12.9898)*43758.5453)%1;
- if(value<.26)return 'RAIN POSSIBLE';
- if(value<.64)return 'CHANGEABLE';
+ const initial=createWeather('dynamic',weatherSeedForSession(weekend,id)).wetness;
+ if(initial>.5)return 'RAIN LIKELY';
+ if(initial>.18)return 'CHANGEABLE';
  return 'MOSTLY DRY';
 }
