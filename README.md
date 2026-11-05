@@ -32,7 +32,7 @@ On the team-selection screen, choose one of four original circuits using its ove
 
 ## Race options
 
-Use **3 laps** for a quick race or **5 laps** for a longer challenge. You can also choose a solo time trial. Opponent skill can be set to **Rookie**, **Pro** or **Expert**. The options apply to newly started races. **You control your own car entirely**; only rival cars use AI. The game will not steer your car around bends or brake for you. If you run into the barrier, steer back onto the circuit or press **R** for a deliberate reset.
+Use **3 laps** for a quick race or **5 laps** for a longer challenge. You can also choose a solo time trial. Opponent skill can be set to **Rookie**, **Pro** or **Expert**. The options apply to newly started races. **MANUAL DRIVE** gives you full control of steering and pedals; **AUTO DRIVE** optionally follows the circuit, accelerates and brakes for you. Rival cars use separate AI. If you run into the barrier, steer back onto the circuit or press **R** for a deliberate reset.
 
 ## Run locally
 
@@ -74,14 +74,17 @@ The static output is in `dist/`. Deploy that directory to a static hosting provi
 | R | Return to racing line with speed penalty |
 | T | Request pit stop when manually parked in the marked pit box |
 | 1 / 2 / 3 | Select soft / medium / hard compound for next pit stop |
+| V | Toggle Auto Drive / Manual Drive |
+| G | Toggle automatic / manual gearbox (separate setting) |
+| X / Z | Manual gearbox shift up / down |
 | Enter (team screen) | Start race |
 
-On touch devices, hold **steering**, **throttle**, **brake**, **BOOST**, or **OVT** when available. Tap **AERO** to arm/disarm Straight Mode. Active Aero only opens on a fast powered straight above 115 km/h and closes under braking. Tap the header camera and sound buttons for the remaining actions.
+On touch devices, use the top-of-game **AUTO DRIVE ON / MANUAL DRIVE** toggle to switch driving modes. Touching steering, throttle or brake in Auto Drive takes control back immediately. In Manual Drive, hold **steering**, **throttle**, **brake**, **BOOST**, or **OVT** when available. Tap **AERO** to arm/disarm Straight Mode. Active Aero only opens on a fast powered straight above 115 km/h and closes under braking. Tap the header camera and sound buttons for the remaining actions.
 
 ## Pit-stop instructions
 
 1. Drive to the marked pit entry before the start/finish area. Move to the **garage side** of the circuit through the opening in the outside barrier, and follow the separate pit-lane surface.
-2. Observe the **80 km/h limiter**, steer to the white pit box under your team's animated crew, and brake until nearly stopped. You must position your own car — there is no autopilot.
+2. Observe the **80 km/h limiter**, steer to the white pit box under your team's animated crew, and brake until nearly stopped. Pit entry, positioning and pit stops remain manual even when Auto Drive is enabled.
 3. Choose **Soft (1)**, **Medium (2)** or **Hard (3)** in the pit strategy HUD. Press **T** or the **PIT** control only when the pit-box prompt shows it is ready.
 4. The car is held on the jacks for roughly **4.25 seconds**. Watch the crew move wheel guns and replacement tires. All four tire stripes change to the selected compound, and wear resets.
 5. Once the release light goes green, hold **W**/THROTTLE and drive out on the marked exit. The clock and opponent cars continue running during your stop.
@@ -135,7 +138,7 @@ The game has a fictional detection point at **92% of every lap**. Cross it withi
 
 ### Corner coach
 
-The track HUD reads each circuit's spline curvature to show the next numbered turn, its approximate distance, and a *suggested* corner speed based on current tire grip. It warns **BRAKE** when the car approaches too quickly. It is **advisory only**: the game does not steer or brake automatically. The speed estimate is heuristic and not sourced from real F1 telemetry.
+The track HUD reads each circuit's spline curvature to show the next numbered turn, its approximate distance, and a *suggested* corner speed based on current tire grip. It warns **BRAKE** when the car approaches too quickly. It is **advisory only** in Manual Drive; the separate optional Auto Drive controller performs its own corner braking and steering. The speed estimate is heuristic and not sourced from real F1 telemetry.
 
 ## V4 vehicle setup, damage, race control and weather
 The pre-race engineering panel changes **aero balance, suspension compliance, brake bias and steering sensitivity**. High downforce provides corner grip with drag, while aggressive braking under heat and rain may lock a wheel. Crashes cause persistent damage to performance within that session. A live race-director overlay shows warnings, a simplified yellow/safety-car period, and five-second track-limit penalties (three warnings). The driver must still control the car: safety-car mode caps its speed but does not drive it.
@@ -189,7 +192,7 @@ each change to game code on `main` builds and publishes the playable browser gam
 ## V4.6 Automatic and manual gearbox
 
 Choose **AUTOMATIC** (the default) or **MANUAL** in the garage's **GEARBOX** settings.
-Both modes keep steering, acceleration and braking entirely under your control.
+The **gearbox** setting alone does not activate Auto Drive. Full vehicle control is selected separately under **WHO DRIVES?**.
 
 - **Automatic:** the car selects among eight gears as speed rises or falls.
 - **Manual:** change gears yourself with **X** (upshift) and **Z** (downshift)
