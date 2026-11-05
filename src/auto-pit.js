@@ -16,7 +16,8 @@ export function autoPitSuggestedCompound(currentCompound='medium',wetness=0){
  const water=clamp(Number.isFinite(wetness)?wetness:0,0,1);
  if(water>.6)return 'wet';
  if(water>.18)return 'intermediate';
- return currentCompound==='soft'?'medium':'soft';
+ // Medium is the mandatory dry compound on this game's fictional tracks.
+ return currentCompound==='medium'?'soft':'medium';
 }
 export function autoPitActive(autoPit){
  return !!autoPit&&autoPit.phase!=='idle';
