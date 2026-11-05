@@ -397,3 +397,19 @@
 #weekend-garage{z-index:16}
 #settings-overlay{z-index:22}
 #settings-overlay .settings-panel{isolation:isolate}
+
+/* Collapsible team radio: mobile touch pedals / pit controls remain reachable. */
+#radio-expand-btn{border-radius:5px;border:1px solid #609ca2;background:#285460;
+ color:#dcfffa;padding:6px;font:800 9px Inter,sans-serif;cursor:pointer}
+.race-radio.compact #radio-message,.race-radio.compact .radio-buttons{display:none}
+.race-radio.compact .radio-top #radio-voice-btn{display:none}
+.race-radio.compact{width:170px}
+@media(max-width:660px){
+ .race-radio.compact{top:auto;bottom:174px;left:auto;right:7px;
+  width:170px;min-height:0;padding:6px 7px;z-index:12}
+ .race-radio.compact .radio-top{gap:4px}
+ .race-radio.compact .radio-top small{font-size:8px}
+ .race-radio:not(.compact){position:fixed;top:50%;left:50%;bottom:auto;right:auto;
+  transform:translate(-50%,-50%);width:min(320px,92vw);max-width:none;
+  background:#0c1d2bf9;border-color:#80efbe;z-index:33;padding:17px}
+}

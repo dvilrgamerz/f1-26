@@ -1038,6 +1038,11 @@ function bindControls() {
     if(radioVoice)sayEngineer('Team radio enabled. Radio check.','ENGINEER');
   });
   $('radio-mic-btn').addEventListener('click',startRadioMicrophone);
+  $('radio-expand-btn').addEventListener('click',()=>{
+    const compact=$('race-radio').classList.toggle('compact');
+    $('radio-expand-btn').setAttribute('aria-expanded',String(!compact));
+    $('radio-expand-btn').textContent=compact?'OPEN':'HIDE';
+  });
   $('career-new-btn').addEventListener('click',startNewCareer);
   $('career-continue-btn').addEventListener('click',resumeCareer);
   $('career-next-btn').addEventListener('click',startCareerRound);
@@ -1928,5 +1933,10 @@ bindControls();
 career.render();
 applyGraphicsQuality();
 setGameplayHUD(false);
+if(mobile){
+ $('race-radio').classList.add('compact');
+ $('radio-expand-btn').setAttribute('aria-expanded','false');
+ $('radio-expand-btn').textContent='OPEN';
+}
 camera.position.set(-12, 8, 14);
 requestAnimationFrame(animate);
