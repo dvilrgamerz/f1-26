@@ -1,0 +1,86 @@
+/**
+ * CPU-friendly awareness-aware AI for 11/22 car grids.
+ * Uses track-relative positions; not a full nonlinear MPC racing controller.
+ * AI may change line, overtake, defend, avoid blocking and make simulated stops.
+ */
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const approach=(x,target,amount)=>x+(target-x)*clamp(amount,0,1);
+export function computeAIDecision(ai,traffic,track,conditions={}){
+ const d=ai.distance||0;
+ const other=(traffic||[]).filter(c=>c!==ai&&!c.finished&&Number.isFinite(c.distance));
+ const ahead=other.filter(c=>c.distance>=d && c.distance-d<72).sort((a,b)=>a.distance-b.distance)[0];
+ const behind=other.filter(c=>c.distance<d && d-c.distance<24).sort((a,b)=>b.distance-a.distance)[0];
+ const curve=Math.max(
+  Math.abs(track.curvatureAt(d)),Math.abs(track.curvatureAt(d+25)),
+  Math.abs(track.curvatureAt(d+58)));
+ const cornerSpeed=Math.sqrt(40/Math.max(curve,.0002));
+ const weatherGrip=conditions.grip||1;
+ const pace=Math.min(ai.maxSpeed||75,cornerSpeed*(ai.skill||1)*Math.sqrt(weatherGrip));
+ const half=track.width/2-2.9;
+ let target=clamp(ai.lane||0,-half,half);
+ let speed=pace,mode='racing';
+ if(ahead){
+  const gap=ahead.distance-d;
+  const lateralGap=Math.abs((ahead.offset||0)-(ai.offset||0));
+  const faster=(ai.maxSpeed||75)>(ahead.maxSpeed||70)*.98;
+  if(gap<29&&lateralGap<3.9){
+   const side=((ai.number||0)%2?1:-1);
+   const bestSide=(ai.offset||0)>0?-1:1;
+   const direction= Math.abs(target+side*3.5)<=half ? side:bestSide;
+   target=clamp((ahead.offset||0)+direction*4.9,-half,half);
+   mode=faster?'overtaking':'avoiding';
+   // Don't drive through the car ahead before safely changing lane.
+   if(lateralGap<3.3) speed=Math.min(speed,Math.max(4,(ahead.speed||0)+(gap-7)*.65));
+  }
+ }
+ if(behind&&!ahead){
+  const closing=(behind.speed||0)-(ai.speed||0);
+  if(closing>1.5&&d-behind.distance<19){
+   target=clamp(target+(((ai.number||0)%2)?1:-1)*1.25,-half,half);
+   mode='defending';
+  }
+ }
+ if(conditions.safetyCar){
+  speed=Math.min(speed,30);
+  mode='safety-car';
+ }
+ return {targetOffset:target,targetSpeed:clamp(speed,5,ai.maxSpeed||80),mode};
+}
+export function stepRivalAI(ai,dt,track,traffic=[],conditions={}){
+ if(ai.finished||ai.retired)return ai;
+ dt=clamp(dt,0,.05);
+ if(ai.pitTimer>0){
+  ai.pitTimer=Math.max(0,ai.pitTimer-dt);
+  ai.speed=0;
+  ai.aiMode='pit';
+  if(ai.pitTimer===0){ai.tireWear=0;ai.compound=ai.nextCompound||'medium';ai.pitStops=(ai.pitStops||0)+1;}
+  return ai;
+ }
+ const laps=track.laps||3;
+ const lap=Math.floor(ai.distance/track.length);
+ // Simulated strategic stop (pit time penalty + tire reset) at pit box.
+ if(ai.pitPlanned && !ai.pitTaken && ai.distance>=ai.pitAt){
+  ai.pitTaken=true;ai.pitTimer=4.25+9.5;ai.speed=0;
+  ai.aiMode='pit';ai.offset=-24.5;
+  return ai;
+ }
+ if(!ai.pitPlanned && conditions.enablePits && laps>=3){
+  ai.pitPlanned=true;
+  ai.pitAt=track.length*(1+((ai.number||1)%4)*.13);
+  ai.nextCompound=ai.compound==='soft'?'medium':'soft';
+ }
+ const decision=computeAIDecision(ai,traffic,track,conditions);
+ const tyreFactor=clamp(1-(ai.tireWear||0)*.0018,.76,1);
+ const targetSpeed=decision.targetSpeed*tyreFactor;
+ ai.speed=clamp(ai.speed+clamp(targetSpeed-ai.speed,-23*dt,11*dt),0,ai.maxSpeed||80);
+ const previousOffset=ai.offset||0;
+ const maxLateralStep=(1.2+ai.speed*.085)*dt;
+ ai.offset=approach(previousOffset,decision.targetOffset,
+  Math.min(1,maxLateralStep/Math.max(.01,Math.abs(decision.targetOffset-previousOffset))));
+ ai.aiSteer=(ai.offset-previousOffset)/Math.max(dt,.001)/12;
+ ai.distance+=ai.speed*dt;
+ ai.tireWear=clamp((ai.tireWear||0)+ai.speed*dt*.0035,0,100);
+ ai.aiMode=decision.mode;
+ ai.finished=ai.distance>=track.length*laps;
+ return ai;
+}
