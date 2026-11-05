@@ -53,3 +53,21 @@ test('real steering and pedals override Auto Drive; other keys do not',()=>{
  assert.equal(isHumanDriveOverride(new Set(),{brake:true}),true);
  assert.equal(isHumanDriveOverride(new Set(['KeyM']),{}),false);
 });
+
+test('Auto Drive raises straight-line target without exceeding arcade top speed',()=>{
+ const straight={...track,curvatureAt:()=>0.00005};
+ const car=createDriverState();car.speed=45;
+ const input=computeAutoDriveInputs(car,straight);
+ assert.ok(input.targetSpeed>=83,'auto pace should permit over 300 km/h on straight');
+ assert.ok(input.targetSpeed<=94);
+});
+test('pit-mode guidance overrides racing line and can brake to zero',()=>{
+ const car=createDriverState();car.speed=6;car.offset=-20;
+ const input=computeAutoDriveInputs(car,track,[],{
+  pitMode:true,targetOffset:-24.5,maxSpeed:0,skipTraffic:true
+ });
+ assert.equal(input.brake,true);
+ assert.equal(input.throttle,false);
+ assert.equal(input.mode,'pit');
+ assert.equal(input.targetOffset,-24.5);
+});

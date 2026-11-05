@@ -124,3 +124,16 @@ test('car remains stationary without throttle or outside forces', () => {
   assert.equal(car.distance, 0);
   assert.equal(car.offset, 0);
 });
+
+test('A and D physically turn the player car rather than merely updating HUD',()=>{
+ const left=createDriverState(),right=createDriverState();
+ const straight={...track,width:80,curvatureAt:()=>0};
+ left.speed=right.speed=32;
+ for(let i=0;i<12;i++){
+  stepPlayer(left,{steer:-1,throttle:true},.025,straight);
+  stepPlayer(right,{steer:1,throttle:true},.025,straight);
+ }
+ assert.ok(left.offset<-.3,'A must move car left at speed');
+ assert.ok(right.offset>.3,'D must move car right at speed');
+ assert.ok(left.heading<0&&right.heading>0);
+});

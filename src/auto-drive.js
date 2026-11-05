@@ -1,7 +1,8 @@
 /**
  * Arcade Auto Drive: a feedback controller operating the SAME player physics
  * as human inputs. No snapping, teleportation, perfect line, or hidden speed.
- * It follows the game's original circuits; pits remain manual.
+ * It follows the game's original circuits; optional auto-pit supplies
+ * lane/speed targets when a pit stop is requested.
  */
 import {tireGrip} from './vehicle-dynamics.js';
 import {setupModifiers} from './car-setup.js';
@@ -18,16 +19,17 @@ export function computeAutoDriveInputs(player,track,traffic=[],conditions={}){
  const maxSide=track.width/2-3;
  const distance=player.distance;
  const curveAt=dist=>clamp(track.curvatureAt(dist)||0,-.1,.1);
- const lookAhead=clamp(13+speed*.58,13,45);
- let targetLane=0;
- let mode='track';
- let speedCap=clamp(conditions.maxSpeed??68,6,80);
+ const lookAhead=clamp(11+speed*.5,11,43);
+ let targetLane=Number.isFinite(conditions.targetOffset)?
+   clamp(conditions.targetOffset,-Math.max(28,maxSide),maxSide):0;
+ let mode=conditions.pitMode?'pit':'track';
+ let speedCap=clamp(conditions.maxSpeed??89,0,94);
  // Predict braking from corners up to 115 metres ahead. Each future
  // curvature is converted into a lateral-acceleration-based safe speed.
- const deceleration=Math.max(4,14*grip);
+ const deceleration=Math.max(4,15.5*grip);
  for(const look of [0,12,24,40,60,82,110]){
   const curve=Math.max(Math.abs(curveAt(distance+look)),.00015);
-  const cornerSpeed=Math.sqrt((11.5*grip)/curve);
+  const cornerSpeed=Math.sqrt((14.2*grip)/curve);
   const allowable=Math.sqrt(cornerSpeed*cornerSpeed+2*deceleration*Math.max(0,look-6));
   speedCap=Math.min(speedCap,allowable);
  }
@@ -39,7 +41,7 @@ export function computeAutoDriveInputs(player,track,traffic=[],conditions={}){
   const gap=car.distance-distance;
   if(gap>-3&&gap<48&&(!nearest||gap<nearest.gap))nearest={car,gap};
  }
- if(nearest){
+ if(nearest&&!conditions.skipTraffic&&!conditions.pitMode){
   const {car,gap}=nearest;
   const lateralGap=Math.abs(player.offset-car.offset);
   if(gap<34&&lateralGap<3.6){
@@ -58,28 +60,28 @@ export function computeAutoDriveInputs(player,track,traffic=[],conditions={}){
  }
  if(conditions.safetyCar){speedCap=Math.min(speedCap,27);mode='safety-car';}
  // The driver stays out of the pit lane. No automatic pit requests or stops.
- if(conditions.pitLane||Math.abs(player.offset)>track.width/2+2){
+ if(!conditions.pitMode&&(conditions.pitLane||Math.abs(player.offset)>track.width/2+2)){
   speedCap=Math.min(speedCap,15);
   targetLane=0;
   mode='recovery';
  }
  // Frenet-frame lane and heading feedback. The zero point is the circuit
  // tangent, so feedforward cancels the tangent rotation in stepPlayer().
- const desiredHeading=clamp(Math.atan2((targetLane-player.offset)*1.2,lookAhead),-.54,.54);
+ const desiredHeading=clamp(Math.atan2((targetLane-player.offset)*1.55,lookAhead),-.66,.66);
  const headingError=angle(desiredHeading-(player.heading||0));
  const upcomingCurve=.7*curveAt(distance)+.3*curveAt(distance+lookAhead*.5);
  const desiredYaw=speed*upcomingCurve+
-   clamp(headingError*2.1,-1.4,1.4);
+   clamp(headingError*2.75,-1.9,1.9);
  const mods=setupModifiers(player.setup);
  const speedRatio=clamp(speed/95,0,1);
  const handling=conditions.handling==='precision'?'precision':'balanced';
  const maxFrontAngle=(.38-.25*speedRatio)*(handling==='precision'?1.07:.88)*mods.steering;
  const steer=clamp(Math.atan(desiredYaw*WHEELBASE/Math.max(speed,3))/maxFrontAngle,-1,1);
- const brake=speed>speedCap+1.5;
- const throttle=!brake&&speed<speedCap-1.3;
+ const brake=speed>speedCap+(conditions.pitMode?.45:1.2);
+ const throttle=!brake&&speed<speedCap-(conditions.pitMode?.5:1.1);
  return {
   steer,throttle,brake,gearboxMode:'automatic',
-  aero:throttle&&Math.abs(upcomingCurve)<.003&&speed>33&&!player.offTrack,
+  aero:!conditions.pitMode&&throttle&&Math.abs(upcomingCurve)<.003&&speed>33&&!player.offTrack,
   ers:false,overtake:false,
   targetSpeed:Math.round(speedCap*10)/10,targetOffset:targetLane,mode
  };

@@ -2,7 +2,7 @@
  * Deterministic 2026-style arcade vehicle dynamics. This is NOT a validated
  * tire force model: it combines a speed-dependent bicycle steering model,
  * aerodynamic grip, finite yaw response, tire temperatures and degradation.
- * Driving remains 100% manual. No steering/accelerating/braking autopilot.
+ * Manual and optional Auto Drive both use the same vehicle response.
  */
 import { COMPOUNDS } from './pit.js';
 import {setupModifiers,updateBrakeAndHandling} from './car-setup.js';
@@ -36,7 +36,7 @@ export function getSteeringDynamics(state,dt,onRoad=true,handling='balanced') {
   const maxLateralAcceleration=(14.5+speed*speed*.0031*setupDownforce)*grip;
   const maxYaw=maxLateralAcceleration/Math.max(speed,2);
   const limitedYaw=clamp(desiredYaw,-maxYaw,maxYaw);
-  const responseRate=(handling==='precision'?8.0:5.8)+(speed*.015);
+  const responseRate=(handling==='precision'?10.5:8)+(speed*.017);
   const alpha=1-Math.exp(-responseRate*clamp(dt,0,.05));
   state.yawRate=(state.yawRate||0)+(limitedYaw-(state.yawRate||0))*alpha;
   state.slip=clamp(Math.abs(desiredYaw-limitedYaw)/Math.max(maxYaw,.08),0,2);

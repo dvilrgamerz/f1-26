@@ -72,7 +72,7 @@ export function getAutoPitGuidance(autoPit,player,pit,trackLength){
   }
   if(remaining<=28){
    // Look slightly ahead on the actual curved pit-lane centerline.
-   const look=clamp((player.speed||0)*.44+5,6,18);
+   const look=clamp((player.speed||0)*.52+6,7,22);
    const local=pitLocalDistance(distance+look,trackLength);
    targetOffset=pitOffsetAt(local);
    targetSpeed=Math.min(targetSpeed,20.5);
@@ -87,11 +87,13 @@ export function getAutoPitGuidance(autoPit,player,pit,trackLength){
     request:canBeginPitStop(pit,player,trackLength)};
  }
  if(autoPit.phase==='exit'){
-  const local=pitLocalDistance(distance+12,trackLength);
-  const targetOffset=distance>=autoPit.exitDistance-6?0:pitOffsetAt(local);
-  return {targetOffset,targetSpeed:distance<autoPit.exitDistance-35?17:25,
-    mode:'exit',finished:distance>=autoPit.exitDistance &&
-       Math.abs(player.offset)<trackLength*.012};
+  const local=pitLocalDistance(distance,trackLength);
+  let targetOffset=pitOffsetAt(local+17);
+  // Only cross the pit wall AFTER it ends at +98m.
+  if(local>112)targetOffset=-24.5+24.5*clamp((local-112)/56,0,1);
+  return {targetOffset,targetSpeed:local<130?16:22,mode:'exit',
+    finished:distance>=autoPit.exitDistance &&
+       (player.offset||0)>-10.5};
  }
  return null;
 }

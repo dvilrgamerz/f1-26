@@ -53,7 +53,8 @@ export function stepPlayer(state, input, dt, track) {
   stepGearbox(state,input.gearboxMode||'automatic');
   const turn = clamp(input.steer || 0, -1, 1);
   // Smooth discrete keyboard/button presses, never steer for the driver.
-  const steeringResponse = input.handling === 'precision' ? 7.8 : 5.0;
+  // Short A/D keypresses produce a prompt response, subject to tire grip.
+  const steeringResponse = input.handling === 'precision' ? 13 : 9.5;
   state.steer += (turn - state.steer) * (1-Math.exp(-dt*steeringResponse));
   const curvature = Math.abs(track.curvatureAt(state.distance));
   const inPitLane = isPitLanePosition(state.distance, state.offset, track.length);
@@ -74,7 +75,7 @@ export function stepPlayer(state, input, dt, track) {
   const thermalGrip=tireGrip(state,onRoad);
   const usableTraction=clamp(thermalGrip,0.5,1.07);
   const engine = (input.throttle && !input.brake ? state.throttleLevel : 0) *
-    Math.max(4.7, 14.8 - 0.061 * state.speed) *
+    Math.max(5.1, 16.2 - 0.062 * state.speed) *
     (state.speed < 20 ? .85 + .15*usableTraction : 1) *
     clamp(1-(state.damage||0)*.0045,.55,1)*
     (1+Math.min(3,state.engineLevel||0)*.022)*
@@ -84,8 +85,11 @@ export function stepPlayer(state, input, dt, track) {
     (state.lockup?.65:1) : 0;
   const ersBoost = (useErs && input.throttle ? 3.5 : 0) + (useOvertake ? 2.8 : 0);
   const offRoadPenalty = onRoad ? 0 : 8.2;
+  // Tire scrub taxes speed when the front tires exceed lateral grip.
+  const tireScrub=Math.min(5,(state.slip||0)*1.9+
+    Math.abs(state.steer||0)*Math.pow(state.speed/90,2)*.35);
   state.speed = clamp(
-    state.speed + (engine + ersBoost - drag - braking - offRoadPenalty) * dt,
+    state.speed + (engine + ersBoost - drag - braking - offRoadPenalty - tireScrub) * dt,
     0, Math.min(inPitLane ? PIT.speedLimit : 98,
       Number.isFinite(input.speedCap)?input.speedCap:98,gearSpeedLimit(state))
   );
