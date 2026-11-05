@@ -85,3 +85,25 @@ for(const profile of CIRCUITS){
    assert.equal(offroad,0,'no off-track time in rain '+debug);
  });
 }
+
+for(const profile of CIRCUITS){
+ test('Auto Drive in default BALANCED handling tracks '+profile.name+' cleanly',()=>{
+   const track=makeTrack(profile),car=createDriverState();
+   let elapsed=0,hits=0,offroad=0,maxOffset=0,completed=false;
+   for(let i=0;i<13000;i++){
+     const input=computeAutoDriveInputs(car,track,[],{handling:'balanced'});
+     stepPlayer(car,{...input,handling:'balanced'},.04,track);
+     elapsed+=.04;
+     if(car.justReset)hits++;
+     if(car.offTrack)offroad++;
+     maxOffset=Math.max(maxOffset,Math.abs(car.offset));
+     if(car.distance>=track.length){completed=true;break;}
+   }
+   const summary={circuit:profile.id,elapsed:Number(elapsed.toFixed(2)),
+      maxOffset:Number(maxOffset.toFixed(2)),hits,offroad};
+   console.log('AUTO_DRIVE_BALANCED '+JSON.stringify(summary));
+   assert.ok(completed,'balanced mode should finish lap: '+JSON.stringify(summary));
+   assert.equal(hits,0,'balanced mode barrier collisions: '+JSON.stringify(summary));
+   assert.equal(offroad,0,'balanced mode leaves track: '+JSON.stringify(summary));
+ });
+}
