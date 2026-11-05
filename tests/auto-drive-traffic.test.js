@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createDriverState,stepPlayer,preventOverlaps} from '../src/physics.js';
+import {createDriverState,stepPlayer,stepAI,preventOverlaps} from '../src/physics.js';
 import {computeAutoDriveInputs} from '../src/auto-drive.js';
 import {createRaceControl,reportIncident} from '../src/race-control.js';
 
@@ -74,3 +74,35 @@ test('overtaking slower moving traffic avoids physical contact and unnecessary f
  assert.ok(passed,'auto driving should overtake rather than remain indefinitely stuck');
  assert.ok(closest<50,'scenario must genuinely close the gap to the rival');
 });
+
+for(const gridSize of [11,22]){
+ test('Auto Drive negotiates '+gridSize+' mixed-speed rivals with no avoidable contact',()=>{
+  const player=createDriverState(0,0);
+  Object.assign(player,{number:44,ers:100});
+  const opponents=Array.from({length:gridSize-1},(_,i)=>{
+   const lane=i%3===0?0:i%2===0?5:-5;
+   const ai=createDriverState(30+i*16,lane);
+   Object.assign(ai,{lane,number:i+1,maxSpeed:53+(i%4)*5,
+     skill:.88+(i%3)*.04,tireWear:0,pitTimer:0,pitPlanned:false});
+   return ai;
+  });
+  let collisions=0,barriers=0,offroad=0;
+  const dt=.035;
+  for(let i=0;i<3300;i++){
+   const controls=computeAutoDriveInputs(player,track,opponents,{handling:'balanced'});
+   stepPlayer(player,{...controls,handling:'balanced'},dt,track);
+   const traffic=[player,...opponents];
+   for(const car of opponents)stepAI(car,dt,track,traffic,{enablePits:false,grip:1});
+   if(preventOverlaps(player,opponents,track,dt))collisions++;
+   if(player.justReset)barriers++;
+   if(player.offTrack)offroad++;
+  }
+  const metrics={gridSize,collisions,barriers,offroad,
+    distance:Math.round(player.distance),speed:Math.round(player.speed)};
+  console.log('AUTO_TRAFFIC_METRICS '+JSON.stringify(metrics));
+  assert.equal(collisions,0,'avoid player-opponent contact '+JSON.stringify(metrics));
+  assert.equal(barriers,0,'avoid barriers during pack traffic '+JSON.stringify(metrics));
+  assert.equal(offroad,0,'stay on track '+JSON.stringify(metrics));
+  assert.ok(player.distance>500,'maintain reasonable forward pace');
+ });
+}
