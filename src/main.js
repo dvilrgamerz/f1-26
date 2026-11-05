@@ -16,6 +16,7 @@ import {
 } from './physics.js';
 import { estimateGear } from './vehicle-dynamics.js';
 import {normalizeSetup} from './car-setup.js';
+import {createQualifying,completeQualifyingStage,startingOrder,QUALIFYING_STAGES} from './qualifying.js';
 import {createWeather,stepWeather,weatherGrip,weatherLabel} from './weather.js';
 import {createRaceControl,stepRaceControl,reportIncident,reportTrackLimits} from './race-control.js';
 import {createOvertakeState,updateOvertakeStatus} from './overtake.js';
@@ -67,6 +68,8 @@ let selectedWeather='dry';
 let selectedCarSetup=normalizeSetup();
 let selectedCircuitId = 'apex';
 let selectedMode = 'race';
+let qualifying=null;
+let qualifyingGridOrder=null;
 const DIFFICULTY = {rookie: 0.86, pro: 1, expert: 1.1};
 let player = null;
 let playerModel = null;
@@ -183,7 +186,13 @@ function populateGrid() {
   const selected = TEAMS[teamIndex];
   const selectedDriver = getTeamDriver(teamIndex, driverIndex);
   pitCrew.setTeam(selected);
-  player = createDriverState(0, 0);
+  let startDistance=0;
+  let startOffset=0;
+  if(qualifyingGridOrder && selectedMode==='race'){
+    const pos=qualifyingGridOrder.indexOf(selectedDriver.number);
+    if(pos>=0){startDistance=250-pos*10;startOffset=pos%2?4.0:-4.0;}
+  }
+  player = createDriverState(startDistance, startOffset);
   player.name = selectedDriver.code;
   player.fullName = selectedDriver.name;
   player.team = selected;
@@ -192,13 +201,15 @@ function populateGrid() {
   playerModel = createCar(selected, player.number, true);
   playerModel.userData.setCompound(player.compound);
   scene.add(playerModel);
-  setModelPosition(playerModel, 0, 0);
+  setModelPosition(playerModel, player.distance, player.offset);
 
   // Real 22-driver grid is optional to preserve mobile frame rates.
   const opponents=raceGridOpponents(teamIndex,driverIndex,selectedGridSize);
   if (selectedMode === 'race') opponents.forEach(({team,driver}, index) => {
-    const lane = index % 2 ? 4.5 : -4.5;
-    const ai = createDriverState(17 + (selectedGridSize===22?10.2:12.7) * index, lane);
+    const pos=qualifyingGridOrder?.indexOf(driver.number)??-1;
+    const lane=pos>=0?(pos%2?4.0:-4.0):(index%2?4.5:-4.5);
+    const distance=pos>=0?250-pos*10:17+(selectedGridSize===22?10.2:12.7)*index;
+    const ai = createDriverState(distance, lane);
     ai.team = team;
     ai.name = driver.code;
     ai.fullName = driver.name;
@@ -348,6 +359,11 @@ function clearInputs() {
 }
 
 function startRace() {
+  if(selectedMode==='qualifying'&&!qualifying){
+    qualifying=createQualifying(getTeamDriver(teamIndex,driverIndex).number,track.length,8);
+    qualifyingGridOrder=null;
+  }
+  if(selectedMode!=='qualifying' && !qualifyingGridOrder)qualifying=null;
   hideAllOverlays();
   pit = createPitState();
   overtakeState=createOvertakeState();
@@ -355,7 +371,7 @@ function startRace() {
   raceControl=createRaceControl();
   offTrackDuration=0;
   pitRequest = false;
-  track.laps = selectedLaps;
+  track.laps = selectedMode==='qualifying'?1:selectedLaps;
   populateGrid();
   clearInputs();
   aeroRequest = false;
@@ -369,9 +385,10 @@ function startRace() {
   lastCollisionTime = -10;
   cameraMode = 0;
   phase = 'countdown';
-  countdownRemaining = 3;
+  countdownRemaining=selectedMode==='race'?5:3;
   $('countdown').classList.remove('hidden', 'go');
-  $('countdown').textContent = '3';
+  $('countdown').textContent=selectedMode==='race'?'5 RED LIGHTS':String(Math.ceil(countdownRemaining));
+  $('start-lights').classList.toggle('hidden',selectedMode!=='race');
   setGameplayHUD(true);
   engine.start();
   updateHUD();
@@ -391,6 +408,9 @@ function pauseRace() {
 
 function goToGarage() {
   hideAllOverlays();
+  $('qualifying-overlay').classList.add('hidden');
+  $('start-lights').classList.add('hidden');
+  qualifying=null;qualifyingGridOrder=null;
   phase = 'menu';
   clearInputs();
   aeroRequest = false;
@@ -405,7 +425,55 @@ function goToGarage() {
   populateGrid();
 }
 
+function finishQualifyingStage() {
+  if(!qualifying||phase==='qualifying-results')return;
+  const result=completeQualifyingStage(qualifying,raceTime);
+  phase='qualifying-results';
+  clearInputs();
+  $('countdown').classList.add('hidden');
+  $('start-lights').classList.add('hidden');
+  $('touch-controls').classList.add('hidden');
+  const grid=qualifying.results.at(-1).times;
+  $('qualifying-title').textContent=result.stage+' · '+(result.knockedOut?'ELIMINATED':'CLASSIFIED P'+result.position);
+  $('qualifying-message').textContent='Your flying lap '+formatTime(raceTime)+'. '+
+    (result.allowedToAdvance?'Advance to the next knockout stage.':
+      'All stages complete. The 22-car starting order is ready.');
+  $('qualifying-table').replaceChildren();
+  for(const [i,entry] of grid.slice(0,22).entries()){
+    const row=document.createElement('div');
+    row.className=entry.number===player.number?'qualifying-row player':'qualifying-row';
+    row.textContent=(i+1)+'. '+entry.code+'  '+(Number.isFinite(entry.time)?formatTime(entry.time):'NO TIME');
+    $('qualifying-table').appendChild(row);
+  }
+  $('qualifying-next-btn').textContent=result.allowedToAdvance?'START '+QUALIFYING_STAGES[qualifying.stage]:
+    'START GRAND PRIX FROM QUALIFYING GRID';
+  $('qualifying-overlay').classList.remove('hidden');
+}
+
+function nextQualifyingStep() {
+  if(!qualifying||phase!=='qualifying-results')return;
+  $('qualifying-overlay').classList.add('hidden');
+  if(qualifying.complete){
+    qualifyingGridOrder=startingOrder(qualifying);
+    selectedGridSize=22;
+    selectedMode='race';
+    for(const peer of document.querySelectorAll('[data-grid]')){
+      const selected=Number(peer.dataset.grid)===22;
+      peer.classList.toggle('selected',selected);
+      peer.setAttribute('aria-pressed',String(selected));
+    }
+    for(const peer of document.querySelectorAll('[data-mode]')){
+      const selected=peer.dataset.mode==='race';
+      peer.classList.toggle('selected',selected);
+      peer.setAttribute('aria-pressed',String(selected));
+    }
+    qualifying=null;
+  }
+  startRace();
+}
+
 function finishRace() {
+  if(selectedMode==='qualifying')return finishQualifyingStage();
   phase = 'finished';
   clearInputs();
   $('countdown').classList.add('hidden');
@@ -520,6 +588,7 @@ function bindControls() {
   }
   $('sound-btn').classList.add('active');
   $('pause-btn').disabled = true;
+  $('qualifying-next-btn').addEventListener('click',nextQualifyingStep);
   for(const button of document.querySelectorAll('[data-grid]')){
     button.addEventListener('click',()=>{
       if(phase!=='menu')return;
@@ -554,6 +623,7 @@ function bindControls() {
     button.addEventListener('click', () => {
       if (phase !== 'menu') return;
       selectedMode = button.dataset.mode;
+      qualifying=null;qualifyingGridOrder=null;
       for (const peer of document.querySelectorAll('[data-mode]')) {
         const selected = peer.dataset.mode === selectedMode;
         peer.classList.toggle('selected', selected);
@@ -951,7 +1021,9 @@ function updateHUD() {
   if (!player) return;
   const standings = getStandings(player, rivals);
   const rank = standings.findIndex(d => d.isPlayer) + 1;
-  $('position').innerHTML = rank + ' <span>/ ' + (rivals.length+1) + '</span>';
+  $('position').innerHTML = selectedMode==='qualifying'
+    ? 'Q'+(qualifying?.stage+1)+' <span>/ 3</span>'
+    : rank + ' <span>/ ' + (rivals.length+1) + '</span>';
   $('lap').innerHTML = raceLap(player.distance, track.length, track.laps) + ' <span>/ ' + track.laps + '</span>';
   $('race-time').textContent = formatTime(raceTime);
   $('best-lap').textContent = formatTime(bestLap);
@@ -1109,12 +1181,19 @@ function animate(stamp) {
     countdownRemaining -= dt;
     if (countdownRemaining <= 0) {
       phase = 'racing';
-      toast('MANUAL DRIVE · W ACCELERATE · A/D STEER');
+      $('start-lights').classList.add('hidden');
+      toast(selectedMode==='qualifying'?'QUALIFYING · SET YOUR FLYING LAP':
+        'MANUAL DRIVE · W ACCELERATE · A/D STEER');
       $('countdown').textContent = 'GO!';
       $('countdown').classList.add('go');
       setTimeout(() => $('countdown').classList.add('hidden'), 770);
     } else {
-      $('countdown').textContent = String(Math.ceil(countdownRemaining));
+      $('countdown').textContent=selectedMode==='race'?
+        Math.ceil(countdownRemaining)+' RED LIGHTS':String(Math.ceil(countdownRemaining));
+      if(selectedMode==='race'){
+        const lit=5-Math.ceil(countdownRemaining)+1;
+        for(const [i,lamp] of [...$('start-lights').children].entries())lamp.classList.toggle('lit',i<lit);
+      }
     }
   } else if (phase === 'racing') {
     // Simulate elapsed wall time in safe substeps instead of slowing the race on low FPS devices.

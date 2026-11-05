@@ -53,6 +53,8 @@
             <span>RACE MODE</span>
             <button type="button" class="option-btn selected" data-mode="race" aria-pressed="true">GRAND PRIX</button>
             <button type="button" class="option-btn" data-mode="time-trial" aria-pressed="false">TIME TRIAL</button>
+            <button type="button" class="option-btn" data-mode="practice" aria-pressed="false">PRACTICE</button>
+            <button type="button" class="option-btn" data-mode="qualifying" aria-pressed="false">QUALIFY + GP</button>
           </div>
           <div class="option-set" role="group" aria-label="2026 racing grid size">
             <span>2026 GRID</span>
@@ -105,6 +107,9 @@
     </section>
 
     <div id="countdown" class="countdown hidden" aria-live="assertive">3</div>
+    <div id="start-lights" class="start-lights hidden" aria-label="Five lights starting sequence">
+      <i></i><i></i><i></i><i></i><i></i>
+    </div>
     <div id="track-warning" class="track-warning hidden" role="status">OFF TRACK · RETURN TO CIRCUIT</div>
     <div id="corner-advisor" class="corner-advisor hidden">STRAIGHT</div>
     <div id="race-banner" class="race-banner hidden" aria-live="polite"></div>
@@ -174,6 +179,15 @@
       <div class="dialog-panel"><div class="eyebrow">RACE CONTROL</div><h2>PAUSED</h2><p>Take a break. Your race is frozen.</p><button id="resume-btn" class="primary-button">RESUME RACE</button><button id="restart-from-pause" class="secondary-button">RESTART RACE</button><button id="garage-from-pause" class="secondary-button">TEAM SELECTION</button></div>
     </section>
 
+    <section id="qualifying-overlay" class="overlay hidden" role="dialog" aria-modal="true">
+      <div class="dialog-panel qualifying-dialog">
+        <div class="eyebrow">2026 · THREE-STAGE KNOCKOUT</div>
+        <h2 id="qualifying-title">Q1 RESULTS</h2>
+        <p id="qualifying-message">One manual flying lap per knockout stage; AI times are simulated.</p>
+        <div id="qualifying-table" class="qualifying-table"></div>
+        <button id="qualifying-next-btn" class="primary-button">CONTINUE</button>
+      </div>
+    </section>
     <section id="finish-overlay" class="overlay hidden" role="dialog" aria-modal="true">
       <div class="dialog-panel"><div class="eyebrow">CHEQUERED FLAG</div><h2 id="finish-title">RACE COMPLETE</h2><p id="finish-message"></p><div id="finish-stats" class="finish-stats"></div><button id="again-btn" class="primary-button">RACE AGAIN</button><button id="garage-btn" class="secondary-button">CHANGE TEAM</button></div>
     </section>

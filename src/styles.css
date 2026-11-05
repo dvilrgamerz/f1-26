@@ -165,3 +165,17 @@
 @media(max-width:980px){.race-control-hud{left:12px;top:77px;width:152px;padding:7px;gap:3px;font-size:8px}#race-flag{font-size:12px}}
 @media(max-width:660px){.race-control-hud{left:7px;top:205px;max-width:127px;font-size:7px}.setup-controls{gap:7px 10px}.setup-controls label{font-size:9px}}
 @media(max-height:600px){.race-control-hud{top:63px;width:145px}}
+
+/* Full V4 race-weekend prototype: practice, manual knockout qualifying, start lights. */
+.start-lights{position:absolute;z-index:7;top:calc(45% + 65px);left:50%;transform:translateX(-50%);
+ display:flex;gap:12px;padding:14px 18px;background:#111923e0;border:2px solid #65768e;border-radius:10px}
+.start-lights i{display:block;width:26px;height:28px;border-radius:50%;background:#330e16;border:2px solid #4b2b34}
+.start-lights i.lit{background:#ff273b;box-shadow:0 0 24px #fd3348,0 0 6px #fff inset}
+.qualifying-dialog{max-width:600px}
+.qualifying-dialog h2{font-size:45px}
+.qualifying-table{display:grid;grid-template-columns:repeat(2,1fr);gap:2px 14px;max-height:250px;overflow-y:auto;
+ text-align:left;margin:14px 0;font:800 11px 'Barlow Condensed',sans-serif}
+.qualifying-row{padding:5px 10px;color:#cbd9e5;border-bottom:1px solid #ffffff1d}
+.qualifying-row.player{color:#fff;background:#bb293a8f}
+@media(max-width:660px){.start-lights{gap:5px;padding:9px}.start-lights i{width:17px;height:20px}
+ .qualifying-table{max-height:220px;gap:2px 6px;font-size:10px}.qualifying-dialog h2{font-size:34px}}

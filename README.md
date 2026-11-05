@@ -134,3 +134,8 @@ The track HUD reads each circuit's spline curvature to show the next numbered tu
 The pre-race engineering panel changes **aero balance, suspension compliance, brake bias and steering sensitivity**. High downforce provides corner grip with drag, while aggressive braking under heat and rain may lock a wheel. Crashes cause persistent damage to performance within that session. A live race-director overlay shows warnings, a simplified yellow/safety-car period, and five-second track-limit penalties (three warnings). The driver must still control the car: safety-car mode caps its speed but does not drive it.
 
 Weather modes are DRY, RAIN and CHANGEABLE. Wetness interpolates over time; slick compounds lose grip and **Intermediate (4)** and **Wet (5)** can be fitted at pit stops. These mechanics are original arcade approximations, not authoritative FIA stewarding or real tire engineering.
+
+## V4 Practice and Qualifying + Grand Prix
+Choose **PRACTICE** for solo circuit preparation and personal records. **QUALIFY + GP** starts a staged competition: manually drive one flying lap in each Q1/Q2/Q3 stage you reach. The other 21 drivers receive deterministic simulated lap times. With the full 22-car field, **six drivers are eliminated in Q1 and six more in Q2**; Q3 determines the top ten, and the player starts the following Grand Prix at the earned grid slot. Drivers eliminated in Q1/Q2 can still start the GP. The quick Grand Prix now uses a five-red-light countdown.
+
+**Limitations:** This is an abbreviated qualifying game mode, not a real 18/15/13-minute multiclass qualifying session, fuel/traffic out-lap model, FIA 107% check or parc fermé. AI qualification laps are simulated and race controls remain arcade approximations.
