@@ -392,3 +392,8 @@
  .race-radio #radio-message{font-size:10px;min-height:0;margin:5px 0}
  .race-radio .radio-buttons button{font-size:8px;padding:5px}
 }
+
+/* Modal stacking: Settings opens above the existing weekend garage, not behind it. */
+#weekend-garage{z-index:16}
+#settings-overlay{z-index:22}
+#settings-overlay .settings-panel{isolation:isolate}
