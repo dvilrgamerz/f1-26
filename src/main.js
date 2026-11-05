@@ -560,9 +560,16 @@ function clearInputs() {
 
 function openSettings(){
  if(!['menu','garage','paused'].includes(phase))return;
+ // The weekend garage decides which session to drive and always uses 22 cars.
+ // Hide Quick Race-only mode/grid controls to avoid inert settings.
+ $('settings-session-mode').classList.toggle('hidden',!!weekend);
+ $('settings-grid').classList.toggle('hidden',!!weekend);
  $('settings-overlay').classList.remove('hidden');
 }
-function closeSettings(){$('settings-overlay').classList.add('hidden');}
+function closeSettings(){
+ $('settings-overlay').classList.add('hidden');
+ if(weekend&&phase==='garage')updateWeekendGarage();
+}
 function updateStartingTyres(){
  for(const b of document.querySelectorAll('[data-start-compound]')){
   const active=b.dataset.startCompound===selectedStartCompound;
