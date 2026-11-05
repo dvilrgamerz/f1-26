@@ -556,6 +556,124 @@ function clearInputs() {
   for (const element of document.querySelectorAll('.touch-btn')) element.classList.remove('pressed');
 }
 
+
+function openSettings(){
+ if(!['menu','garage','paused'].includes(phase))return;
+ $('settings-overlay').classList.remove('hidden');
+}
+function closeSettings(){$('settings-overlay').classList.add('hidden');}
+function updateStartingTyres(){
+ for(const b of document.querySelectorAll('[data-start-compound]')){
+  const active=b.dataset.startCompound===selectedStartCompound;
+  b.classList.toggle('selected',active);
+  b.setAttribute('aria-pressed',String(active));
+ }
+}
+function updateWeekendGarage(){
+ if(!weekend)return;
+ const s=getWeekendSession(weekend);
+ $('weekend-identity').textContent=TEAMS[teamIndex].name+' · '+
+  getTeamDriver(teamIndex,driverIndex).name+' · '+track.name;
+ const grid=$('weekend-session-grid');grid.replaceChildren();
+ for(const [i,session] of WEEKEND_SESSIONS.entries()){
+  const button=document.createElement('button'),active=session.id===weekend.selected;
+  const complete=weekend.status[session.id]==='complete';
+  button.type='button';
+  button.className='weekend-session-card'+(active?' selected':'')+(complete?' complete':'');
+  button.setAttribute('aria-pressed',String(active));
+  button.dataset.session=session.id;
+  const day=document.createElement('span');day.className='session-day';
+  day.textContent=(i<2?'FRIDAY':i<4?'SATURDAY':'SUNDAY')+(complete?' · COMPLETE':'');
+  const title=document.createElement('strong');title.textContent=session.short;
+  const subtitle=document.createElement('small');subtitle.textContent=session.subtitle;
+  button.append(day,title,subtitle);
+  button.addEventListener('click',()=>{
+   if(selectWeekendSession(weekend,session.id))updateWeekendGarage();
+  });
+  grid.appendChild(button);
+ }
+ $('garage-session-name').textContent=s.title;
+ $('garage-session-stage').textContent=s.subtitle;
+ $('garage-session-description').textContent=s.kind==='practice'?
+  'A three-lap practice run. Test car setup and learn the circuit. Choose FP1, FP2 or FP3 in any order.':
+  s.kind==='qualifying'?'Three knockout stages, Q1, Q2 and Q3. Set a lap and qualify for a better grid position.':
+  'Start the Grand Prix from your qualifying position when available. Manage tyres and penalties.';
+ $('garage-forecast').textContent=sessionForecast(weekend,s.id);
+ $('garage-status').textContent=(weekend.status[s.id]==='complete'?'REPLAY · ':'SELECTED · ')+
+  (s.kind==='race'?describeRaceLength(selectedRaceLength,track.length):
+   s.kind==='practice'?'3-LAP PRACTICE RUN':'Q1 / Q2 / Q3');
+ $('weekend-start-btn').textContent='DRIVE '+s.short+' →';
+ updateStartingTyres();
+}
+function showWeekendGarage(){
+ if(!weekend){goToGarage();return;}
+ hideAllOverlays();phase='garage';clearInputs();
+ $('start-lights').classList.add('hidden');
+ setGameplayHUD(false);
+ $('weekend-garage').classList.remove('hidden');
+ updateWeekendGarage();
+}
+function enterTeamGarage(){
+ if(phase!=='menu')return;
+ career.leave();qualifying=null;qualifyingGridOrder=null;
+ const driver=getTeamDriver(teamIndex,driverIndex);
+ weekend=createRaceWeekend({circuitId:track.id,driverNumber:driver.number,
+  teamName:TEAMS[teamIndex].name,seed:Math.floor(Math.random()*9999999)});
+ selectedGridSize=22;selectedStartCompound='medium';
+ showWeekendGarage();
+}
+function driveWeekendSession(){
+ if(phase!=='garage'||!weekend)return;
+ const s=getWeekendSession(weekend);
+ selectedMode=s.kind;selectedGridSize=22;
+ if(s.kind==='qualifying'){
+  qualifying=createQualifying(getTeamDriver(teamIndex,driverIndex).number,track.length,
+    weekend.seed%100);
+  qualifyingGridOrder=null;
+ }
+ startRace();
+}
+function exitWeekendToMenu(){
+ weekend=null;closeSettings();goToGarage();
+}
+function sayEngineer(message,speaker='ENGINEER'){
+ if(!message)return;
+ $('radio-speaker').textContent=speaker;
+ $('radio-message').textContent=message;
+ if(radioVoice&&!audioMuted&&'speechSynthesis' in window){
+  try{
+   window.speechSynthesis.cancel();
+   const voice=new SpeechSynthesisUtterance(message);
+   voice.lang='en-US';voice.rate=1.02;voice.pitch=.9;voice.volume=.8;
+   window.speechSynthesis.speak(voice);
+  }catch(e){}
+ }
+}
+function askEngineer(question){
+ if(!['racing','countdown'].includes(phase))return;
+ const answer=radioAnswer(question,{player,weather,pit,flag:raceControl.flag,
+   lap:raceLap(player.distance,track.length,track.laps),laps:track.laps});
+ sayEngineer(answer,'ENGINEER · REPLY');
+}
+function startRadioMicrophone(){
+ if(phase!=='racing')return;
+ const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Recognition){
+  sayEngineer('Speech recognition unavailable. Use the TYRES, WEATHER, BOX or STATUS buttons.','RADIO');
+  return;
+ }
+ if(radioRecognition){try{radioRecognition.stop()}catch(e){}radioRecognition=null;return;}
+ try{
+  const rec=new Recognition();radioRecognition=rec;
+  rec.lang='en-US';rec.interimResults=false;rec.maxAlternatives=1;
+  rec.onresult=e=>{const q=e.results?.[0]?.[0]?.transcript;if(q)askEngineer(q);};
+  rec.onerror=()=>sayEngineer('Radio mic unavailable. Use the text radio buttons.','RADIO');
+  rec.onend=()=>{radioRecognition=null};
+  rec.start();
+  $('radio-speaker').textContent='LISTENING · SPEAK';
+ }catch(e){radioRecognition=null;sayEngineer('Radio microphone could not start.','RADIO');}
+}
+
 function startRace() {
   if(selectedMode==='qualifying'&&!qualifying){
     qualifying=createQualifying(getTeamDriver(teamIndex,driverIndex).number,track.length,8);
