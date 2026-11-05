@@ -33,7 +33,7 @@ export function getSteeringDynamics(state,dt,onRoad=true,handling='balanced') {
   const setupDownforce=mods.downforce;
   const desiredYaw=speed*Math.tan((state.steer||0)*maxFrontWheelAngle)/WHEELBASE;
   // Tire lateral capability rises with downforce and falls on loose surfaces.
-  const maxLateralAcceleration=(14.5+speed*speed*.0031*setupDownforce)*grip;
+  const maxLateralAcceleration=(26+speed*speed*.0055*setupDownforce)*grip;
   const maxYaw=maxLateralAcceleration/Math.max(speed,2);
   const limitedYaw=clamp(desiredYaw,-maxYaw,maxYaw);
   const responseRate=(handling==='precision'?10.5:8)+(speed*.017);
