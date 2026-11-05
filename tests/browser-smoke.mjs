@@ -117,12 +117,29 @@ try {
   await page.keyboard.press('p');
   await page.locator('#garage-from-pause').click();
   await page.locator('[data-mode="time-trial"]').click();
+  await page.locator('[data-drive-mode="auto"]').click();
+  assert.equal(await page.locator('[data-drive-mode="auto"]').getAttribute('aria-pressed'),'true');
   await page.getByRole('button', { name: /START RACE/ }).click();
   await page.waitForFunction(() => document.querySelector('#countdown').classList.contains('hidden'),
     null, { timeout: 45000 });
   await page.waitForFunction(() => document.querySelectorAll('#leader-list .driver-row').length === 1,
     null, { timeout: 15000 });
   assert.match(await page.locator('#position').innerText(), /1/);
+  assert.equal(await page.evaluate(()=>window.__pitSmoke.details().driveMode),'auto');
+  assert.equal(await page.locator('#drive-toggle').getAttribute('aria-pressed'),'true');
+  await page.waitForFunction(()=>window.__pitSmoke.details().playerSpeed>4,
+    null,{timeout:45000});
+  assert.ok(await page.evaluate(()=>window.__pitSmoke.details().playerDistance)>0,
+    'Auto Drive must accelerate along the track using player physics');
+  await page.keyboard.down('a');
+  await page.waitForFunction(()=>window.__pitSmoke.details().driveMode==='manual',
+    null,{timeout:15000});
+  assert.equal(await page.locator('#drive-toggle').getAttribute('aria-pressed'),'false');
+  await page.keyboard.up('a');
+  await page.keyboard.press('v');
+  assert.equal(await page.evaluate(()=>window.__pitSmoke.details().driveMode),'auto');
+  await page.keyboard.press('v');
+  assert.equal(await page.evaluate(()=>window.__pitSmoke.details().driveMode),'manual');
   assert.deepEqual(errors, [], 'Browser runtime errors');
   console.log('PASS: desktop boot, teams, race countdown, acceleration, camera, pause/resume.');
   await page.close();
@@ -170,6 +187,13 @@ try {
   await phonePage.locator('#gearbox-toggle').tap();
   assert.equal(await phonePage.evaluate(()=>window.__pitSmoke.details().gearboxMode),'automatic');
   assert.equal(await phonePage.locator('#manual-shift-controls').isVisible(),false);
+  await phonePage.locator('#drive-toggle').tap();
+  assert.equal(await phonePage.evaluate(()=>window.__pitSmoke.details().driveMode),'auto');
+  await phonePage.waitForFunction(()=>window.__pitSmoke.details().playerSpeed>1,
+    null,{timeout:45000});
+  await phonePage.locator('[data-action="brake"]').tap();
+  assert.equal(await phonePage.evaluate(()=>window.__pitSmoke.details().driveMode),'manual',
+    'Human touch brake immediately overrides auto drive');
   await phonePage.screenshot({ path: '/tmp/f1-26-mobile.png' });
   assert.deepEqual(errors, [], 'Mobile browser runtime errors');
   console.log('PASS: mobile boot, scrollable garage, real touch taps and visible Start Race.');
