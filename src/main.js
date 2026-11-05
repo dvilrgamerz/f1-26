@@ -504,7 +504,7 @@ function requestAutoPit(reason='requested'){
 }
 function setDriveMode(mode){
   if(!['auto','manual'].includes(mode))return;
-  if(!['menu','racing','countdown'].includes(phase))return;
+  if(!['menu','garage','racing','countdown'].includes(phase))return;
   if(pit.status==='servicing'&&autoPitActive(autoPit)){
     toast('PIT CREW WORKING · TAKE OVER AFTER RELEASE');
     return;
@@ -526,7 +526,7 @@ function setDriveMode(mode){
 }
 function setGearboxMode(mode){
   if(!['automatic','manual'].includes(mode))return;
-  if(!['menu','racing','countdown'].includes(phase))return;
+  if(!['menu','garage','racing','countdown'].includes(phase))return;
   if(mode==='manual'&&autoPitActive(autoPit)&&pit.status!=='servicing'){
     restoreAfterAutoPit();
   }
@@ -718,6 +718,7 @@ function startRace() {
   $('start-lights').classList.toggle('hidden',selectedMode!=='race');
   setGameplayHUD(true);
   engine.start();
+  sayEngineer('Engineer on the radio. Good luck; report tyres, weather or car condition as needed.','RACE ENGINEER');
   updateHUD();
 }
 
@@ -746,7 +747,7 @@ function goToGarage() {
   pit = createPitState();
   overtakeState=createOvertakeState();
   raceControl=createRaceControl();
-  weather=createWeather(selectedWeather);
+  weather=createWeather('dynamic',Math.floor(Math.random()*999999)+1);
   offTrackDuration=0;
   setGameplayHUD(false);
   $('menu').classList.remove('hidden');
@@ -888,7 +889,7 @@ function resetToTrack() {
 function changeCamera() {
   cameraMode = (cameraMode + 1) % 3;
   $('camera-btn').classList.toggle('active', cameraMode === 1);
-  if (phase !== 'menu') toast(['CHASE CAMERA', 'COCKPIT CAMERA', 'REAR-CHASE TV CAMERA'][cameraMode]);
+  if (phase === 'racing') toast(['CHASE CAMERA', 'COCKPIT CAMERA', 'REAR-CHASE TV CAMERA'][cameraMode]);
 }
 
 function toggleSound() {
@@ -1064,7 +1065,7 @@ function bindControls() {
   $('gear-down-btn').addEventListener('click',()=>requestGearShift(-1));
   for(const button of document.querySelectorAll('[data-grid]')){
     button.addEventListener('click',()=>{
-      if(phase!=='menu')return;
+      if(phase!=='menu'&&phase!=='garage')return;
       selectedGridSize=Number(button.dataset.grid);
       for(const peer of document.querySelectorAll('[data-grid]')){
         const selected=Number(peer.dataset.grid)===selectedGridSize;
@@ -1076,21 +1077,21 @@ function bindControls() {
   }
   for(const button of document.querySelectorAll('[data-quality]')){
     button.addEventListener('click',()=>{
-      if(phase!=='menu')return;
+      if(phase!=='menu'&&phase!=='garage')return;
       selectedQuality=button.dataset.quality;
       applyGraphicsQuality();
     });
   }
   for (const button of document.querySelectorAll('[data-laps]')) {
     button.addEventListener('click', () => {
-      if (phase !== 'menu') return;
+      if(phase!=='menu'&&phase!=='garage')return;
       selectedRaceLength=button.dataset.laps;
       updateRaceDistanceUI();
     });
   }
   for (const button of document.querySelectorAll('[data-mode]')) {
     button.addEventListener('click', () => {
-      if (phase !== 'menu') return;
+      if(phase!=='menu'&&phase!=='garage')return;
       selectedMode = button.dataset.mode;
       qualifying=null;qualifyingGridOrder=null;
       for (const peer of document.querySelectorAll('[data-mode]')) {
@@ -1103,7 +1104,7 @@ function bindControls() {
   }
   for(const button of document.querySelectorAll('[data-weather]')){
     button.addEventListener('click',()=>{
-      if(phase!=='menu')return;
+      if(phase!=='menu'&&phase!=='garage')return;
       selectedWeather=button.dataset.weather;
       for(const peer of document.querySelectorAll('[data-weather]')){
         const yes=peer.dataset.weather===selectedWeather;
@@ -1113,14 +1114,14 @@ function bindControls() {
   }
   for(const slider of document.querySelectorAll('.setup-input')){
     slider.addEventListener('input',()=>{
-      if(phase!=='menu')return;
+      if(phase!=='menu'&&phase!=='garage')return;
       selectedCarSetup=normalizeSetup({...selectedCarSetup,[slider.dataset.setup]:Number(slider.value)});
       $(slider.dataset.valueId).textContent=String(selectedCarSetup[slider.dataset.setup]);
     });
   }
   for (const button of document.querySelectorAll('[data-handling]')) {
     button.addEventListener('click',()=>{
-      if(phase!=='menu')return;
+      if(phase!=='menu'&&phase!=='garage')return;
       selectedHandling=button.dataset.handling;
       for(const peer of document.querySelectorAll('[data-handling]')){
         const on=peer.dataset.handling===selectedHandling;
@@ -1131,7 +1132,7 @@ function bindControls() {
   }
   for (const button of document.querySelectorAll('[data-difficulty]')) {
     button.addEventListener('click', () => {
-      if (phase !== 'menu') return;
+      if(phase!=='menu'&&phase!=='garage')return;
       selectedDifficulty = button.dataset.difficulty;
       for (const peer of document.querySelectorAll('[data-difficulty]')) {
         const selected = peer.dataset.difficulty === selectedDifficulty;
