@@ -17,7 +17,7 @@ import {
 import {shiftGear,stepGearbox} from './gearbox.js';
 import {computeAutoDriveInputs,isHumanDriveOverride} from './auto-drive.js';
 import {createAutoPitState,queueAutoPit,cancelAutoPit,
-  autoPitActive,getAutoPitGuidance,autoPitComplete} from './auto-pit.js';
+  autoPitActive,getAutoPitGuidance,autoPitComplete,autoPitSuggestedCompound} from './auto-pit.js';
 import {normalizeSetup} from './car-setup.js';
 import {createQualifying,completeQualifyingStage,startingOrder,QUALIFYING_STAGES} from './qualifying.js';
 import {createWeather,stepWeather,weatherGrip,weatherLabel} from './weather.js';
@@ -468,6 +468,9 @@ function requestAutoPit(reason='requested'){
     return;
   }
   autoPitStrategyTriggered=true;
+  if(reason==='strategy'){
+    pit.selectedCompound=autoPitSuggestedCompound(player.compound,weather.wetness);
+  }
   clearInputs();
   selectedGearbox='automatic';
   stepGearbox(player,'automatic');

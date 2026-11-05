@@ -11,6 +11,13 @@ export function createAutoPitState(){
  return {phase:'idle',entryDistance:null,boxDistance:null,exitDistance:null,
    returnDriveMode:'manual',returnGearbox:'automatic',initialStops:0,reason:'requested'};
 }
+/** Weather-aware one-stop choice, deliberately simple arcade strategy. */
+export function autoPitSuggestedCompound(currentCompound='medium',wetness=0){
+ const water=clamp(Number.isFinite(wetness)?wetness:0,0,1);
+ if(water>.6)return 'wet';
+ if(water>.18)return 'intermediate';
+ return currentCompound==='soft'?'medium':'soft';
+}
 export function autoPitActive(autoPit){
  return !!autoPit&&autoPit.phase!=='idle';
 }

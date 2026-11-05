@@ -4,7 +4,7 @@ import {PIT,createPitState,stepPitStop,canBeginPitStop} from '../src/pit.js';
 import {createDriverState,stepPlayer} from '../src/physics.js';
 import {computeAutoDriveInputs} from '../src/auto-drive.js';
 import {createAutoPitState,queueAutoPit,cancelAutoPit,getAutoPitGuidance,
- autoPitComplete,autoPitActive} from '../src/auto-pit.js';
+ autoPitComplete,autoPitActive,autoPitSuggestedCompound} from '../src/auto-pit.js';
 const length=1800;
 const track={width:18,length,laps:4,curvatureAt:()=>0.0001};
 
@@ -62,4 +62,11 @@ test('the pit controller never auto-services an unqueued manual stop',()=>{
  assert.equal(getAutoPitGuidance(a,car,pit,length),null);
  assert.equal(stepPitStop(pit,car,.04,length,false),null);
  assert.equal(pit.stopped,0);
+});
+
+test('automatic tire strategy chooses dry and wet compounds',()=>{
+ assert.equal(autoPitSuggestedCompound('medium',0),'soft');
+ assert.equal(autoPitSuggestedCompound('soft',0),'medium');
+ assert.equal(autoPitSuggestedCompound('medium',.42),'intermediate');
+ assert.equal(autoPitSuggestedCompound('medium',.82),'wet');
 });
