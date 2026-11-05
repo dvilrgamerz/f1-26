@@ -23,6 +23,7 @@ import {createSafetyCar} from './safety-car.js';
 import {createRaceControl,stepRaceControl,reportIncident,reportTrackLimits,
   classificationWithPenalties} from './race-control.js';
 import {createCareerController} from './career-ui.js';
+import {championshipStandings} from './championship.js';
 import {createOvertakeState,updateOvertakeStatus} from './overtake.js';
 
 const $ = id => document.getElementById(id);
