@@ -146,8 +146,35 @@ try {
   assert.equal(await phonePage.locator('#touch-controls').isVisible(), true);
   await phonePage.screenshot({ path: '/tmp/f1-26-mobile.png' });
   assert.deepEqual(errors, [], 'Mobile browser runtime errors');
-  console.log('PASS: mobile boot and touch controls.');
+  console.log('PASS: mobile boot, scrollable garage, real touch taps and visible Start Race.');
   await mobile.close();
+
+  // Regression: locked-down browsers may throw when localStorage is even read.
+  // Previously this killed main.js before button listeners were registered.
+  const restricted=await browser.newPage({viewport:{width:900,height:700}});
+  const restrictedErrors=[];
+  restricted.on('pageerror',err=>restrictedErrors.push(err.message));
+  await restricted.addInitScript(()=>{
+    Object.defineProperty(window,'localStorage',{
+      configurable:true,
+      get(){throw new DOMException('Storage is blocked','SecurityError')}
+    });
+  });
+  await restricted.goto('http://127.0.0.1:5173/?pitSmoke=1',{
+    waitUntil:'domcontentloaded',timeout:45000
+  });
+  await restricted.locator('#team-grid .team-card').first().waitFor({timeout:45000});
+  await restricted.getByRole('button',{name:'Select Cadillac'}).click();
+  assert.equal(await restricted.getByRole('button',{name:'Select Cadillac'})
+    .getAttribute('aria-pressed'),'true');
+  await restricted.locator('#start-btn').click();
+  await restricted.waitForFunction(
+    ()=>window.__pitSmoke?.details().phase==='countdown'||
+         window.__pitSmoke?.details().phase==='racing',
+    null,{timeout:30000});
+  assert.deepEqual(restrictedErrors,[],'Storage-denied browser must retain working buttons');
+  await restricted.close();
+  console.log('PASS: restricted-storage browser can select a team and start a race.');
 } finally {
   await browser.close();
 }
