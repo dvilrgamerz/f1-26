@@ -35,30 +35,77 @@ export function computeAutoDriveInputs(player,track,traffic=[],conditions={}){
   const allowable=Math.sqrt(cornerSpeed*cornerSpeed+2*deceleration*Math.max(0,look-6));
   speedCap=Math.min(speedCap,allowable);
  }
- // Make a measured attempt to pass on an open section; leave the opposite
- // vehicle room and slow down while the lanes still intersect.
- let nearest=null;
- for(const car of traffic){
-  if(!car||car===player||car.finished||car.retired||!Number.isFinite(car.distance))continue;
-  const gap=car.distance-distance;
-  if(gap>-3&&gap<48&&(!nearest||gap<nearest.gap))nearest={car,gap};
- }
- if(nearest&&!conditions.skipTraffic&&!conditions.pitMode){
-  const {car,gap}=nearest;
-  const lateralGap=Math.abs(player.offset-car.offset);
-  if(gap<34&&lateralGap<3.6){
-   const side=(car.offset||0)>1?-1:(car.offset||0)<-1?1:
-     (player.number||0)%2===0?1:-1;
-   const proposed=clamp((car.offset||0)+side*4.7,-maxSide,maxSide);
-   if(Math.abs(proposed-(car.offset||0))>3.25){
-     targetLane=proposed;mode='passing';
-   }else{
-     mode='following';
+ // Predictable high-pace overtaking rather than diving into a rival at
+ // the last second. Hold a chosen passing lane until clearly past the rival.
+ // Rival pit stops occur at an off-track offset and are never road obstacles.
+ if(!conditions.pitMode && !conditions.skipTraffic && !conditions.safetyCar){
+   const cars=(traffic||[]).filter(car=>car&&car!==player&&!car.finished&&
+     !car.retired&&!(car.pitTimer>0)&&car.aiMode!=='pit' &&
+     Number.isFinite(car.distance)&&Number.isFinite(car.offset) &&
+     Math.abs(car.distance-distance)<155 && Math.abs(car.offset)<track.width/2+2);
+   const margin=3.9; // vehicle width plus passing clearance in metres
+   const gapTo=car=>car.distance-distance;
+   const freeLane=(lane,ignore)=>cars.every(other=>other===ignore ||
+     Math.abs(other.offset-lane)>margin ||
+     gapTo(other)<-24 || gapTo(other)>90);
+   let pass=player.autoPass;
+   let targetCar=pass&&cars.find(car=>car.number===pass.number);
+   if(pass && (!targetCar || gapTo(targetCar)<-17)){
+     player.autoPass=null;pass=null;targetCar=null;
    }
-   if(gap<26 && lateralGap<3.5){
-    speedCap=Math.min(speedCap,Math.max(3,(car.speed||0)+clamp((gap-7)*.6,-4,10)));
+   if(!pass){
+     const leader=cars.filter(car=>gapTo(car)>=0 && gapTo(car)<145 &&
+       Math.abs(car.offset-player.offset)<4.2 &&
+       speed-(car.speed||0)>2.5).sort((a,b)=>gapTo(a)-gapTo(b))[0];
+     if(leader){
+       const sideMax=Math.max(3.9,maxSide-.2);
+       const preferred=(leader.offset||0)>1?-1:
+         (leader.offset||0)<-1?1:
+         (player.number||0)%2===0?1:-1;
+       const candidates=[preferred*sideMax,-preferred*sideMax];
+       const choice=candidates.find(lane=>
+         Math.abs(lane-leader.offset)>margin && freeLane(lane,leader));
+       if(Number.isFinite(choice)){
+         pass={number:leader.number,lane:choice};
+         player.autoPass=pass;
+         targetCar=leader;
+       }
+     }
    }
-  }
+   if(pass&&targetCar){
+     targetLane=pass.lane;
+     mode='passing';
+   }
+   // Use the real lateral separation, not the intended lane, before
+   // removing following-speed restrictions. This prevents rear impacts.
+   const blockers=cars.filter(car=>gapTo(car)>-2 && gapTo(car)<150 &&
+     Math.abs(car.offset-player.offset)<4.1).sort((a,b)=>gapTo(a)-gapTo(b));
+   for(const car of blockers.slice(0,3)){
+     const gap=gapTo(car);
+     const closing=Math.max(0,speed-(car.speed||0));
+     const minimumGap=9+closing*.34;
+     if(gap<Math.max(31,closing*2.0+18)){
+       const safeSpeed=Math.max(0,(car.speed||0)+
+         clamp((gap-minimumGap)*1.1,-22,27));
+       speedCap=Math.min(speedCap,safeSpeed);
+       if(mode!=='passing')mode='following';
+     }
+   }
+   // When passing a slower car, also watch for a second car directly in
+   // the passing lane instead of assuming that lane remains empty.
+   if(pass){
+     for(const other of cars){
+       if(other===targetCar)continue;
+       const gap=gapTo(other);
+       if(gap>0 && gap<80 && Math.abs(other.offset-pass.lane)<margin){
+         const safe=Math.max(0,(other.speed||0)+
+           clamp((gap-14)*1.0,-20,25));
+         speedCap=Math.min(speedCap,safe);
+       }
+     }
+   }
+ }else if(player.autoPass){
+   player.autoPass=null;
  }
  if(conditions.safetyCar){speedCap=Math.min(speedCap,27);mode='safety-car';}
  // The driver stays out of the pit lane. No automatic pit requests or stops.
