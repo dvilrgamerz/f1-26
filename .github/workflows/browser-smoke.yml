@@ -6,6 +6,7 @@ on:
       - 'src/**'
       - 'index.html'
       - 'tests/browser-smoke.mjs'
+      - 'tests/browser-v4.mjs'
       - '.github/workflows/browser-smoke.yml'
 jobs:
   smoke:
@@ -30,6 +31,8 @@ jobs:
           exit 1
       - name: Test desktop and mobile browser
         run: node tests/browser-smoke.mjs
+      - name: V4 full weekend, weather and championship integration
+        run: node tests/browser-v4.mjs
       - name: Upload screenshots on failure
         if: failure()
         uses: actions/upload-artifact@v4

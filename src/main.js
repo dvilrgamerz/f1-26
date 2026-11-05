@@ -1328,7 +1328,31 @@ if(import.meta.env.DEV && new URLSearchParams(location.search).has('pitSmoke')) 
       updatePitHUD();
       return true;
     },
-    details(){ return {status:pit.status, compound:player.compound,displayCompound:playerModel.userData.compound,wear:player.tireWear,stops:pit.stopped,crewCount:pitCrew.group.children.length, rivalCount:rivals.length, graphics:selectedQuality, detailsVisible:trackWorld.userData.detailGroup?.visible}; }
+    finishCurrentSession(){
+      if(phase!=='racing'||pit.status==='servicing')return false;
+      raceTime=Math.max(raceTime,track.length/48);
+      player.distance=track.length*track.laps+.02;
+      player.finished=true;
+      return true;
+    },
+    flagIncident(){
+      if(phase!=='racing')return null;
+      return reportIncident(raceControl,raceTime,16);
+    },
+    details(){return {
+      phase,mode:selectedMode,rivalCount:rivals.length,
+      weather:weather.wetness,weatherMode:weather.mode,
+      selectedSetup:selectedCarSetup,carSetup:player.setup,
+      damage:player.damage,flag:raceControl.flag,
+      qualifyingStage:qualifying?.stage,qualifyingComplete:qualifying?.complete,
+      careerRound:career.saved?.round??null,careerActive:career.active,
+      careerCredits:career.saved?.credits??null,
+      status:pit.status,compound:player.compound,
+      displayCompound:playerModel.userData.compound,
+      wear:player.tireWear,stops:pit.stopped,
+      crewCount:pitCrew.group.children.length,
+      graphics:selectedQuality,detailsVisible:trackWorld.userData.detailGroup?.visible
+    }; }
   };
 }
 createTeamCards();
