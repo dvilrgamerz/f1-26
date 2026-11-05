@@ -49,13 +49,21 @@ export function buyCareerUpgrade(state,key){
  state.credits-=price;state.upgrades[key]=level+1;
  return true;
 }
-export function saveChampionship(state,storage=globalThis?.localStorage){
- if(!storage||typeof storage.setItem!=='function')return false;
- try{storage.setItem(CAREER_KEY,JSON.stringify(state));return true;}catch{return false;}
-}
-export function loadChampionship(storage=globalThis?.localStorage){
+// Access localStorage INSIDE the try block: browsers/embedded previews can throw
+// SecurityError from the property getter itself when storage is restricted.
+// A rejected storage permission must never stop the entire game from booting.
+export function saveChampionship(state,storage){
  try{
-  const parsed=JSON.parse(storage?.getItem(CAREER_KEY)||'null');
+  const target=storage===undefined?globalThis.localStorage:storage;
+  if(!target||typeof target.setItem!=='function')return false;
+  target.setItem(CAREER_KEY,JSON.stringify(state));
+  return true;
+ }catch{return false;}
+}
+export function loadChampionship(storage){
+ try{
+  const target=storage===undefined?globalThis.localStorage:storage;
+  const parsed=JSON.parse(target?.getItem(CAREER_KEY)||'null');
   if(!parsed||parsed.version!==1||!driverIndex().some(d=>d.number===parsed.playerNumber)||
     !Array.isArray(parsed.results)||!Array.isArray(parsed.rounds)||
     parsed.rounds.length!==CIRCUITS.length||!Number.isInteger(parsed.round)||

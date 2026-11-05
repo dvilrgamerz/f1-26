@@ -33,3 +33,17 @@ test('career save requires working storage and rejects corrupted round data',()=
  assert.equal(loadChampionship({getItem:()=>JSON.stringify({...c,round:1,results:[]})}),null);
  assert.equal(loadChampionship({getItem:()=>JSON.stringify({...c,credits:-10})}),null);
 });
+
+test('game boot remains safe even when accessing localStorage throws SecurityError',()=>{
+ const previous=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+ Object.defineProperty(globalThis,'localStorage',{
+   configurable:true,get(){throw new Error('SecurityError: storage blocked')}
+ });
+ try{
+   assert.equal(loadChampionship(),null);
+   assert.equal(saveChampionship(createChampionship(44)),false);
+ }finally{
+   if(previous)Object.defineProperty(globalThis,'localStorage',previous);
+   else delete globalThis.localStorage;
+ }
+});
