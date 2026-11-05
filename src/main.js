@@ -29,6 +29,9 @@ import {createRaceControl,stepRaceControl,reportIncident,reportTrackLimits,
 import {createCareerController} from './career-ui.js';
 import {championshipStandings} from './championship.js';
 import {createOvertakeState,updateOvertakeStatus} from './overtake.js';
+import {WEEKEND_SESSIONS,createRaceWeekend,selectWeekendSession,recordWeekendResult,getWeekendSession,weatherSeedForSession,sessionForecast} from './race-weekend.js';
+import {createRadioState,radioAnswer,engineerUpdate} from './race-radio.js';
+import {createSportingState,recordCompoundUse,checkDryTyreRule,checkPitEntrySpeed} from './sporting-rules.js';
 
 const $ = id => document.getElementById(id);
 const viewport = $('viewport');
@@ -82,7 +85,7 @@ let autoPitStrategy=true;
 let autoPitStrategyTriggered=false;
 let selectedGridSize=11;
 let selectedQuality=mobile?'performance':'quality';
-let selectedWeather='dry';
+let selectedWeather='dynamic';
 let selectedCarSetup=normalizeSetup();
 let selectedCircuitId = 'apex';
 let selectedMode = 'race';
@@ -111,7 +114,11 @@ let aeroRequest = false;
 let overtakeState=createOvertakeState();
 let pit = createPitState();
 let pitRequest = false;
-let weather=createWeather('dry');
+let weather=createWeather('dynamic',7);
+let weekend=null;
+let selectedStartCompound='medium';
+let radioState=createRadioState(),radioVoice=false,radioRecognition=null;
+let sporting=createSportingState();
 let raceControl=createRaceControl();
 let offTrackDuration=0;
 let audioMuted = false;
@@ -212,6 +219,7 @@ function populateGrid() {
     if(pos>=0){startDistance=250-pos*10;startOffset=pos%2?4.0:-4.0;}
   }
   player = createDriverState(startDistance, startOffset);
+  player.compound=selectedStartCompound;
   player.name = selectedDriver.code;
   stepGearbox(player,selectedGearbox);
   player.fullName = selectedDriver.name;
@@ -382,13 +390,13 @@ function selectTeam(index) {
 }
 
 function hideAllOverlays() {
-  for (const id of ['menu', 'pause-overlay', 'finish-overlay', 'qualifying-overlay', 'career-standings-overlay', 'countdown', 'race-banner', 'track-warning']) {
+  for (const id of ['menu','weekend-garage','settings-overlay','pause-overlay','finish-overlay','qualifying-overlay','career-standings-overlay','countdown','race-banner','track-warning']) {
     $(id).classList.add('hidden');
   }
 }
 
 function setGameplayHUD(visible) {
-  for (const id of ['race-top', 'leaderboard', 'minimap-panel', 'telemetry', 'corner-advisor', 'pit-hud','race-control-hud']) {
+  for (const id of ['race-top', 'leaderboard', 'minimap-panel', 'telemetry', 'corner-advisor', 'pit-hud','race-control-hud','race-radio']) {
     $(id).classList.toggle('hidden', !visible);
   }
   $('touch-controls').classList.toggle('hidden', !visible || !mobile);
@@ -556,15 +564,21 @@ function startRace() {
   if(selectedMode!=='qualifying' && !qualifyingGridOrder)qualifying=null;
   hideAllOverlays();
   pit = createPitState();
+  pit.selectedCompound=selectedStartCompound==='soft'?'medium':'soft';
+  sporting=createSportingState();
+  recordCompoundUse(sporting,selectedStartCompound);
+  radioState=createRadioState();
   autoPit=createAutoPitState();
   autoPitStrategyTriggered=false;
   overtakeState=createOvertakeState();
-  weather=createWeather(selectedWeather);
+  weather=createWeather('dynamic',weekend?
+    weatherSeedForSession(weekend,getWeekendSession(weekend).id):
+    Math.floor(Math.random()*999999)+1);
   raceControl=createRaceControl();
   offTrackDuration=0;
   pitRequest = false;
   selectedLaps=resolveRaceLaps(selectedRaceLength,track.length);
-  track.laps = selectedMode==='qualifying'?1:selectedLaps;
+  track.laps = selectedMode==='qualifying'?1:weekend&&selectedMode==='practice'?3:selectedLaps;
   // Transition BEFORE spawning opponents; menu previews never spawn the grid.
   phase = 'countdown';
   populateGrid();
@@ -643,7 +657,7 @@ function finishQualifyingStage() {
     $('qualifying-table').appendChild(row);
   }
   $('qualifying-next-btn').textContent=result.allowedToAdvance?'START '+QUALIFYING_STAGES[qualifying.stage]:
-    'START GRAND PRIX FROM QUALIFYING GRID';
+    weekend?'RETURN TO TEAM GARAGE':'START GRAND PRIX FROM QUALIFYING GRID';
   $('qualifying-overlay').classList.remove('hidden');
 }
 
@@ -652,6 +666,15 @@ function nextQualifyingStep() {
   $('qualifying-overlay').classList.add('hidden');
   if(qualifying.complete){
     qualifyingGridOrder=startingOrder(qualifying);
+    if(weekend){
+      recordWeekendResult(weekend,'qualifying',{
+        gridPosition:qualifyingGridOrder.indexOf(player.number)+1,
+        grid:qualifyingGridOrder
+      });
+      selectedMode='race';
+      showWeekendGarage();
+      return;
+    }
     selectedGridSize=22;
     selectedMode='race';
     for(const peer of document.querySelectorAll('[data-grid]')){
@@ -671,7 +694,13 @@ function nextQualifyingStep() {
 
 function finishRace() {
   if(selectedMode==='qualifying')return finishQualifyingStage();
-  phase = 'finished';
+  if(weekend&&['race','practice'].includes(selectedMode)){
+    recordWeekendResult(weekend,weekend.selected,{
+      bestLap:Number.isFinite(bestLap)?bestLap:null,time:raceTime,stops:pit.stopped
+    });
+  }
+  phase='finished';
+  $('weekend-after-finish-btn').classList.toggle('hidden',!weekend);
   clearInputs();
   $('countdown').classList.add('hidden');
   const standings = classificationWithPenalties(getStandings(player,rivals));
@@ -696,7 +725,7 @@ function finishRace() {
     selectedMode === 'time-trial'?'TIME TRIAL COMPLETE':
     position===1?'RACE WINNER':'P'+position+' · FINISHED';
   $('finish-message').textContent = ['time-trial','practice'].includes(selectedMode)
-    ? track.name + ': ' + selectedLaps + ' timed laps complete. Best: ' + formatTime(bestLap) + '.'
+    ? track.name + ': ' + track.laps + ' timed laps complete. Best: ' + formatTime(bestLap) + '.'
     : position === 1 ? 'You took the chequered flag in first place. Championship drive.'
     : selectedLaps + ' laps complete. Try a cleaner racing line and use ERS on the straights.';
   $('finish-stats').innerHTML =
@@ -1062,6 +1091,11 @@ function raceTick(dt) {
   const flagEvent=stepRaceControl(raceControl,dt);
   if(flagEvent==='green')toast('GREEN FLAG · SAFETY CAR IN · RACING RESUMED');
   const energyEvent=updateOvertakeStatus(overtakeState,player,rivals,track.length);
+  const radioLine=engineerUpdate(radioState,raceTime,{
+    player,weather,pit,flag:raceControl.flag,
+    lap:raceLap(player.distance,track.length,track.laps),laps:track.laps
+  });
+  if(radioLine)sayEngineer(radioLine);
   if(energyEvent==='available')toast('OVERTAKE UNLOCKED · HOLD O');
   const input = currentInputs();
   // Short races: one pit stop; long races: repeat once tires wear down.
