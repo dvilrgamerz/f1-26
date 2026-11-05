@@ -119,7 +119,7 @@ try {
   });
   const phonePage = await mobile.newPage();
   phonePage.on('pageerror', err => errors.push(err.message));
-  await phonePage.goto('http://127.0.0.1:5173', { waitUntil: 'domcontentloaded', timeout: 45000 });
+  await phonePage.goto('http://127.0.0.1:5173/?pitSmoke=1', { waitUntil: 'domcontentloaded', timeout: 45000 });
   await phonePage.locator('#team-grid .team-card').first().waitFor({ timeout: 45000 });
   assert.equal(await phonePage.getByRole('button', { name: 'PERFORMANCE' }).getAttribute('aria-pressed'),'true');
   // Actual touch gestures (not mouse clicks): all menu buttons must respond.
