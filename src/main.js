@@ -1011,7 +1011,9 @@ function applyGraphicsQuality(){
 function bindControls() {
   $('start-btn').addEventListener('click',enterTeamGarage);
   $('quick-race-btn').addEventListener('click',()=>{
-    weekend=null;selectedMode='race';startRace();
+    // Quick-session mode comes from Settings: race, practice, time trial, Q+GP.
+    weekend=null;
+    startRace();
   });
   $('menu-settings-btn').addEventListener('click',openSettings);
   $('garage-settings-btn').addEventListener('click',openSettings);
