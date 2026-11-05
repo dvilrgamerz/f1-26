@@ -98,6 +98,22 @@
             <label>STEERING SENSITIVITY <output id="setup-steer-value">50</output><input class="setup-input" data-setup="steeringSensitivity" data-value-id="setup-steer-value" type="range" min="25" max="90" value="50"></label>
           </div>
         </section>
+        <section id="career-panel" class="career-panel" aria-label="Championship and car upgrade garage">
+          <div class="select-heading"><span>V4 · FOUR-ROUND CHAMPIONSHIP</span><span>SAVED GARAGE</span></div>
+          <p id="career-summary">Four original race weekends · 22 cars · championship points</p>
+          <div id="career-driver-standings" class="career-standings">No championship started</div>
+          <div id="career-team-standings" class="career-standings">Select a driver and start a season</div>
+          <div class="upgrade-grid">
+            <button type="button" data-career-upgrade="aero">AERO</button>
+            <button type="button" data-career-upgrade="engine">ENGINE</button>
+            <button type="button" data-career-upgrade="handling">HANDLING</button>
+            <button type="button" data-career-upgrade="reliability">RELIABILITY</button>
+          </div>
+          <div class="career-actions">
+            <button id="career-new-btn" class="secondary-button" type="button">START NEW CHAMPIONSHIP</button>
+            <button id="career-continue-btn" class="primary-button hidden" type="button">CONTINUE SAVED SEASON</button>
+          </div>
+        </section>
         <div class="menu-bottom">
           <div class="menu-facts"><span>11 REAL TEAM NAMES</span><span>22 DRIVER OPTIONS</span><span>4 CIRCUITS</span><span>MANUAL DRIVING</span></div>
           <button id="start-btn" class="primary-button">START RACE <span>→</span></button>
@@ -189,7 +205,10 @@
       </div>
     </section>
     <section id="finish-overlay" class="overlay hidden" role="dialog" aria-modal="true">
-      <div class="dialog-panel"><div class="eyebrow">CHEQUERED FLAG</div><h2 id="finish-title">RACE COMPLETE</h2><p id="finish-message"></p><div id="finish-stats" class="finish-stats"></div><button id="again-btn" class="primary-button">RACE AGAIN</button><button id="garage-btn" class="secondary-button">CHANGE TEAM</button></div>
+      <div class="dialog-panel"><div class="eyebrow">CHEQUERED FLAG</div><h2 id="finish-title">RACE COMPLETE</h2><p id="finish-message"></p><div id="finish-stats" class="finish-stats"></div>
+        <div id="career-result" class="career-result hidden"></div>
+        <button id="career-next-btn" class="primary-button hidden">NEXT CHAMPIONSHIP ROUND</button>
+        <button id="again-btn" class="primary-button">RACE AGAIN</button><button id="garage-btn" class="secondary-button">CHANGE TEAM</button></div>
     </section>
     <div id="toast" class="toast hidden" role="status"></div>
   </main>

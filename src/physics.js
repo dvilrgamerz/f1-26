@@ -73,7 +73,8 @@ export function stepPlayer(state, input, dt, track) {
   const engine = (input.throttle && !input.brake ? state.throttleLevel : 0) *
     Math.max(4.7, 14.8 - 0.061 * state.speed) *
     (state.speed < 20 ? .85 + .15*usableTraction : 1) *
-    clamp(1-(state.damage||0)*.0045,.55,1);
+    clamp(1-(state.damage||0)*.0045,.55,1)*
+    (1+Math.min(3,state.engineLevel||0)*.022);
   const braking = input.brake ? (21 + .13*state.speed)*usableTraction*
     clamp(1-Math.max(0,state.brakeTemp-750)/800,.5,1)*
     (state.lockup?.65:1) : 0;

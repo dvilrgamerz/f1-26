@@ -139,3 +139,8 @@ Weather modes are DRY, RAIN and CHANGEABLE. Wetness interpolates over time; slic
 Choose **PRACTICE** for solo circuit preparation and personal records. **QUALIFY + GP** starts a staged competition: manually drive one flying lap in each Q1/Q2/Q3 stage you reach. The other 21 drivers receive deterministic simulated lap times. With the full 22-car field, **six drivers are eliminated in Q1 and six more in Q2**; Q3 determines the top ten, and the player starts the following Grand Prix at the earned grid slot. Drivers eliminated in Q1/Q2 can still start the GP. The quick Grand Prix now uses a five-red-light countdown.
 
 **Limitations:** This is an abbreviated qualifying game mode, not a real 18/15/13-minute multiclass qualifying session, fuel/traffic out-lap model, FIA 107% check or parc fermé. AI qualification laps are simulated and race controls remain arcade approximations.
+
+## V4 persistent championship career
+Select any of the 2026 driver's names and choose **START NEW CHAMPIONSHIP** in the menu. Career mode races against all **21 AI rivals** over the four **original** game circuits, five laps each. The top ten earn Grand Prix points (25,18,15,12,10,8,6,4,2,1). Both driver and constructor standings accumulate across rounds. You earn fictional garage credits and can buy up to three levels of aero, engine, handling and reliability upgrades.
+
+After a race, click **NEXT CHAMPIONSHIP ROUND**, or enter the garage to spend credits before resuming with **CONTINUE SAVED SEASON**. Progress is kept in browser localStorage when enabled, not in a cloud account. Starting a new championship asks before overwriting an unfinished save. Credits are imaginary and never involve real purchases. This four-event mini-season is not the official Formula 1 calendar.

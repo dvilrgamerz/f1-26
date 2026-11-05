@@ -18,7 +18,9 @@ import { estimateGear } from './vehicle-dynamics.js';
 import {normalizeSetup} from './car-setup.js';
 import {createQualifying,completeQualifyingStage,startingOrder,QUALIFYING_STAGES} from './qualifying.js';
 import {createWeather,stepWeather,weatherGrip,weatherLabel} from './weather.js';
-import {createRaceControl,stepRaceControl,reportIncident,reportTrackLimits} from './race-control.js';
+import {createRaceControl,stepRaceControl,reportIncident,reportTrackLimits,
+  classificationWithPenalties} from './race-control.js';
+import {createCareerController} from './career-ui.js';
 import {createOvertakeState,updateOvertakeStatus} from './overtake.js';
 
 const $ = id => document.getElementById(id);
@@ -70,6 +72,7 @@ let selectedCircuitId = 'apex';
 let selectedMode = 'race';
 let qualifying=null;
 let qualifyingGridOrder=null;
+const career=createCareerController();
 const DIFFICULTY = {rookie: 0.86, pro: 1, expert: 1.1};
 let player = null;
 let playerModel = null;
@@ -198,6 +201,15 @@ function populateGrid() {
   player.team = selected;
   player.number = selectedDriver.number;
   player.setup={...selectedCarSetup};
+  if(career.active&&career.saved){
+    const upgrades=career.saved.upgrades;
+    player.setup.aeroBalance=Math.min(80,player.setup.aeroBalance+(upgrades.aero||0)*3);
+    player.setup.steeringSensitivity=Math.min(90,
+      player.setup.steeringSensitivity+(upgrades.handling||0)*4);
+    player.setup.suspension=Math.min(80,player.setup.suspension+(upgrades.reliability||0)*3);
+    player.engineLevel=upgrades.engine||0;
+    player.damageReduction=(upgrades.reliability||0)*.08;
+  }
   playerModel = createCar(selected, player.number, true);
   playerModel.userData.setCompound(player.compound);
   scene.add(playerModel);
@@ -411,6 +423,7 @@ function goToGarage() {
   $('qualifying-overlay').classList.add('hidden');
   $('start-lights').classList.add('hidden');
   qualifying=null;qualifyingGridOrder=null;
+  career.leave();
   phase = 'menu';
   clearInputs();
   aeroRequest = false;
@@ -423,6 +436,7 @@ function goToGarage() {
   setGameplayHUD(false);
   $('menu').classList.remove('hidden');
   populateGrid();
+  career.render();
 }
 
 function finishQualifyingStage() {
@@ -477,8 +491,24 @@ function finishRace() {
   phase = 'finished';
   clearInputs();
   $('countdown').classList.add('hidden');
-  const standings = getStandings(player, rivals);
+  const standings = classificationWithPenalties(getStandings(player,rivals));
   const position = standings.findIndex(driver => driver.isPlayer) + 1;
+  if(career.active&&career.saved){
+    const success=career.record(track.id,standings.map(driver=>driver.number));
+    $('career-result').classList.toggle('hidden',!success);
+    if(success){
+      const score=championshipStandings(career.saved);
+      const personal=score.drivers.find(d=>d.number===career.saved.playerNumber);
+      $('career-result').textContent='ROUND '+career.saved.round+'/'+career.saved.rounds.length+
+       ' · P'+position+' · '+(personal?.points||0)+' DRIVER POINTS · '+
+       career.saved.credits+' GARAGE CREDITS'+
+       (career.saved.complete?' · CHAMPIONSHIP COMPLETE':'');
+    }
+    $('career-next-btn').classList.toggle('hidden',career.saved.complete);
+  }else{
+    $('career-result').classList.add('hidden');
+    $('career-next-btn').classList.add('hidden');
+  }
   $('finish-title').textContent = selectedMode === 'time-trial'
     ? 'TIME TRIAL COMPLETE' : position === 1 ? 'RACE WINNER' : 'P' + position + ' · FINISHED';
   $('finish-message').textContent = selectedMode === 'time-trial'
@@ -487,7 +517,7 @@ function finishRace() {
     : selectedLaps + ' laps complete. Try a cleaner racing line and use ERS on the straights.';
   $('finish-stats').innerHTML =
     '<div><small>SESSION</small><strong>' + (selectedMode === 'race' ? 'P' + position + ' / ' + (rivals.length+1) : 'SOLO') + '</strong></div>' +
-    '<div><small>RACE TIME</small><strong>' + formatTime(raceTime) + '</strong></div>' +
+    '<div><small>RACE TIME</small><strong>' + formatTime(raceTime+raceControl.penaltySeconds) + '</strong></div>' +
     '<div><small>BEST LAP</small><strong>' + formatTime(bestLap) + '</strong></div>' +
     '<div><small>CONTACTS</small><strong>' + player.collisions + '</strong></div>' +
     '<div><small>PIT STOPS</small><strong>' + pit.stopped + '</strong></div>' +
@@ -556,6 +586,52 @@ function requestPitStop() {
   }
 }
 
+function startCareerRound() {
+  const season=career.saved;
+  if(!season||season.complete)return;
+  const teamNumber=season.playerNumber;
+  const ti=TEAMS.findIndex(team=>team.drivers.some(driver=>driver.number===teamNumber));
+  const di=TEAMS[ti]?.drivers.findIndex(driver=>driver.number===teamNumber);
+  if(ti<0||di<0)return;
+  phase='menu';
+  hideAllOverlays();
+  teamIndex=ti;driverIndex=di;
+  selectedMode='race';selectedGridSize=22;selectedLaps=5;
+  qualifying=null;qualifyingGridOrder=null;
+  for(const button of document.querySelectorAll('[data-mode],[data-grid],[data-laps]')){
+    const yes=button.dataset.mode==='race' ||
+      (button.dataset.grid!==undefined && Number(button.dataset.grid)===22) ||
+      (button.dataset.laps!==undefined && Number(button.dataset.laps)===5);
+    button.classList.toggle('selected',yes);
+    button.setAttribute('aria-pressed',String(yes));
+  }
+  const next=season.rounds[season.round].id;
+  if(selectedCircuitId!==next)selectCircuit(next);
+  const buttons=$('team-grid').querySelectorAll('.team-card');
+  buttons.forEach((button,i)=>{
+    button.classList.toggle('selected',i===ti);
+    button.setAttribute('aria-pressed',String(i===ti));
+  });
+  $('team-label').textContent=String(ti+1).padStart(2,'0')+' / '+TEAMS.length;
+  renderDrivers();
+  startRace();
+}
+function startNewCareer() {
+  if(phase!=='menu')return;
+  if(career.saved&&!career.saved.complete &&
+     !window.confirm('Start a new championship? This overwrites the saved season.'))return;
+  career.newSeason(getTeamDriver(teamIndex,driverIndex).number);
+  startCareerRound();
+}
+function resumeCareer() {
+  if(phase!=='menu'||!career.resume())return;
+  startCareerRound();
+}
+function buyCareerUpgradeUI(key) {
+  if(phase!=='menu')return;
+  if(career.buy(key)){career.render();toast('GARAGE UPGRADE · '+key.toUpperCase());}
+}
+
 function updateGraphicsButtons(){
  for(const button of document.querySelectorAll('[data-quality]')){
    const selected=button.dataset.quality===selectedQuality;
@@ -574,8 +650,17 @@ function applyGraphicsQuality(){
 }
 function bindControls() {
   $('start-btn').addEventListener('click', startRace);
+  $('career-new-btn').addEventListener('click',startNewCareer);
+  $('career-continue-btn').addEventListener('click',resumeCareer);
+  $('career-next-btn').addEventListener('click',startCareerRound);
+  for(const button of document.querySelectorAll('[data-career-upgrade]')){
+    button.addEventListener('click',()=>buyCareerUpgradeUI(button.dataset.careerUpgrade));
+  }
   $('resume-btn').addEventListener('click', pauseRace);
-  $('again-btn').addEventListener('click', startRace);
+  $('again-btn').addEventListener('click',()=>{
+    if(career.active&&!career.saved?.complete)startCareerRound();
+    else{career.leave();startRace();}
+  });
   $('restart-from-pause').addEventListener('click', startRace);
   $('garage-from-pause').addEventListener('click', goToGarage);
   $('garage-btn').addEventListener('click', goToGarage);
@@ -736,7 +821,7 @@ function currentInputs() {
     aero: aeroRequest,
     overtake: keys.has('KeyO') || pressed.overtake,
     overtakeEligible: overtakeState.available,
-    setup:selectedCarSetup,
+    setup:player?.setup||selectedCarSetup,
     wetness:weather.wetness,
     speedCap:raceControl.flag==='safety-car'?34:Infinity
   };
@@ -1246,6 +1331,7 @@ if(import.meta.env.DEV && new URLSearchParams(location.search).has('pitSmoke')) 
 createTeamCards();
 createCircuitCards();
 bindControls();
+career.render();
 applyGraphicsQuality();
 setGameplayHUD(false);
 camera.position.set(-12, 8, 14);

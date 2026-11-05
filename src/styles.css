@@ -179,3 +179,20 @@
 .qualifying-row.player{color:#fff;background:#bb293a8f}
 @media(max-width:660px){.start-lights{gap:5px;padding:9px}.start-lights i{width:17px;height:20px}
  .qualifying-table{max-height:220px;gap:2px 6px;font-size:10px}.qualifying-dialog h2{font-size:34px}}
+
+/* Saved career management + constructors and driver points tables. */
+.career-panel{margin-top:20px;border-radius:8px;padding:12px 14px;
+ background:linear-gradient(110deg,#12273ab9,#291e3380);border:1px solid #9dc7ed44}
+.career-panel .select-heading{padding:0 0 8px}
+#career-summary{font:800 11px/1.6 Inter,sans-serif;color:#e4f1ff;margin:9px 0}
+.career-standings{font:700 10px/1.8 Inter,sans-serif;color:#b5cada}
+.upgrade-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0}
+.upgrade-grid button{padding:7px 5px;background:#20465b;color:#e1f4fc;border:1px solid #6dabc3;border-radius:4px;
+ font:800 10px 'Barlow Condensed',sans-serif}
+.upgrade-grid button:disabled{opacity:.5}
+.career-actions{display:flex;gap:8px;flex-wrap:wrap}
+.career-actions button{font-size:10px;padding:11px 13px}
+.career-result{border:1px solid #9fe3b476;background:#10403975;color:#bbffdc;
+ padding:10px;text-align:center;font:800 11px/1.6 Inter,sans-serif;margin:8px 0}
+@media(max-width:660px){.upgrade-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .career-actions button{flex:1}.career-panel{padding:9px 10px}.career-standings{font-size:9px}}
