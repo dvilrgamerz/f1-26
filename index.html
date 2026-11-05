@@ -32,8 +32,8 @@
     <section id="menu" class="overlay menu-overlay">
       <div class="menu-panel">
         <div class="eyebrow">CHAMPIONSHIP EDITION · 2026</div>
-        <h1>OWN THE<br /><em>RACING LINE.</em></h1>
-        <p>Choose from all 11 real 2026 F1 team names and 22 driver names. Race on four original circuits with manual driving, live pit crews and time trials.</p>
+        <h1>YOUR TEAM.<br /><em>YOUR WEEKEND.</em></h1>
+        <p>Select a team, driver and one of four original circuits. Enter your team garage to prepare for Practice 1, Practice 2, Practice 3, Qualifying and the Grand Prix.</p>
         <div class="select-heading"><span>2026 TEAM SELECTION · UNOFFICIAL</span><span id="team-label">01 / 11</span></div>
         <div id="team-grid" class="team-grid" aria-label="Select racing team"></div>
         <div class="driver-heading">CHOOSE YOUR DRIVER <span>2026 SEASON</span></div>
@@ -49,7 +49,45 @@
             </div>
           </div>
         </div>
-        <div class="race-options">
+        <section id="career-panel" class="career-panel" aria-label="Championship and car upgrade garage">
+          <div class="select-heading"><span>V4 · FOUR-ROUND CHAMPIONSHIP</span><span>SAVED GARAGE</span></div>
+          <p id="career-summary">Four original race weekends · 22 cars · championship points</p>
+          <div id="career-driver-standings" class="career-standings">No championship started</div>
+          <div id="career-team-standings" class="career-standings">Select a driver and start a season</div>
+          <div id="career-history" class="career-standings">No races completed</div>
+          <button id="career-open-standings-btn" type="button" class="secondary-button">VIEW FULL DRIVERS + CONSTRUCTORS STANDINGS</button>
+          <div class="upgrade-grid">
+            <button type="button" data-career-upgrade="aero">AERO</button>
+            <button type="button" data-career-upgrade="engine">ENGINE</button>
+            <button type="button" data-career-upgrade="handling">HANDLING</button>
+            <button type="button" data-career-upgrade="reliability">RELIABILITY</button>
+          </div>
+          <div class="career-actions">
+            <button id="career-new-btn" class="secondary-button" type="button">START NEW CHAMPIONSHIP</button>
+            <button id="career-continue-btn" class="primary-button hidden" type="button">CONTINUE SAVED SEASON</button>
+          </div>
+        </section>
+        <div class="menu-bottom">
+          <div class="menu-facts"><span>11 REAL TEAM NAMES</span><span>22 DRIVER OPTIONS</span><span>4 CIRCUITS</span><span>MANUAL DRIVING</span></div>
+          <div class="menu-start-actions">
+            <button id="menu-settings-btn" class="secondary-button" type="button">GAME SETTINGS</button>
+            <button id="quick-race-btn" class="secondary-button" type="button">QUICK RACE</button>
+            <button id="start-btn" class="primary-button" type="button">ENTER TEAM GARAGE <span>→</span></button>
+          </div>
+        </div>
+        <div class="controls-help"><strong>KEYBOARD:</strong> W/↑ accelerate · S/↓ brake · A/D steer · Shift BOOST · F ACTIVE AERO · O OVERTAKE · C camera · P pause · R reset · T pit stop · 1/2/3 tire choice · G gearbox mode · Z shift down · X shift up · V Auto/Manual Drive · Q Auto Pit Stop. <strong>MOBILE:</strong> tap the drive-mode switch; steering or pedals return to Manual Drive. Manual gearbox paddles remain available.</div>
+      </div>
+    </section>
+
+
+    <section id="settings-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Game settings">
+      <div class="settings-panel">
+        <div class="garage-heading-row"><div>
+          <div class="eyebrow">RACE ENGINEERING · GAME OPTIONS</div>
+          <h2>SETTINGS</h2>
+          <p>Choose who drives, handling, automatic pits, graphics, gearbox, difficulty and car setup. Weather is generated for each session.</p>
+        </div><button id="settings-close-btn" class="secondary-button" type="button">DONE</button></div>
+        <div class="settings-body">        <div class="race-options">
           <div class="option-set" role="group" aria-label="Session mode">
             <span>RACE MODE</span>
             <button type="button" class="option-btn selected" data-mode="race" aria-pressed="true">GRAND PRIX</button>
@@ -90,12 +128,6 @@
             <button type="button" class="option-btn selected" data-gearbox="automatic" aria-pressed="true">AUTOMATIC</button>
             <button type="button" class="option-btn" data-gearbox="manual" aria-pressed="false">MANUAL</button>
           </div>
-          <div class="option-set" role="group" aria-label="Race weather">
-            <span>WEATHER</span>
-            <button type="button" class="option-btn selected" data-weather="dry" aria-pressed="true">DRY</button>
-            <button type="button" class="option-btn" data-weather="rain" aria-pressed="false">RAIN</button>
-            <button type="button" class="option-btn" data-weather="dynamic" aria-pressed="false">CHANGEABLE</button>
-          </div>
           <div class="option-set" role="group" aria-label="Graphics quality">
             <span>GRAPHICS</span>
             <button type="button" class="option-btn" data-quality="performance" aria-pressed="false">PERFORMANCE</button>
@@ -117,29 +149,50 @@
             <label>STEERING SENSITIVITY <output id="setup-steer-value">50</output><input class="setup-input" data-setup="steeringSensitivity" data-value-id="setup-steer-value" type="range" min="25" max="90" value="50"></label>
           </div>
         </section>
-        <section id="career-panel" class="career-panel" aria-label="Championship and car upgrade garage">
-          <div class="select-heading"><span>V4 · FOUR-ROUND CHAMPIONSHIP</span><span>SAVED GARAGE</span></div>
-          <p id="career-summary">Four original race weekends · 22 cars · championship points</p>
-          <div id="career-driver-standings" class="career-standings">No championship started</div>
-          <div id="career-team-standings" class="career-standings">Select a driver and start a season</div>
-          <div id="career-history" class="career-standings">No races completed</div>
-          <button id="career-open-standings-btn" type="button" class="secondary-button">VIEW FULL DRIVERS + CONSTRUCTORS STANDINGS</button>
-          <div class="upgrade-grid">
-            <button type="button" data-career-upgrade="aero">AERO</button>
-            <button type="button" data-career-upgrade="engine">ENGINE</button>
-            <button type="button" data-career-upgrade="handling">HANDLING</button>
-            <button type="button" data-career-upgrade="reliability">RELIABILITY</button>
-          </div>
-          <div class="career-actions">
-            <button id="career-new-btn" class="secondary-button" type="button">START NEW CHAMPIONSHIP</button>
-            <button id="career-continue-btn" class="primary-button hidden" type="button">CONTINUE SAVED SEASON</button>
-          </div>
-        </section>
-        <div class="menu-bottom">
-          <div class="menu-facts"><span>11 REAL TEAM NAMES</span><span>22 DRIVER OPTIONS</span><span>4 CIRCUITS</span><span>MANUAL DRIVING</span></div>
-          <button id="start-btn" class="primary-button">START RACE <span>→</span></button>
+
         </div>
-        <div class="controls-help"><strong>KEYBOARD:</strong> W/↑ accelerate · S/↓ brake · A/D steer · Shift BOOST · F ACTIVE AERO · O OVERTAKE · C camera · P pause · R reset · T pit stop · 1/2/3 tire choice · G gearbox mode · Z shift down · X shift up · V Auto/Manual Drive · Q Auto Pit Stop. <strong>MOBILE:</strong> tap the drive-mode switch; steering or pedals return to Manual Drive. Manual gearbox paddles remain available.</div>
+        <p class="settings-footnote">2026-inspired arcade handling. Tire wear, race control and the race engineer use the game's own simplified physics.</p>
+      </div>
+    </section>
+
+    <section id="weekend-garage" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Team garage weekend sessions">
+      <div class="weekend-panel">
+        <div class="garage-heading-row">
+          <div><div class="eyebrow">PADDOCK · GRAND PRIX WEEKEND</div>
+            <h2>TEAM <em>GARAGE.</em></h2>
+            <p id="weekend-identity">YOUR TEAM · YOUR DRIVER · YOUR CIRCUIT</p>
+          </div>
+          <div class="weekend-forecast">
+            <span>TRACK FORECAST</span><strong id="garage-forecast">CHANGEABLE</strong>
+            <small>Dynamic weather · different each session</small>
+          </div>
+        </div>
+        <div class="garage-section-title"><strong>WEEKEND SCHEDULE</strong><span>SELECT A SESSION TO DRIVE</span></div>
+        <div id="weekend-session-grid" class="weekend-session-grid" role="group" aria-label="Choose your weekend session">
+        </div>
+        <div class="garage-briefing">
+          <div><div class="garage-section-title"><strong id="garage-session-name">PRACTICE 1</strong><span id="garage-session-stage">FRIDAY</span></div>
+            <p id="garage-session-description">Complete a short practice run to learn the circuit.</p>
+            <p id="garage-status">Sessions can be played separately. Qualifying determines the race grid.</p>
+          </div>
+          <div class="garage-compounds">
+            <div class="garage-section-title"><strong>STARTING TYRES</strong><span>CHOOSE BEFORE LEAVING GARAGE</span></div>
+            <div class="garage-compound-buttons" role="group" aria-label="Starting tire compound">
+              <button type="button" data-start-compound="soft" aria-pressed="false"><i class="tire-dot soft"></i>SOFT</button>
+              <button type="button" data-start-compound="medium" class="selected" aria-pressed="true"><i class="tire-dot medium"></i>MEDIUM</button>
+              <button type="button" data-start-compound="hard" aria-pressed="false"><i class="tire-dot hard"></i>HARD</button>
+              <button type="button" data-start-compound="intermediate" aria-pressed="false"><i class="tire-dot intermediate"></i>INTER</button>
+              <button type="button" data-start-compound="wet" aria-pressed="false"><i class="tire-dot wet"></i>WET</button>
+            </div>
+            <p class="garage-rule-note">Dry Grand Prix: two different dry tyre compounds required unless intermediate or wet tyres are used. Violations can result in disqualification.</p>
+          </div>
+        </div>
+        <div class="garage-actions">
+          <button id="weekend-start-btn" class="primary-button" type="button">START FP1 <span>→</span></button>
+          <button id="garage-settings-btn" class="secondary-button" type="button">GAME SETTINGS</button>
+          <button id="weekend-return-btn" class="secondary-button" type="button">CHANGE TEAM / CIRCUIT</button>
+        </div>
+        <p class="garage-footer">Original fictional circuits · 2026 standard-weekend format. Practice sessions are shorter playable runs, not a full 60-minute simulation.</p>
       </div>
     </section>
 
@@ -174,12 +227,25 @@
       </div>
     </aside>
 
+    <aside id="race-radio" class="race-radio hidden" aria-label="Two-way team race engineer radio">
+      <div class="radio-top"><div><span class="radio-wave">◉</span> TEAM RADIO <small id="radio-speaker">RACE ENGINEER</small></div>
+        <button id="radio-voice-btn" type="button" aria-pressed="false" title="Enable or disable spoken engineer messages">VOICE OFF</button>
+      </div>
+      <p id="radio-message" role="status" aria-live="polite">Engineer online. Ask for tyre status, weather, box strategy or car status.</p>
+      <div class="radio-buttons">
+        <button type="button" data-radio="tyres">TYRES</button>
+        <button type="button" data-radio="weather">WEATHER</button>
+        <button type="button" data-radio="box">BOX?</button>
+        <button type="button" data-radio="status">STATUS</button>
+        <button id="radio-mic-btn" type="button" aria-label="Talk to your engineer" title="Use browser speech recognition when supported">MIC</button>
+      </div>
+    </aside>
     <aside id="race-control-hud" class="race-control-hud hidden" aria-label="Weather, flag and vehicle health">
       <strong id="race-flag" data-flag="green">GREEN FLAG</strong>
       <span id="weather-status">DRY TRACK</span>
       <span id="damage-status">0% DAMAGE</span>
       <span id="handling-status">GRIP OK</span>
-      <span>WARNINGS <b id="race-warnings">0</b> · PENALTY <b id="race-penalty">+0s</b></span>
+      <span>WARNINGS <b id="race-warnings">0</b> · PENALTY <b id="race-penalty">+0s</b> <b id="rule-status"></b></span>
     </aside>
     <aside id="leaderboard" class="leaderboard hidden">
       <div class="panel-title">LIVE CLASSIFICATION <span>RACE</span></div>
@@ -221,7 +287,7 @@
     </div>
 
     <section id="pause-overlay" class="overlay hidden" role="dialog" aria-modal="true">
-      <div class="dialog-panel"><div class="eyebrow">RACE CONTROL</div><h2>PAUSED</h2><p>Take a break. Your race is frozen.</p><button id="resume-btn" class="primary-button">RESUME RACE</button><button id="restart-from-pause" class="secondary-button">RESTART RACE</button><button id="garage-from-pause" class="secondary-button">TEAM SELECTION</button></div>
+      <div class="dialog-panel"><div class="eyebrow">RACE CONTROL</div><h2>PAUSED</h2><p>Take a break. Your race is frozen.</p><button id="resume-btn" class="primary-button">RESUME RACE</button><button id="restart-from-pause" class="secondary-button">RESTART RACE</button><button id="garage-from-pause" class="secondary-button">RETURN TO GARAGE</button><button id="settings-from-pause" class="secondary-button">SETTINGS</button></div>
     </section>
 
     <section id="career-standings-overlay" class="overlay hidden" role="dialog" aria-modal="true">
@@ -245,7 +311,7 @@
       <div class="dialog-panel"><div class="eyebrow">CHEQUERED FLAG</div><h2 id="finish-title">RACE COMPLETE</h2><p id="finish-message"></p><div id="finish-stats" class="finish-stats"></div>
         <div id="career-result" class="career-result hidden"></div>
         <button id="career-next-btn" class="primary-button hidden">NEXT CHAMPIONSHIP ROUND</button>
-        <button id="again-btn" class="primary-button">RACE AGAIN</button><button id="garage-btn" class="secondary-button">CHANGE TEAM</button></div>
+        <button id="again-btn" class="primary-button">RACE AGAIN</button><button id="weekend-after-finish-btn" class="secondary-button hidden">RETURN TO WEEKEND GARAGE</button><button id="garage-btn" class="secondary-button">CHANGE TEAM</button></div>
     </section>
     <div id="toast" class="toast hidden" role="status"></div>
   </main>

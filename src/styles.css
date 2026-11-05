@@ -302,3 +302,93 @@
 }
 
 .race-length-note{font:600 11px/1.35 sans-serif;letter-spacing:.3px;margin:4px 0;color:#bed7eb;overflow-wrap:anywhere}
+
+/* Grand Prix weekend garage and separated game settings — original layout. */
+.menu-start-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.menu-start-actions .secondary-button{min-height:43px;padding:9px 13px}
+.menu-start-actions .primary-button{min-width:216px}
+.settings-panel,.weekend-panel{position:relative;width:min(1040px,calc(100vw - 30px));max-height:min(91vh,940px);
+ overflow:auto;border:1px solid #ffffff28;border-radius:15px;padding:clamp(18px,3vw,36px);
+ box-shadow:0 28px 90px #000b;background:linear-gradient(148deg,#19283bf7 0%,#091522fa 55%,#141d29fb 100%);
+ color:#edf5ff;scrollbar-color:#39536a transparent}
+.settings-panel{width:min(860px,calc(100vw - 30px))}
+.settings-panel h2,.weekend-panel h2{margin:4px 0 10px;letter-spacing:-1px;font:900 clamp(32px,4vw,52px)/1 'Barlow Condensed',sans-serif}
+.weekend-panel h2 em{font-style:normal;color:#ff4d66}
+.garage-heading-row{display:flex;gap:20px;align-items:start;justify-content:space-between}
+.garage-heading-row p{max-width:625px;color:#a6b8c9;font-size:12px;line-height:1.6;margin:7px 0 20px}
+.garage-heading-row .secondary-button{flex-shrink:0}
+.settings-body .race-options{margin:14px 0;gap:8px}
+.settings-body .option-set{flex:1 1 45%;min-width:230px;background:#ffffff07;border:1px solid #ffffff10;border-radius:8px;padding:9px}
+.settings-body .setup-panel{margin-top:18px;border-top:1px solid #ffffff22;padding-top:15px}
+.settings-footnote,.garage-footer,.garage-rule-note{color:#91a6bb;font-size:11px;line-height:1.6;margin-top:15px}
+.weekend-forecast{min-width:202px;padding:15px;border-radius:10px;border:1px solid #76c7ee44;
+ background:linear-gradient(115deg,#1d45586b,#0c2337c4)}
+.weekend-forecast span,.weekend-forecast small{display:block;color:#a6bbcb;font-size:10px;letter-spacing:.6px}
+.weekend-forecast strong{display:block;font:900 19px 'Barlow Condensed',sans-serif;color:#a8e6ff;margin:7px 0}
+.garage-section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;
+ padding-bottom:9px;margin-top:13px;font:800 11px Inter,sans-serif;letter-spacing:1.1px}
+.garage-section-title>span{color:#899fb4;font:800 9px Inter,sans-serif;letter-spacing:.7px}
+.weekend-session-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.weekend-session-card{background:#101d2e;border:1px solid #42536a;border-radius:9px;padding:12px 10px 13px;
+ color:#e0ecf9;text-align:left;min-height:112px;display:flex;flex-direction:column;gap:10px;
+ cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+.weekend-session-card:hover{border-color:#8cd4f4;transform:translateY(-2px)}
+.weekend-session-card.selected{border-color:#ff5d6b;background:#54273280;box-shadow:inset 0 0 0 1px #ff64768b}
+.weekend-session-card.complete{border-color:#3eac8a}
+.weekend-session-card .session-day{font-size:9px;font-weight:800;color:#92a8bf;letter-spacing:1px}
+.weekend-session-card strong{font:900 19px 'Barlow Condensed',sans-serif;letter-spacing:.6px}
+.weekend-session-card small{font-size:9px;color:#b3c6d4;line-height:1.4}
+.weekend-session-card .session-mark{color:#6ee1bb}
+.garage-briefing{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:18px;
+ margin-top:18px;padding:15px 18px;background:#ffffff08;border:1px solid #ffffff16;border-radius:10px}
+.garage-briefing p{color:#bed0df;font-size:12px;line-height:1.6}
+.garage-compound-buttons{display:flex;gap:6px;flex-wrap:wrap}
+.garage-compound-buttons button{display:flex;align-items:center;gap:7px;flex:1 1 auto;justify-content:center;
+ background:#142537;border:1px solid #425b72;color:#fff;border-radius:6px;min-height:37px;
+ font:800 10px Inter,sans-serif;cursor:pointer;padding:7px}
+.garage-compound-buttons button.selected{border-color:#7ff1da;background:#235459}
+.garage-compound-buttons .tire-dot{display:inline-block;width:10px;height:10px;border-radius:50%}
+.garage-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin:18px 0 8px}
+.garage-actions button{min-height:44px}
+.garage-actions .primary-button{min-width:220px}
+.garage-footer{border-top:1px solid #ffffff1b;padding-top:12px}
+.race-radio{position:absolute;z-index:7;top:96px;left:clamp(175px,20vw,300px);
+ width:clamp(225px,24vw,306px);padding:11px 12px;border:1px solid #64dfb766;
+ border-radius:9px;background:#0b1926ef;color:#e9f7fc;box-shadow:0 9px 25px #0017}
+.radio-top{display:flex;justify-content:space-between;align-items:center;font:800 11px Inter,sans-serif;letter-spacing:.6px}
+.radio-top small{display:block;color:#7be8c3;font-size:9px;margin-top:5px}
+.radio-wave{color:#7be8c3;margin-right:5px}
+#radio-voice-btn{border-radius:5px;border:1px solid #526d83;background:#203a4c;color:#eaf2fb;
+ padding:6px;font-size:9px;cursor:pointer}
+#radio-message{font:600 11px/1.5 Inter,sans-serif;margin:10px 0;min-height:36px}
+.radio-buttons{display:flex;gap:4px;flex-wrap:wrap}
+.radio-buttons button{background:#193d4d;border:1px solid #2c6674;border-radius:4px;color:#e3f5f6;
+ font:800 9px Inter,sans-serif;padding:7px 6px;flex:1;cursor:pointer}
+.radio-buttons button:hover{background:#2d6470}
+#rule-status{display:block;color:#ffcf8c;margin-top:3px}
+@media(max-width:850px){
+ .weekend-session-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .garage-briefing{grid-template-columns:1fr}
+ .race-radio{top:auto;bottom:330px;left:12px;width:min(280px,calc(100vw - 24px))}
+}
+@media(max-width:660px){
+ .settings-panel,.weekend-panel{width:calc(100vw - 12px);max-height:92vh;padding:17px 13px}
+ .garage-heading-row{flex-direction:column;gap:4px}
+ .garage-heading-row p{margin-bottom:5px}
+ .weekend-forecast{width:100%;min-width:0;display:flex;gap:12px;align-items:center;padding:9px}
+ .weekend-forecast strong{margin:0;font-size:16px}
+ .weekend-forecast small{display:none}
+ .weekend-session-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .weekend-session-card{min-height:95px}
+ .garage-section-title{font-size:10px}
+ .garage-section-title span{font-size:8px}
+ .garage-briefing{padding:10px;margin-top:12px}
+ .garage-actions{flex-direction:column}
+ .garage-actions button{width:100%}
+ .menu-start-actions{flex-direction:column;width:100%}
+ .menu-start-actions button{width:100%}
+ .settings-body .option-set{min-width:0;flex:1 1 100%}
+ .race-radio{bottom:292px;left:7px;width:calc(100vw - 14px);max-width:310px;padding:7px 9px}
+ .race-radio #radio-message{font-size:10px;min-height:0;margin:5px 0}
+ .race-radio .radio-buttons button{font-size:8px;padding:5px}
+}
