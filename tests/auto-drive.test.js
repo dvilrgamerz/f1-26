@@ -91,3 +91,19 @@ test('ERS assist is only used on appropriate straights and preserves reserve',()
  assert.equal(computeAutoDriveInputs(car,flat,[],{safetyCar:true}).ers,false);
  assert.equal(computeAutoDriveInputs(car,flat,[],{pitMode:true,maxSpeed:20}).ers,false);
 });
+
+test('Auto Drive holds gap during yellow / safety car without overtaking',()=>{
+ const me={...createDriverState(120,0),speed:45,ers:90,number:44};
+ const slow={...createDriverState(137,0),speed:15,number:5};
+ me.autoPass={number:5,lane:5};
+ const safety=computeAutoDriveInputs(me,track,[slow],{safetyCar:true,overtakeEligible:true});
+ assert.equal(safety.mode,'safety-car');
+ assert.ok(safety.targetSpeed<27);
+ assert.equal(safety.overtake,false);
+ assert.equal(me.autoPass,null);
+ const yellow=computeAutoDriveInputs(me,track,[slow],{yellowFlag:true,overtakeEligible:true});
+ assert.equal(yellow.mode,'yellow-flag');
+ assert.ok(yellow.targetSpeed<38);
+ assert.equal(yellow.ers,false);
+ assert.equal(yellow.overtake,false);
+});

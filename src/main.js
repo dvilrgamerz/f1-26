@@ -1059,7 +1059,8 @@ function currentInputs() {
 
 function raceTick(dt) {
   stepWeather(weather,dt);
-  stepRaceControl(raceControl,dt);
+  const flagEvent=stepRaceControl(raceControl,dt);
+  if(flagEvent==='green')toast('GREEN FLAG · SAFETY CAR IN · RACING RESUMED');
   const energyEvent=updateOvertakeStatus(overtakeState,player,rivals,track.length);
   if(energyEvent==='available')toast('OVERTAKE UNLOCKED · HOLD O');
   const input = currentInputs();
@@ -1095,7 +1096,8 @@ function raceTick(dt) {
     }else{
       lastAutoInput=computeAutoDriveInputs(player,track,rivals,{
         handling:selectedHandling,wetness:weather.wetness,
-        safetyCar:raceControl.flag==='safety-car',pitLane:pit.inLane,
+        safetyCar:raceControl.flag==='safety-car',
+         yellowFlag:raceControl.flag==='yellow',pitLane:pit.inLane,
         overtakeEligible:overtakeState.available
       });
       Object.assign(input,lastAutoInput);
@@ -1134,18 +1136,21 @@ function raceTick(dt) {
     stepAI(ai,dt,track,traffic,{
       grip:weatherGrip(weather,ai.compound),
       safetyCar:raceControl.flag==='safety-car',
-      enablePits: selectedMode==='race'
+       yellowFlag:raceControl.flag==='yellow',
+       enablePits: selectedMode==='race'
     });
     if(ai.finished && ai.finishTime===null)ai.finishTime=raceTime+dt;
   }
   if (pit.status !== 'servicing' && !pit.inLane &&
       preventOverlaps(player, rivals, track, dt) && raceTime - lastCollisionTime > 1.3) {
     lastCollisionTime = raceTime;
-    const incident=reportIncident(raceControl,raceTime,Math.max(0,player.damage*.18));
+    const incident=reportIncident(raceControl,raceTime,
+      player.lastContactRelativeSpeed||0);
     toast(incident==='safety-car'?'SAFETY CAR DEPLOYED':'CONTACT · CAR DAMAGE');
   }
   if (player.justReset && raceTime-lastCollisionTime>1.3) {
-    const incident=reportIncident(raceControl,raceTime,player.speed+7);
+    const incident=reportIncident(raceControl,raceTime,
+      player.lastImpactSpeed||0);
     toast(incident==='safety-car'?'SAFETY CAR · BARRIER INCIDENT':'BARRIER IMPACT · DAMAGE');
     lastCollisionTime=raceTime;
   }

@@ -354,3 +354,16 @@ contacts or unnecessary safety cars under their test conditions.
 Collision-free races are **not guaranteed** against every possible
 opponent maneuver. Driving behavior is aggressive but controlled;
 it is not an accurate simulation of a specific real Formula 1 driver.
+
+## Safety car and incident corrections
+
+- Vehicle-to-vehicle contact severity is based on the new contact's
+  relative speed instead of cumulative old damage; earlier damage alone
+  cannot falsely produce a safety-car incident.
+- Barrier incident severity now uses speed **before** the physics collision
+  reduction. The procedural safety car appears ahead of the current leader
+  rather than driving into the track from its original starting position.
+- Auto Drive and rival AI avoid overtakes under yellow/safety-car flags,
+  hold their lane beside another car, and respect a slower car directly ahead.
+  Eligible arcade overtaking power is disabled during caution.
+- The normal green flag resumes when the simplified caution timer finishes.

@@ -21,3 +21,15 @@ test('rival AI makes a simulated stop and can respond to yellow/safety car',()=>
  for(let i=0;i<350;i++)stepRivalAI(car,.04,track,[],{enablePits:true,grip:1});
  assert.ok(car.pitStops>=1);
 });
+
+test('rivals stop changing lane and limit speed during caution',()=>{
+ const car={distance:100,offset:-4.2,lane:-4.2,speed:53,maxSpeed:82,number:44};
+ const ahead={distance:118,offset:-4.2,speed:19,number:2};
+ for(const [condition,limit,mode] of [
+  [{safetyCar:true},30,'safety-car'],[{yellowFlag:true},38,'yellow-flag']]){
+  const decision=computeAIDecision(car,[car,ahead],track,condition);
+  assert.equal(decision.mode,mode);
+  assert.equal(decision.targetOffset,-4.2);
+  assert.ok(decision.targetSpeed<=limit);
+ }
+});

@@ -7,6 +7,7 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const approach=(x,target,amount)=>x+(target-x)*clamp(amount,0,1);
 export function computeAIDecision(ai,traffic,track,conditions={}){
  const d=ai.distance||0;
+ const caution=!!(conditions.safetyCar||conditions.yellowFlag);
  const other=(traffic||[]).filter(c=>c!==ai&&!c.finished&&Number.isFinite(c.distance));
  const ahead=other.filter(c=>c.distance>=d && c.distance-d<72).sort((a,b)=>a.distance-b.distance)[0];
  const behind=other.filter(c=>c.distance<d && d-c.distance<24).sort((a,b)=>b.distance-a.distance)[0];
@@ -19,7 +20,7 @@ export function computeAIDecision(ai,traffic,track,conditions={}){
  const half=track.width/2-2.9;
  let target=clamp(ai.lane||0,-half,half);
  let speed=pace,mode='racing';
- if(ahead){
+ if(ahead&&!caution){
   const gap=ahead.distance-d;
   const lateralGap=Math.abs((ahead.offset||0)-(ai.offset||0));
   const faster=(ai.maxSpeed||75)>(ahead.maxSpeed||70)*.98;
@@ -33,16 +34,17 @@ export function computeAIDecision(ai,traffic,track,conditions={}){
    if(lateralGap<3.3) speed=Math.min(speed,Math.max(4,(ahead.speed||0)+(gap-7)*.65));
   }
  }
- if(behind&&!ahead){
+ if(behind&&!ahead&&!caution){
   const closing=(behind.speed||0)-(ai.speed||0);
   if(closing>1.5&&d-behind.distance<19){
    target=clamp(target+(((ai.number||0)%2)?1:-1)*1.25,-half,half);
    mode='defending';
   }
  }
- if(conditions.safetyCar){
-  speed=Math.min(speed,30);
-  mode='safety-car';
+ if(caution){
+  target=clamp(ai.offset??target,-half,half);
+  speed=Math.min(speed,conditions.safetyCar?30:38);
+  mode=conditions.safetyCar?'safety-car':'yellow-flag';
  }
  return {targetOffset:target,targetSpeed:clamp(speed,5,ai.maxSpeed||80),mode};
 }

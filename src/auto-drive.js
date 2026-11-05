@@ -38,7 +38,7 @@ export function computeAutoDriveInputs(player,track,traffic=[],conditions={}){
  // Predictable high-pace overtaking rather than diving into a rival at
  // the last second. Hold a chosen passing lane until clearly past the rival.
  // Rival pit stops occur at an off-track offset and are never road obstacles.
- if(!conditions.pitMode && !conditions.skipTraffic && !conditions.safetyCar){
+ if(!conditions.pitMode && !conditions.skipTraffic && !conditions.safetyCar && !conditions.yellowFlag){
    const cars=(traffic||[]).filter(car=>car&&car!==player&&!car.finished&&
      !car.retired&&!(car.pitTimer>0)&&car.aiMode!=='pit' &&
      Number.isFinite(car.distance)&&Number.isFinite(car.offset) &&
@@ -107,7 +107,27 @@ export function computeAutoDriveInputs(player,track,traffic=[],conditions={}){
  }else if(player.autoPass){
    player.autoPass=null;
  }
+ // Respect yellow/safety-car periods: hold the lane alongside rivals and
+ // use actual gap / relative speed to avoid contact with a slower car.
+ if((conditions.safetyCar||conditions.yellowFlag) && !conditions.pitMode){
+   const alongside=(traffic||[]).some(car=>car&&car!==player&&!car.finished&&
+     Number.isFinite(car.distance)&&Number.isFinite(car.offset)&&
+     Math.abs(car.distance-distance)<10&&Math.abs(car.offset-player.offset)<5.5);
+   if(alongside)targetLane=clamp(player.offset,-maxSide,maxSide);
+   for(const car of traffic||[]){
+     if(!car||car===player||car.finished||car.retired ||
+       !Number.isFinite(car.distance)||!Number.isFinite(car.offset)||
+       car.pitTimer>0)continue;
+     const gap=car.distance-distance;
+     if(gap<0||gap>65||Math.abs(car.offset-player.offset)>3.5)continue;
+     const closing=Math.max(0,speed-(car.speed||0));
+     const minGap=11+closing*.35;
+     const safe=Math.max(0,(car.speed||0)+clamp((gap-minGap)*.68,-10,14));
+     speedCap=Math.min(speedCap,safe);
+   }
+ }
  if(conditions.safetyCar){speedCap=Math.min(speedCap,27);mode='safety-car';}
+ else if(conditions.yellowFlag){speedCap=Math.min(speedCap,38);mode='yellow-flag';}
  // The driver stays out of the pit lane. No automatic pit requests or stops.
  if(!conditions.pitMode&&(conditions.pitLane||Math.abs(player.offset)>track.width/2+2)){
   speedCap=Math.min(speedCap,15);
@@ -146,14 +166,14 @@ export function computeAutoDriveInputs(player,track,traffic=[],conditions={}){
  const straight=Math.abs(upcomingCurve)<.0027 && !player.offTrack;
  const useErs=!conditions.pitMode && throttle && !brake && straight &&
    speed>30 && speed<speedCap-6 && (player.ers||0)>46 &&
-   !conditions.safetyCar;
+   !conditions.safetyCar && !conditions.yellowFlag;
  // Deploy racing boost only after physically clearing the other car's
  // lateral position. Keep it off during close following or safety car.
  const target=player.autoPass&&traffic.find(car=>car.number===player.autoPass.number);
  const safeToBoost=target&&Math.abs(player.offset-target.offset)>4.2 &&
    target.distance-distance>-12 && target.distance-distance<100;
  const useOvertake=!!conditions.overtakeEligible && !conditions.pitMode &&
-   !conditions.safetyCar && throttle && !brake && !!safeToBoost &&
+   !conditions.safetyCar && !conditions.yellowFlag && throttle && !brake && !!safeToBoost &&
    (player.ers||0)>43 && speed<speedCap-2;
  return {
   steer,throttle,brake,...pedals,gearboxMode:'automatic',
