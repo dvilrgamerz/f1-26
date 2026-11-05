@@ -32,6 +32,7 @@ try{
  assert.equal(grid.rivalCount,21,'Q1-Q3 must produce 22-driver Grand Prix');
  assert.equal(grid.mode,'race');
  assert.equal(grid.weatherMode,'rain');
+ assert.equal(grid.rainVisible,true,'visible 3D rain must match wet-weather physics');
  assert.equal(grid.carSetup.brakeBias,48);
  assert.ok(await page.locator('#race-control-hud').isVisible());
  await page.keyboard.press('p');
@@ -42,6 +43,10 @@ try{
  const starting=await page.evaluate(()=>window.__pitSmoke.details());
  assert.equal(starting.careerActive,true);
  assert.equal(starting.rivalCount,21);
+ assert.equal(await page.evaluate(()=>window.__pitSmoke.flagIncident()),'safety-car');
+ await page.waitForFunction(()=>window.__pitSmoke.details().safetyCarVisible,
+   null,{timeout:15000});
+ assert.equal(await page.locator('#race-flag').innerText(),'SAFETY CAR');
  assert.equal(await page.evaluate(()=>window.__pitSmoke.finishCurrentSession()),true);
  await page.waitForTimeout(1200);
  console.log('V4 RACE FINISH DIAGNOSTIC',JSON.stringify({
