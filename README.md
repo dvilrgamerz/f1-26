@@ -129,3 +129,8 @@ The game has a fictional detection point at **92% of every lap**. Cross it withi
 ### Corner coach
 
 The track HUD reads each circuit's spline curvature to show the next numbered turn, its approximate distance, and a *suggested* corner speed based on current tire grip. It warns **BRAKE** when the car approaches too quickly. It is **advisory only**: the game does not steer or brake automatically. The speed estimate is heuristic and not sourced from real F1 telemetry.
+
+## V4 vehicle setup, damage, race control and weather
+The pre-race engineering panel changes **aero balance, suspension compliance, brake bias and steering sensitivity**. High downforce provides corner grip with drag, while aggressive braking under heat and rain may lock a wheel. Crashes cause persistent damage to performance within that session. A live race-director overlay shows warnings, a simplified yellow/safety-car period, and five-second track-limit penalties (three warnings). The driver must still control the car: safety-car mode caps its speed but does not drive it.
+
+Weather modes are DRY, RAIN and CHANGEABLE. Wetness interpolates over time; slick compounds lose grip and **Intermediate (4)** and **Wet (5)** can be fitted at pit stops. These mechanics are original arcade approximations, not authoritative FIA stewarding or real tire engineering.

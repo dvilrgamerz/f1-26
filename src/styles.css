@@ -143,3 +143,25 @@
 /* Driver-controlled turn/braking advisor — never an auto-brake. */
 .corner-advisor.brake{background:#bc314bdd;color:#fff;box-shadow:0 0 28px #ed475870;border-color:#ffb1ad}
 @media(max-width:660px){.corner-advisor{max-width:64vw;white-space:normal;min-width:150px;line-height:1.35}}
+
+/* V4 race control, adjustable garage setup, weather and warnings. */
+.setup-panel{margin-top:16px}
+.setup-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;padding:12px 1px}
+.setup-controls label{display:grid;grid-template-columns:1fr auto;gap:4px;
+ font:800 10px Inter,sans-serif;letter-spacing:.3px;color:#b9cce0}
+.setup-controls output{color:#f2f7ff}
+.setup-controls input{grid-column:1/3;width:100%;accent-color:#ec4259;cursor:pointer}
+.race-control-hud{position:absolute;left:clamp(12px,2.3vw,42px);top:118px;z-index:5;
+ display:flex;flex-direction:column;gap:5px;padding:11px 14px;width:204px;
+ background:#08172bde;border:1px solid #60819f7d;border-radius:7px;backdrop-filter:blur(9px);
+ font:800 10px Inter,sans-serif;color:#b8cedb}
+#race-flag{font:900 16px 'Barlow Condensed',sans-serif;color:#5af2ba}
+#race-flag[data-flag="yellow"]{color:#f9db49}
+#race-flag[data-flag="safety-car"]{color:#ffbd50;animation:warningBlink 1s infinite alternate}
+.race-control-hud .warning{color:#ffc857}
+@keyframes warningBlink{from{opacity:1}to{opacity:.6}}
+.tire-dot.intermediate{background:#65c869}.tire-dot.wet{background:#528cef}
+.pit-compounds{flex-wrap:wrap}.pit-compounds .compound-btn{flex:1 1 28%;min-width:68px}
+@media(max-width:980px){.race-control-hud{left:12px;top:77px;width:152px;padding:7px;gap:3px;font-size:8px}#race-flag{font-size:12px}}
+@media(max-width:660px){.race-control-hud{left:7px;top:205px;max-width:127px;font-size:7px}.setup-controls{gap:7px 10px}.setup-controls label{font-size:9px}}
+@media(max-height:600px){.race-control-hud{top:63px;width:145px}}

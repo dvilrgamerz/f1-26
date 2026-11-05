@@ -15,6 +15,9 @@ import {
   stepPlayer, stepAI, getStandings, preventOverlaps, steeringAxis
 } from './physics.js';
 import { estimateGear } from './vehicle-dynamics.js';
+import {normalizeSetup} from './car-setup.js';
+import {createWeather,stepWeather,weatherGrip,weatherLabel} from './weather.js';
+import {createRaceControl,stepRaceControl,reportIncident,reportTrackLimits} from './race-control.js';
 import {createOvertakeState,updateOvertakeStatus} from './overtake.js';
 
 const $ = id => document.getElementById(id);
@@ -60,6 +63,8 @@ let selectedDifficulty = 'pro';
 let selectedHandling = 'balanced';
 let selectedGridSize=11;
 let selectedQuality=mobile?'performance':'quality';
+let selectedWeather='dry';
+let selectedCarSetup=normalizeSetup();
 let selectedCircuitId = 'apex';
 let selectedMode = 'race';
 const DIFFICULTY = {rookie: 0.86, pro: 1, expert: 1.1};
@@ -84,6 +89,9 @@ let aeroRequest = false;
 let overtakeState=createOvertakeState();
 let pit = createPitState();
 let pitRequest = false;
+let weather=createWeather('dry');
+let raceControl=createRaceControl();
+let offTrackDuration=0;
 let audioMuted = false;
 const pressed = { throttle: false, brake: false, left: false, right: false, ers: false, overtake:false };
 const keys = new Set();
@@ -180,6 +188,7 @@ function populateGrid() {
   player.fullName = selectedDriver.name;
   player.team = selected;
   player.number = selectedDriver.number;
+  player.setup={...selectedCarSetup};
   playerModel = createCar(selected, player.number, true);
   playerModel.userData.setCompound(player.compound);
   scene.add(playerModel);
@@ -324,7 +333,7 @@ function hideAllOverlays() {
 }
 
 function setGameplayHUD(visible) {
-  for (const id of ['race-top', 'leaderboard', 'minimap-panel', 'telemetry', 'corner-advisor', 'pit-hud']) {
+  for (const id of ['race-top', 'leaderboard', 'minimap-panel', 'telemetry', 'corner-advisor', 'pit-hud','race-control-hud']) {
     $(id).classList.toggle('hidden', !visible);
   }
   $('touch-controls').classList.toggle('hidden', !visible || !mobile);
@@ -342,6 +351,9 @@ function startRace() {
   hideAllOverlays();
   pit = createPitState();
   overtakeState=createOvertakeState();
+  weather=createWeather(selectedWeather);
+  raceControl=createRaceControl();
+  offTrackDuration=0;
   pitRequest = false;
   track.laps = selectedLaps;
   populateGrid();
@@ -385,6 +397,9 @@ function goToGarage() {
   pitRequest = false;
   pit = createPitState();
   overtakeState=createOvertakeState();
+  raceControl=createRaceControl();
+  weather=createWeather(selectedWeather);
+  offTrackDuration=0;
   setGameplayHUD(false);
   $('menu').classList.remove('hidden');
   populateGrid();
@@ -408,7 +423,9 @@ function finishRace() {
     '<div><small>BEST LAP</small><strong>' + formatTime(bestLap) + '</strong></div>' +
     '<div><small>CONTACTS</small><strong>' + player.collisions + '</strong></div>' +
     '<div><small>PIT STOPS</small><strong>' + pit.stopped + '</strong></div>' +
-    '<div><small>TYRES</small><strong>' + (COMPOUNDS[player.compound]?.label || 'MEDIUM') + '</strong></div>';
+    '<div><small>TYRES</small><strong>' + (COMPOUNDS[player.compound]?.label || 'MEDIUM') + '</strong></div>'+
+    '<div><small>PENALTIES</small><strong>+'+raceControl.penaltySeconds+'s</strong></div>'+
+    '<div><small>CAR DAMAGE</small><strong>'+Math.round(player.damage||0)+'%</strong></div>';
   $('finish-overlay').classList.remove('hidden');
   $('touch-controls').classList.add('hidden');
 }
@@ -545,6 +562,23 @@ function bindControls() {
       populateGrid();
     });
   }
+  for(const button of document.querySelectorAll('[data-weather]')){
+    button.addEventListener('click',()=>{
+      if(phase!=='menu')return;
+      selectedWeather=button.dataset.weather;
+      for(const peer of document.querySelectorAll('[data-weather]')){
+        const yes=peer.dataset.weather===selectedWeather;
+        peer.classList.toggle('selected',yes);peer.setAttribute('aria-pressed',String(yes));
+      }
+    });
+  }
+  for(const slider of document.querySelectorAll('.setup-input')){
+    slider.addEventListener('input',()=>{
+      if(phase!=='menu')return;
+      selectedCarSetup=normalizeSetup({...selectedCarSetup,[slider.dataset.setup]:Number(slider.value)});
+      $(slider.dataset.valueId).textContent=String(selectedCarSetup[slider.dataset.setup]);
+    });
+  }
   for (const button of document.querySelectorAll('[data-handling]')) {
     button.addEventListener('click',()=>{
       if(phase!=='menu')return;
@@ -582,7 +616,7 @@ function bindControls() {
     if (event.code === 'KeyF') toggleAero();
     if (event.code === 'KeyR') resetToTrack();
     if (event.code === 'KeyT') requestPitStop();
-    if (['Digit1','Digit2','Digit3'].includes(event.code)) {
+    if (['Digit1','Digit2','Digit3','Digit4','Digit5'].includes(event.code)) {
       selectCompound(PIT_COMPOUND_ORDER[Number(event.code.slice(-1))-1]);
     }
     if (event.code === 'Enter' && phase === 'menu') startRace();
@@ -631,11 +665,16 @@ function currentInputs() {
     ers: keys.has('ShiftLeft') || keys.has('ShiftRight') || keys.has('KeyE') || pressed.ers,
     aero: aeroRequest,
     overtake: keys.has('KeyO') || pressed.overtake,
-    overtakeEligible: overtakeState.available
+    overtakeEligible: overtakeState.available,
+    setup:selectedCarSetup,
+    wetness:weather.wetness,
+    speedCap:raceControl.flag==='safety-car'?34:Infinity
   };
 }
 
 function raceTick(dt) {
+  stepWeather(weather,dt);
+  stepRaceControl(raceControl,dt);
   const energyEvent=updateOvertakeStatus(overtakeState,player,rivals,track.length);
   if(energyEvent==='available')toast('OVERTAKE UNLOCKED · HOLD O');
   const input = currentInputs();
@@ -659,13 +698,38 @@ function raceTick(dt) {
   } else if (pitEvent === 'release') {
     toast('GREEN LIGHT · PIT STOP COMPLETE · DRIVE OUT');
   }
-  for (const ai of rivals) stepAI(ai, dt, track);
+  const traffic=[player,...rivals];
+  for (const ai of rivals) {
+    stepAI(ai,dt,track,traffic,{
+      grip:weatherGrip(weather,ai.compound),
+      safetyCar:raceControl.flag==='safety-car',
+      enablePits: selectedMode==='race'
+    });
+    if(ai.finished && ai.finishTime===null)ai.finishTime=raceTime+dt;
+  }
   if (pit.status !== 'servicing' && !pit.inLane &&
       preventOverlaps(player, rivals, track, dt) && raceTime - lastCollisionTime > 1.3) {
     lastCollisionTime = raceTime;
-    toast('CONTACT · SPEED LOST');
+    const incident=reportIncident(raceControl,raceTime,Math.max(0,player.damage*.18));
+    toast(incident==='safety-car'?'SAFETY CAR DEPLOYED':'CONTACT · CAR DAMAGE');
   }
-  if (player.justReset) toast('BARRIER IMPACT · STEER BACK OR PRESS R');
+  if (player.justReset && raceTime-lastCollisionTime>1.3) {
+    const incident=reportIncident(raceControl,raceTime,player.speed+7);
+    toast(incident==='safety-car'?'SAFETY CAR · BARRIER INCIDENT':'BARRIER IMPACT · DAMAGE');
+    lastCollisionTime=raceTime;
+  }
+  if(player.offTrack){
+    offTrackDuration+=dt;
+    if(offTrackDuration>.7){
+      const warning=reportTrackLimits(raceControl,raceTime,offTrackDuration);
+      if(warning){
+        toast(warning==='five-second-penalty'?'TRACK LIMITS · +5 SECOND PENALTY':
+          'TRACK LIMIT WARNING '+raceControl.warnings+'/3');
+        offTrackDuration=0;
+      }
+    }
+  }else offTrackDuration=0;
+  player.penaltySeconds=raceControl.penaltySeconds;
   if (player.offTrack) $('track-warning').classList.remove('hidden');
   else $('track-warning').classList.add('hidden');
 
@@ -687,7 +751,10 @@ function raceTick(dt) {
     }
   }
   if (raceTime > lapBannerUntil) $('race-banner').classList.add('hidden');
-  if (player.finished) finishRace();
+  if (player.finished){
+    if(player.finishTime===null)player.finishTime=raceTime;
+    finishRace();
+  }
 }
 
 function updateCars(dt) {
@@ -896,6 +963,18 @@ function updateHUD() {
   $('telemetry-g').textContent = (player.lateralG||0).toFixed(1)+'G';
   $('telemetry-slip').textContent = (player.slip||0) > .4 ? 'SLIP' : 'GRIP';
   $('telemetry-slip').classList.toggle('warning',(player.slip||0)>.4);
+  $('weather-status').textContent=weatherLabel(weather)+' · '+Math.round(weather.wetness*100)+'% WET';
+  $('damage-status').textContent=Math.round(player.damage||0)+'% DAMAGE';
+  $('damage-status').classList.toggle('warning',player.damage>25);
+  $('handling-status').textContent=player.lockup?'FRONT LOCKUP':
+    player.understeer>.5?'UNDERSTEER':player.oversteer>.5?'OVERSTEER':'GRIP OK';
+  $('handling-status').classList.toggle('warning',
+    player.lockup||player.understeer>.5||player.oversteer>.5);
+  $('race-flag').textContent=raceControl.flag==='safety-car'?'SAFETY CAR':
+    raceControl.flag.toUpperCase()+' FLAG';
+  $('race-flag').dataset.flag=raceControl.flag;
+  $('race-penalty').textContent='+'+raceControl.penaltySeconds+'s';
+  $('race-warnings').textContent=String(raceControl.warnings);
   $('rev-fill').style.width = (20 + (player.speed / 98) * 80) + '%';
   $('battery-fill').style.width = player.ers.toFixed(0) + '%';
   $('ers-pct').textContent = Math.round(player.ers) + '%';

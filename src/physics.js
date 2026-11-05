@@ -81,7 +81,7 @@ export function stepPlayer(state, input, dt, track) {
   const offRoadPenalty = onRoad ? 0 : 8.2;
   state.speed = clamp(
     state.speed + (engine + ersBoost - drag - braking - offRoadPenalty) * dt,
-    0, inPitLane ? PIT.speedLimit : 98
+    0, Math.min(inPitLane ? PIT.speedLimit : 98,Number.isFinite(input.speedCap)?input.speedCap:98)
   );
 
   // MANUAL DRIVING: the player's car never inherits the track's steering angle.
