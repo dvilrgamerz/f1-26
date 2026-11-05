@@ -25,7 +25,7 @@ import {createWeather,stepWeather,weatherGrip,weatherLabel} from './weather.js';
 import {createWeatherVFX} from './weather-vfx.js';
 import {createSafetyCar} from './safety-car.js';
 import {createRaceControl,stepRaceControl,reportIncident,reportTrackLimits,
-  classificationWithPenalties} from './race-control.js';
+  addRacePenalty,serveRacePenalty,classificationWithPenalties} from './race-control.js';
 import {createCareerController} from './career-ui.js';
 import {championshipStandings} from './championship.js';
 import {createOvertakeState,updateOvertakeStatus} from './overtake.js';
@@ -813,6 +813,11 @@ function nextQualifyingStep() {
 
 function finishRace() {
   if(selectedMode==='qualifying')return finishQualifyingStage();
+  const tyreRule=checkDryTyreRule(sporting,{isRace:selectedMode==='race'});
+  if(!tyreRule.ok){
+   player.disqualified=true;
+   sayEngineer('Unfortunately the car is disqualified. Both dry tyre compounds were not used in the race.','RACE ENGINEER');
+  }
   if(weekend&&['race','practice'].includes(selectedMode)){
     recordWeekendResult(weekend,weekend.selected,{
       bestLap:Number.isFinite(bestLap)?bestLap:null,time:raceTime,stops:pit.stopped
@@ -840,10 +845,13 @@ function finishRace() {
     $('career-result').classList.add('hidden');
     $('career-next-btn').classList.add('hidden');
   }
-  $('finish-title').textContent = selectedMode === 'practice'?'PRACTICE COMPLETE':
+  $('finish-title').textContent = player.disqualified?'DISQUALIFIED · TYRE RULE':
+    selectedMode === 'practice'?'PRACTICE COMPLETE':
     selectedMode === 'time-trial'?'TIME TRIAL COMPLETE':
     position===1?'RACE WINNER':'P'+position+' · FINISHED';
-  $('finish-message').textContent = ['time-trial','practice'].includes(selectedMode)
+  $('finish-message').textContent = player.disqualified?
+    '2026-inspired dry tyre rule: two different dry compounds required unless intermediate or wet tyres were used.':
+    ['time-trial','practice'].includes(selectedMode)
     ? track.name + ': ' + track.laps + ' timed laps complete. Best: ' + formatTime(bestLap) + '.'
     : position === 1 ? 'You took the chequered flag in first place. Championship drive.'
     : selectedLaps + ' laps complete. Try a cleaner racing line and use ERS on the straights.';
@@ -1288,6 +1296,8 @@ function raceTick(dt) {
     }
   }
   let pitEvent = null;
+  const wasInPitLane=pit.inLane;
+  const speedBeforePitEntry=player.speed;
   if (pit.status === 'servicing') {
     // Mechanics do the servicing; no car steering/throttle input is applied.
     pitEvent = stepPitStop(pit, player, dt, track.length);
@@ -1299,12 +1309,30 @@ function raceTick(dt) {
         canBeginPitStop(pit,player,track.length)));
     pitRequest = false;
   }
+  if(selectedMode==='race'&&checkPitEntrySpeed(sporting,{
+    entered:!wasInPitLane&&pit.inLane,
+    speedMps:speedBeforePitEntry,limitMps:PIT.speedLimit
+  })){
+    addRacePenalty(raceControl,5,'PIT LANE SPEEDING');
+    sayEngineer('Five second penalty for speeding in the pit lane. Serve it at your next stop.','RACE ENGINEER');
+    toast('PIT LANE SPEEDING · +5 SECONDS');
+  }
+  if (pitEvent === 'penalty-served') {
+    serveRacePenalty(raceControl,pit.penaltyHoldServed);
+    pit.penaltyHoldServed=0;
+    sayEngineer('Penalty served. Crew can work on the car now.','RACE ENGINEER');
+  }
   if (pitEvent === 'started') {
+    pit.penaltyHoldRemaining=raceControl.pendingServiceSeconds||0;
+    pit.penaltyHoldServed=0;
+    if(pit.penaltyHoldRemaining>0)
+      sayEngineer('Stop the car. Penalty hold first. Mechanics must wait.','RACE ENGINEER');
     if(autoPitActive(autoPit))autoPit.phase='service';
     player.overtakeActive=false;
     aeroRequest = false;
     toast('PIT STOP · CREW MOVING · CHANGING FOUR TYRES');
   } else if (pitEvent === 'tires-changed') {
+    if(selectedMode==='race')recordCompoundUse(sporting,player.compound);
     playerModel.userData.setCompound(player.compound);
     toast(COMPOUNDS[player.compound].label + ' TYRES FITTED');
   } else if (pitEvent === 'release') {
@@ -1344,7 +1372,7 @@ function raceTick(dt) {
       const warning=reportTrackLimits(raceControl,raceTime,offTrackDuration);
       if(warning){
         toast(warning==='five-second-penalty'?'TRACK LIMITS · +5 SECOND PENALTY':
-          'TRACK LIMIT WARNING '+raceControl.warnings+'/3');
+          'TRACK LIMIT WARNING '+raceControl.warnings+'/4');
         offTrackDuration=0;
       }
     }
@@ -1598,6 +1626,10 @@ function updateHUD() {
   $('race-flag').dataset.flag=raceControl.flag;
   $('race-penalty').textContent='+'+raceControl.penaltySeconds+'s';
   $('race-warnings').textContent=String(raceControl.warnings);
+  $('rule-status').textContent=raceControl.pendingServiceSeconds>0?
+    ' · SERVE '+raceControl.pendingServiceSeconds.toFixed(1)+'s AT NEXT PIT':
+    selectedMode==='race'&&!checkDryTyreRule(sporting).ok?
+      ' · CHANGE DRY COMPOUND BEFORE FINISH':' · STEWARDS OK';
   $('rev-fill').style.width=Math.min(100,(player.engineRpm||3500)/14700*100)+'%';
   $('battery-fill').style.width = player.ers.toFixed(0) + '%';
   $('ers-pct').textContent = Math.round(player.ers) + '%';
@@ -1658,12 +1690,15 @@ function updatePitHUD() {
     : allowed ? 'BOX NOW · PRESS T'
     : pit.inLane ? 'PIT LANE · 80 KM/H'
     : (d >= PIT.entryStart - 100 && d < PIT.entryStart ? 'PIT ENTRY AHEAD' : 'ON TRACK');
-  $('pit-status').textContent = readyText;
+  $('pit-status').textContent = pit.penaltyHoldRemaining>0?
+    'PENALTY HOLD · NO CREW':readyText;
   $('pit-status').classList.toggle('ready', allowed || pit.status === 'release');
   $('pit-current').textContent = COMPOUNDS[player.compound]?.label || 'MEDIUM';
   $('pit-wear').textContent = Math.floor(player.tireWear) + '%';
   $('pit-stops').textContent = String(pit.stopped);
-  $('pit-time').textContent = active ? pit.elapsed.toFixed(2) + 's' :
+  $('pit-time').textContent = pit.penaltyHoldRemaining>0?
+    'HOLD '+pit.penaltyHoldRemaining.toFixed(1)+'s':
+    active ? pit.elapsed.toFixed(2) + 's' :
     pit.lastStopTime !== null ? pit.lastStopTime.toFixed(2) + 's' : '—';
   $('pit-progress-fill').style.width = active ? (pit.elapsed/PIT.serviceTime*100).toFixed(1) + '%' : '0%';
   $('pit-stop-btn').disabled = !allowed;
@@ -1837,6 +1872,7 @@ if(import.meta.env.DEV && new URLSearchParams(location.search).has('pitSmoke')) 
       phase,mode:selectedMode,selectedGridSize,rivalCount:rivals.length,
        weekendSession:weekend?.selected??null,weekendStatus:weekend?.status??null,
        startingCompound:selectedStartCompound,ruleCompounds:sporting.usedCompounds,
+       pendingPenalty:raceControl.pendingServiceSeconds,disqualified:player?.disqualified||false,
       selectedRaceLength,selectedLaps,raceLaps:track.laps,
       completedLaps,lapTimes:lapTimes.length,
       gearboxMode:selectedGearbox,gear:player?.gear,engineRpm:player?.engineRpm,revLimiter:player?.revLimiter,
