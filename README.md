@@ -144,3 +144,7 @@ Choose **PRACTICE** for solo circuit preparation and personal records. **QUALIFY
 Select any of the 2026 driver's names and choose **START NEW CHAMPIONSHIP** in the menu. Career mode races against all **21 AI rivals** over the four **original** game circuits, five laps each. The top ten earn Grand Prix points (25,18,15,12,10,8,6,4,2,1). Both driver and constructor standings accumulate across rounds. You earn fictional garage credits and can buy up to three levels of aero, engine, handling and reliability upgrades.
 
 After a race, click **NEXT CHAMPIONSHIP ROUND**, or enter the garage to spend credits before resuming with **CONTINUE SAVED SEASON**. Progress is kept in browser localStorage when enabled, not in a cloud account. Starting a new championship asks before overwriting an unfinished save. Credits are imaginary and never involve real purchases. This four-event mini-season is not the official Formula 1 calendar.
+
+### Weather visuals
+
+Rain is drawn as a deterministic animated 3D streak field around the car, with progressive wet sky/fog tinting. The effect has a reduced particle count on phones. This is an original lightweight effect, not physical water simulation or high-budget volumetric weather.

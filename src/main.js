@@ -18,6 +18,7 @@ import { estimateGear } from './vehicle-dynamics.js';
 import {normalizeSetup} from './car-setup.js';
 import {createQualifying,completeQualifyingStage,startingOrder,QUALIFYING_STAGES} from './qualifying.js';
 import {createWeather,stepWeather,weatherGrip,weatherLabel} from './weather.js';
+import {createWeatherVFX} from './weather-vfx.js';
 import {createRaceControl,stepRaceControl,reportIncident,reportTrackLimits,
   classificationWithPenalties} from './race-control.js';
 import {createCareerController} from './career-ui.js';
@@ -58,6 +59,7 @@ let trackWorld = new THREE.Group();
 scene.add(trackWorld);
 let track = createCircuit(trackWorld, 'apex');
 let pitCrew = createPitCrew(trackWorld, track);
+const weatherVFX=createWeatherVFX(scene,{mobile});
 
 let teamIndex = 0;
 let driverIndex = 1; // Default Ferrari / Hamilton; user may select any 2026 driver.
@@ -1292,6 +1294,7 @@ function animate(stamp) {
   if (phase !== 'paused') {
     updateCars(phase === 'racing' ? dt : 0);
     trackWorld.userData.animate?.(tick);
+    weatherVFX.update(tick,playerModel,track,weather.wetness);
     pitCrew.update(pit, tick);
     updateCamera(dt, tick);
   }
