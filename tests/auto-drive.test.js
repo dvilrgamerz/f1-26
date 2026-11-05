@@ -107,3 +107,39 @@ test('Auto Drive holds gap during yellow / safety car without overtaking',()=>{
  assert.equal(yellow.ers,false);
  assert.equal(yellow.overtake,false);
 });
+
+test('Auto Drive begins an overtake early without rear-ending a slower rival',()=>{
+ const car=createDriverState(200,0);Object.assign(car,{number:44,speed:68,ers:85});
+ const rival={...createDriverState(310,0),number:2,speed:35};
+ const input=computeAutoDriveInputs(car,track,[rival],{overtakeEligible:true});
+ assert.equal(input.mode,'passing');
+ assert.ok(Math.abs(input.targetOffset)>4,'must plan a full passing lane');
+ assert.equal(input.overtake,false,'do not boost until lateral clearance');
+ assert.ok(input.targetSpeed<=94);
+});
+test('Auto Drive refuses to merge through an occupied passing corridor',()=>{
+ const car=createDriverState(200,0);Object.assign(car,{number:44,speed:65});
+ const leader={...createDriverState(285,0),number:2,speed:35};
+ const left={...createDriverState(210,-3),number:3,speed:60};
+ const right={...createDriverState(214,3),number:4,speed:60};
+ const input=computeAutoDriveInputs(car,track,[leader,left,right]);
+ assert.notEqual(input.mode,'passing');
+ assert.ok(Math.abs(input.targetOffset)<1,'hold lane while boxed in');
+});
+test('Auto Drive keeps distance from a closing car until physically alongside',()=>{
+ const car=createDriverState(200,0);Object.assign(car,{number:44,speed:66});
+ const rival={...createDriverState(218,0),number:2,speed:27};
+ const input=computeAutoDriveInputs(car,track,[rival]);
+ assert.ok(input.targetSpeed<40,'close following must slow down even if pass queued');
+ assert.equal(input.overtake,false);
+});
+test('Auto Drive will not pass under yellow or safety-car conditions',()=>{
+ const car=createDriverState(200,0);Object.assign(car,{number:44,speed:65});
+ const rival={...createDriverState(270,0),number:2,speed:25};
+ for(const flags of [{yellowFlag:true},{safetyCar:true}]){
+  const input=computeAutoDriveInputs(car,track,[rival],flags);
+  assert.notEqual(input.mode,'passing');
+  assert.equal(input.overtake,false);
+  assert.equal(car.autoPass,null);
+ }
+});
