@@ -59,7 +59,7 @@ export function computeAutoDriveInputs(player,track,traffic=[],conditions={}){
    };
    let pass=player.autoPass;
    let targetCar=pass&&cars.find(car=>car.number===pass.number);
-   if(pass && (!targetCar || gapTo(targetCar)<-20 ||
+   if(pass && (!targetCar || gapTo(targetCar)<-17 ||
       (gapTo(targetCar)>175 && Math.abs(player.offset-pass.lane)<1))){
      player.autoPass=null;pass=null;targetCar=null;
    }
