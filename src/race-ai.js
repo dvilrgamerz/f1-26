@@ -38,11 +38,20 @@ export function computeAIDecision(ai,traffic,track,conditions={}){
   const lateralGap=Math.abs((ahead.offset||0)-(ai.offset||0));
   const faster=(ai.maxSpeed||75)>(ahead.maxSpeed||70)*.98;
   if(gap<29&&lateralGap<3.9){
-   const side=((ai.number||0)%2?1:-1);
-   const bestSide=(ai.offset||0)>0?-1:1;
-   const direction= Math.abs(target+side*3.5)<=half ? side:bestSide;
-   const proposed=clamp((ahead.offset||0)+direction*4.9,-half,half);
-   if(!blockedMerge(proposed,ahead)){
+   // Pass to the side we are ALREADY on first. Crossing through the
+   // rival's present lane when only metres behind causes sideswipes.
+   const lateral=(ai.offset||0)-(ahead.offset||0);
+   const preferred=lateral<-.75?-1:lateral>.75?1:
+      ((ai.number||0)%2?1:-1);
+   let proposed=null;
+   for(const side of [preferred,-preferred]){
+     const lane=clamp((ahead.offset||0)+side*4.9,-half,half);
+     if(Math.abs(lane-(ahead.offset||0))<4.3)continue;
+     if(blockedMerge(lane,ahead))continue;
+     proposed=lane;
+     break;
+   }
+   if(proposed!==null){
      target=proposed;
      mode=faster?'overtaking':'avoiding';
    }else{

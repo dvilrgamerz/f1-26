@@ -50,3 +50,12 @@ test('rival AI still plans an overtake when both lanes are clear',()=>{
  assert.ok(Math.abs(decision.targetOffset-car.offset)>3,'must use a clear lane');
  assert.ok(['overtaking','avoiding'].includes(decision.mode));
 });
+
+test('rival AI overtakes on its existing side instead of crossing the leading car',()=>{
+ const car={distance:1048.3,offset:-2.9,lane:-4.5,speed:46.6,maxSpeed:80,number:1};
+ const player={distance:1052.2,offset:-.5,speed:40.6,number:44};
+ const decision=computeAIDecision(car,[car,player],track);
+ assert.equal(decision.mode,'overtaking');
+ assert.ok(decision.targetOffset<car.offset,
+  'AI behind left of player must pass left, not merge across player');
+});
