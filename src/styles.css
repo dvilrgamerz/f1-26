@@ -257,3 +257,19 @@
  .manual-shift-controls{right:8px;bottom:170px;gap:5px}
  .manual-shift-controls button{min-width:61px;min-height:44px;font-size:12px}
 }
+
+/* Auto Drive != auto gearbox. Always keep the driver takeover switch visible
+   during racing, including on smaller touchscreen layouts. */
+.drive-toggle{border:1px solid #9fc0d780;background:#122940e8;color:#dbf0ff;
+  border-radius:6px;font:900 10px Inter,sans-serif;letter-spacing:.3px;
+  min-height:38px;padding:0 11px;white-space:nowrap;touch-action:manipulation}
+.drive-toggle.auto-active{background:#1a6653ed;border-color:#7bffc5;color:#eafff3;
+  box-shadow:0 0 15px #2adf8e42}
+.drive-status{font:900 9px/1.15 Inter,sans-serif;letter-spacing:.3px;color:#adc4d6;
+  white-space:nowrap}
+.drive-status.auto-active{color:#8affc6}
+@media(max-width:660px){
+  .drive-toggle{font-size:8px;min-height:32px;padding:0 5px;max-width:105px}
+  .drive-status{font-size:7px;white-space:normal}
+  .header-actions{align-items:center}
+}

@@ -15,6 +15,7 @@ import {
   stepPlayer, stepAI, getStandings, preventOverlaps, steeringAxis
 } from './physics.js';
 import {shiftGear,stepGearbox} from './gearbox.js';
+import {computeAutoDriveInputs,isHumanDriveOverride} from './auto-drive.js';
 import {normalizeSetup} from './car-setup.js';
 import {createQualifying,completeQualifyingStage,startingOrder,QUALIFYING_STAGES} from './qualifying.js';
 import {createWeather,stepWeather,weatherGrip,weatherLabel} from './weather.js';
@@ -70,6 +71,8 @@ let selectedLaps = 3;
 let selectedDifficulty = 'pro';
 let selectedHandling = 'balanced';
 let selectedGearbox='automatic';
+let selectedDriveMode='manual';
+let lastAutoInput=null;
 let selectedGridSize=11;
 let selectedQuality=mobile?'performance':'quality';
 let selectedWeather='dry';
@@ -372,6 +375,7 @@ function setGameplayHUD(visible) {
   }
   $('touch-controls').classList.toggle('hidden', !visible || !mobile);
   syncGearboxUI();
+  syncDriveModeUI();
   $('pause-btn').disabled = !visible;
 }
 
@@ -387,10 +391,48 @@ function syncGearboxUI(){
   $('manual-shift-controls').classList.toggle('hidden',
     !mobile||selectedGearbox!=='manual'||(phase!=='racing'&&phase!=='countdown'));
 }
+function syncDriveModeUI(){
+  for(const button of document.querySelectorAll('[data-drive-mode]')){
+    const active=button.dataset.driveMode===selectedDriveMode;
+    button.classList.toggle('selected',active);
+    button.setAttribute('aria-pressed',String(active));
+  }
+  const auto=selectedDriveMode==='auto';
+  const toggle=$('drive-toggle');
+  toggle.textContent=auto?'AUTO DRIVE ON':'MANUAL DRIVE';
+  toggle.setAttribute('aria-pressed',String(auto));
+  toggle.setAttribute('aria-label',auto?
+    'Auto Drive enabled. Click or press V to drive manually.':
+    'Manual Drive enabled. Click or press V to enable Auto Drive.');
+  toggle.classList.toggle('auto-active',auto);
+  toggle.classList.toggle('hidden',phase==='menu'||phase==='finished'||phase==='qualifying-results');
+  $('drive-status').textContent=auto?'AUTO STEERING + PEDALS':'YOU ARE DRIVING';
+  $('drive-status').classList.toggle('auto-active',auto);
+}
+function setDriveMode(mode){
+  if(!['auto','manual'].includes(mode))return;
+  if(!['menu','racing','countdown'].includes(phase))return;
+  if(mode==='auto'&&phase==='racing'&&(pit.inLane||pit.status==='servicing')){
+    toast('AUTO DRIVE UNAVAILABLE IN PIT LANE');
+    return;
+  }
+  if(mode==='auto'&&selectedGearbox!=='automatic')setGearboxMode('automatic');
+  selectedDriveMode=mode;
+  lastAutoInput=null;
+  syncDriveModeUI();
+  if(phase==='racing')toast(mode==='auto'?
+    'AUTO DRIVE ON · PRESS STEER OR PEDAL TO TAKE OVER':
+    'MANUAL DRIVE · YOU HAVE CONTROL');
+}
 function setGearboxMode(mode){
   if(!['automatic','manual'].includes(mode))return;
   if(!['menu','racing','countdown'].includes(phase))return;
   selectedGearbox=mode;
+  if(mode==='manual'&&selectedDriveMode==='auto'){
+    selectedDriveMode='manual';
+    lastAutoInput=null;
+    syncDriveModeUI();
+  }
   if(player)stepGearbox(player,mode);
   syncGearboxUI();
 }
@@ -729,6 +771,11 @@ function bindControls() {
   for(const button of document.querySelectorAll('[data-gearbox]')){
     button.addEventListener('click',()=>setGearboxMode(button.dataset.gearbox));
   }
+  for(const button of document.querySelectorAll('[data-drive-mode]')){
+    button.addEventListener('click',()=>setDriveMode(button.dataset.driveMode));
+  }
+  $('drive-toggle').addEventListener('click',()=>setDriveMode(
+    selectedDriveMode==='auto'?'manual':'auto'));
   $('gear-up-btn').addEventListener('click',()=>requestGearShift(1));
   $('gear-down-btn').addEventListener('click',()=>requestGearShift(-1));
   for(const button of document.querySelectorAll('[data-grid]')){
@@ -828,6 +875,8 @@ function bindControls() {
     if (event.code === 'KeyF') toggleAero();
     if (event.code === 'KeyR') resetToTrack();
     if (event.code === 'KeyT') requestPitStop();
+    if (event.code === 'KeyV')setDriveMode(
+      selectedDriveMode==='auto'?'manual':'auto');
     if (event.code === 'KeyG')setGearboxMode(
       selectedGearbox==='automatic'?'manual':'automatic');
     if (event.code === 'KeyX'||event.code === 'BracketRight')requestGearShift(1);
@@ -847,6 +896,8 @@ function bindControls() {
     button.addEventListener('pointerdown', event => {
       if (phase !== 'racing') return;
       event.preventDefault();
+      if(['left','right','throttle','brake'].includes(action)&&selectedDriveMode==='auto')
+        setDriveMode('manual');
       if (action === 'aero') {
         toggleAero();
         return;
@@ -895,12 +946,23 @@ function raceTick(dt) {
   const energyEvent=updateOvertakeStatus(overtakeState,player,rivals,track.length);
   if(energyEvent==='available')toast('OVERTAKE UNLOCKED · HOLD O');
   const input = currentInputs();
+  if(selectedDriveMode==='auto'&&pit.status!=='servicing'){
+    if(isHumanDriveOverride(keys,pressed)){
+      setDriveMode('manual');
+    }else{
+      lastAutoInput=computeAutoDriveInputs(player,track,rivals,{
+        handling:selectedHandling,wetness:weather.wetness,
+        safetyCar:raceControl.flag==='safety-car',pitLane:pit.inLane
+      });
+      Object.assign(input,lastAutoInput);
+    }
+  }
   let pitEvent = null;
   if (pit.status === 'servicing') {
     // Mechanics do the servicing; no car steering/throttle input is applied.
     pitEvent = stepPitStop(pit, player, dt, track.length);
   } else {
-    // Full manual driving all the way into the bay and back out.
+    // Both drive modes use the real player physics; only input origin changes.
     stepPlayer(player, input, dt, track);
     pitEvent = stepPitStop(pit, player, dt, track.length, pitRequest);
     pitRequest = false;
@@ -1207,7 +1269,7 @@ function updateHUD() {
   indicator.classList.toggle('on', player.aeroOpen);
   $('surface-status').textContent = pit.inLane ? 'PIT · 80' : player.offTrack ? 'GRAVEL' : 'TRACK';
   $('surface-status').style.color = pit.inLane ? '#ffe172' : player.offTrack ? '#ffd34d' : '#b1c0ce';
-  const steering = currentInputs().steer;
+  const steering = selectedDriveMode==='auto'?player.steer:currentInputs().steer;
   $('steering-indicator').textContent = steering < 0 ? '← LEFT' : steering > 0 ? 'RIGHT →' : 'STRAIGHT';
   $('steering-indicator').dataset.direction = steering < 0 ? 'left' : steering > 0 ? 'right' : 'straight';
   // Driving advisor uses curvature and grip but never changes controls.
@@ -1362,7 +1424,9 @@ function animate(stamp) {
     pitCrew.update(pit, tick);
     updateCamera(dt, tick);
   }
-  engine.update(player?.speed || 0,currentInputs().throttle,player?.engineRpm||0);
+  engine.update(player?.speed || 0,
+    selectedDriveMode==='auto' ? !!player?.throttleLevel : currentInputs().throttle,
+    player?.engineRpm||0);
   hudAccumulator += dt;
   if (hudAccumulator >= 0.1) {
     hudAccumulator = 0;
@@ -1406,6 +1470,8 @@ if(import.meta.env.DEV && new URLSearchParams(location.search).has('pitSmoke')) 
     details(){return {
       phase,mode:selectedMode,selectedGridSize,rivalCount:rivals.length,
       gearboxMode:selectedGearbox,gear:player?.gear,engineRpm:player?.engineRpm,revLimiter:player?.revLimiter,
+      driveMode:selectedDriveMode,autoDriveInput:lastAutoInput,
+      playerDistance:player?.distance,playerOffset:player?.offset,playerSpeed:player?.speed,
       weather:weather.wetness,weatherMode:weather.mode,
       selectedSetup:selectedCarSetup,carSetup:player.setup,
       damage:player.damage,flag:raceControl.flag,safetyCarVisible:safetyCar.group.visible,

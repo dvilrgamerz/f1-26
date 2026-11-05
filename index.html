@@ -22,6 +22,7 @@
         <div><small>BEST LAP</small><strong id="best-lap">—</strong></div>
       </div>
       <div class="header-actions">
+        <button type="button" id="drive-toggle" class="drive-toggle hidden" aria-pressed="false" aria-label="Manual Drive enabled. Click or press V to enable Auto Drive.">MANUAL DRIVE</button>
         <button id="camera-btn" class="icon-button" aria-label="Switch camera" title="Switch camera (C)">CAM</button>
         <button id="sound-btn" class="icon-button" aria-label="Toggle audio" title="Toggle engine sound (M)">SND</button>
         <button id="pause-btn" class="icon-button" aria-label="Pause game" title="Pause (P)">Ⅱ</button>
@@ -70,6 +71,11 @@
             <span>DRIVING</span>
             <button type="button" class="option-btn selected" data-handling="balanced" aria-pressed="true">BALANCED</button>
             <button type="button" class="option-btn" data-handling="precision" aria-pressed="false">PRECISION</button>
+          </div>
+          <div class="option-set" role="group" aria-label="Driving control mode">
+            <span>WHO DRIVES?</span>
+            <button type="button" class="option-btn selected" data-drive-mode="manual" aria-pressed="true">MANUAL DRIVE</button>
+            <button type="button" class="option-btn" data-drive-mode="auto" aria-pressed="false">AUTO DRIVE</button>
           </div>
           <div class="option-set" role="group" aria-label="Transmission choice">
             <span>GEARBOX</span>
@@ -125,7 +131,7 @@
           <div class="menu-facts"><span>11 REAL TEAM NAMES</span><span>22 DRIVER OPTIONS</span><span>4 CIRCUITS</span><span>MANUAL DRIVING</span></div>
           <button id="start-btn" class="primary-button">START RACE <span>→</span></button>
         </div>
-        <div class="controls-help"><strong>KEYBOARD:</strong> W/↑ accelerate · S/↓ brake · A/D steer · Shift BOOST · F ACTIVE AERO · O OVERTAKE · C camera · P pause · R reset · T pit stop · 1/2/3 tire choice · G gearbox mode · Z shift down · X shift up. <strong>MOBILE:</strong> manual shift paddles.</div>
+        <div class="controls-help"><strong>KEYBOARD:</strong> W/↑ accelerate · S/↓ brake · A/D steer · Shift BOOST · F ACTIVE AERO · O OVERTAKE · C camera · P pause · R reset · T pit stop · 1/2/3 tire choice · G gearbox mode · Z shift down · X shift up · V Auto/Manual Drive. <strong>MOBILE:</strong> tap the drive-mode switch; steering or pedals return to Manual Drive. Manual gearbox paddles remain available.</div>
       </div>
     </section>
 
@@ -175,7 +181,7 @@
     </aside>
 
     <div id="telemetry" class="telemetry hidden">
-      <div class="telemetry-left"><span class="hud-label">ACTIVE AERO</span><strong id="aero-indicator">CORNER</strong><span class="hud-label">OVERTAKE</span><strong id="overtake-indicator">LOCKED</strong><span class="hud-label">ENERGY STORE</span><div class="battery"><div id="battery-fill"></div></div><span id="ers-pct">100%</span></div>
+      <div class="telemetry-left"><span id="drive-status" class="drive-status">YOU ARE DRIVING</span><span class="hud-label">ACTIVE AERO</span><strong id="aero-indicator">CORNER</strong><span class="hud-label">OVERTAKE</span><strong id="overtake-indicator">LOCKED</strong><span class="hud-label">ENERGY STORE</span><div class="battery"><div id="battery-fill"></div></div><span id="ers-pct">100%</span></div>
       <div class="speed-wrap"><span class="hud-label">SPEED</span><div><span id="speed">000</span><span class="speed-unit">KM/H</span></div><div class="rev-meter"><div id="rev-fill"></div></div></div>
       <div class="gear-wrap"><span class="hud-label">GEAR</span><strong id="gear">1</strong><button type="button" id="gearbox-toggle" aria-label="Gearbox automatic. Click or press G to switch.">AUTO</button><span id="surface-status">TRACK</span><span id="steering-indicator" data-direction="straight">STRAIGHT</span></div>
       <div class="driver-telemetry"><span>GRIP <b id="telemetry-grip">100%</b></span><span>TYRE <b id="telemetry-tire-temp">85°C</b></span><span>LOAD <b id="telemetry-g">0.0G</b></span><span id="telemetry-slip">GRIP</span></div>

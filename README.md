@@ -205,3 +205,25 @@ Both modes keep steering, acceleration and braking entirely under your control.
   All engine/gear thresholds are **fictional game balance**, not real 2026
   F1 gear ratios or torque specifications.
 
+
+## V4.7 Auto Drive versus Manual Drive (separate from gearbox)
+
+In the team-selection menu, **WHO DRIVES?** offers **MANUAL DRIVE** (default) or
+**AUTO DRIVE**. This is a separate setting from the eight-speed
+**AUTOMATIC / MANUAL gearbox**:
+
+- **Manual Drive:** you steer, accelerate, and brake as before.
+- **Auto Drive:** an arcade controller steers toward the race track, brakes
+  ahead of corners, accelerates on straights, adjusts to rain and tire grip,
+  and responds to nearby traffic. It controls the *same vehicle physics*
+  as human driving. Auto Drive uses the automatic gearbox.
+- Tap **MANUAL DRIVE / AUTO DRIVE** in the top HUD or press **V** on
+  desktop to toggle during a race.
+- Pressing any player **steering, throttle or brake** input immediately
+  switches back to Manual Drive so you can take over at any moment.
+- **Manual pit stops:** Auto Drive follows the circuit, but does not
+  navigate the pit lane, plan or perform pit stops. Take over manually for
+  pit entry, stopping, tire changes and exit.
+- Auto Drive is a simplified circuit-following game controller; it cannot
+  guarantee zero collisions, perfect lap times or competition-level AI.
+
