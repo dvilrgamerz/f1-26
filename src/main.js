@@ -1052,11 +1052,13 @@ function raceTick(dt) {
   const energyEvent=updateOvertakeStatus(overtakeState,player,rivals,track.length);
   if(energyEvent==='available')toast('OVERTAKE UNLOCKED · HOLD O');
   const input = currentInputs();
-  // Auto Drive can optionally plan one strategic pit stop during a GP.
+  // Plan a single automatic GP pit stop during lap two, not lap one.
+  // This preserves an uninterrupted flying first lap and avoids pit stops
+  // being queued seconds after the start of a short three-lap race.
   if(autoPitStrategy && !autoPitStrategyTriggered &&
      !autoPitActive(autoPit) && selectedDriveMode==='auto' &&
      selectedMode==='race' && selectedLaps>=3 && pit.stopped===0 &&
-     player.distance>track.length*.38){
+     player.distance>track.length*1.38){
     requestAutoPit('strategy');
   }
   if(autoPitActive(autoPit)&&pit.status!=='servicing'&&

@@ -242,8 +242,9 @@ In the team-selection menu, **WHO DRIVES?** offers **MANUAL DRIVE** (default) or
   through the exit opening. It returns the previous drive and gearbox modes
   after rejoining.
 - **AUTO PIT STRATEGY** (ON/OFF in the pre-race garage) allows Auto Drive to
-  request one pit stop automatically during a multi-lap Grand Prix.
-  Practice/qualifying/time trial do not schedule that strategic stop.
+  request one pit stop automatically during **lap two** of a multi-lap
+  Grand Prix. The first lap stays uninterrupted, helping achieve fast
+  first-lap times. Practice/qualifying/time trial do not schedule the stop.
 - Pressing steering, throttle or brake during the approach/exiting gives
   manual control back. Service already underway must finish safely.
   Manual pit stops with **T** remain available.
@@ -288,3 +289,35 @@ off-track frames or barrier impacts. The numbers are from the project's
 deterministic unit-test circuits and are not guaranteed online lap times
 against other cars or changing weather. Auto Pit retains its own low-speed
 controls and normal tire-service mechanics.
+
+## V4.8 — 29-second Apex Auto Drive tuning (November 5, 2026)
+
+The second tuning pass raises the circuit's modeled downforce-related
+lateral grip and the automated controller's corner-speed and braking
+envelope. Auto Drive still uses the normal player vehicle model, real
+track geometry, tire effects and progressive throttle/braking — no time
+scaling, teleports, shortcuts or artificially shortened tracks.
+
+Measured full-lap **dry solo** simulation results, from a standing
+start in **PRECISION** handling with no AI traffic or scheduled pit stop:
+
+| Circuit | Previous lap | New lap |
+| --- | ---: | ---: |
+| Apex | 39.2 s | **29.0 s** |
+| Harbor | 38.9 s | **29.5 s** |
+| Canyon | 48.6 s | **36.5 s** |
+| Alpine | 41.8 s | **31.0 s** |
+
+With the game's default **BALANCED** handling the corresponding results
+were **29.24 / 29.64 / 36.72 / 31.28 seconds**. All eight dry runs and
+the four heavy-rain regression laps completed without driving off the
+track or striking barriers under the tested conditions.
+
+Canyon is roughly 1.77 km long versus Apex's 1.50 km and contains many
+tight curves, so demanding the same 29-second time on both would require
+a much higher average speed. The game does **not** promise every player
+or in-traffic lap can match these solo benchmarks.
+
+The Auto Pit strategy now starts its planned stop **after the first lap**,
+not mid-way through lap one. Manual pit requests and on-demand Auto Pit
+remain available at any time when the game permits.

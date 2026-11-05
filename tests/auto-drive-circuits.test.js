@@ -58,9 +58,11 @@ for(const profile of CIRCUITS){
    assert.equal(offroad,0,'stay on paved circuit '+diag);
    assert.ok(maxAbsOffset<3.0,'hold a tidy racing line '+diag);
    assert.ok(brakeTransitions<80,'avoid rapid on/off brake chatter '+diag);
-   const baselineSeconds={apex:42.8,harbor:42.3,canyon:52.8,alpine:45.3};
-   assert.ok(elapsed<baselineSeconds[profile.id]*.97,
-     'beat measured previous controller lap time by at least 3% '+diag);
+   // Deterministic target lap budgets on the real, unshortened circuits.
+   // The longer canyon circuit is necessarily slower than Apex in this game.
+   const expectedMax={apex:29.8,harbor:30.3,canyon:37.5,alpine:32.0};
+   assert.ok(elapsed<=expectedMax[profile.id],
+     'meet high-performance Auto Drive lap target '+diag);
    assert.ok(maxSpeed>20,'accelerate at racing speeds '+diag);
  });
 }
@@ -105,5 +107,8 @@ for(const profile of CIRCUITS){
    assert.ok(completed,'balanced mode should finish lap: '+JSON.stringify(summary));
    assert.equal(hits,0,'balanced mode barrier collisions: '+JSON.stringify(summary));
    assert.equal(offroad,0,'balanced mode leaves track: '+JSON.stringify(summary));
+   const expectedMax={apex:30.0,harbor:30.5,canyon:38.0,alpine:32.0};
+   assert.ok(elapsed<=expectedMax[profile.id],
+     'balanced handling should remain fast: '+JSON.stringify(summary));
  });
 }
