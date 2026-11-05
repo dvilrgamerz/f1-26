@@ -224,9 +224,9 @@ In the team-selection menu, **WHO DRIVES?** offers **MANUAL DRIVE** (default) or
   desktop to toggle during a race.
 - Pressing any player **steering, throttle or brake** input immediately
   switches back to Manual Drive so you can take over at any moment.
-- **Manual pit stops:** Auto Drive follows the circuit, but does not
-  navigate the pit lane, plan or perform pit stops. Take over manually for
-  pit entry, stopping, tire changes and exit.
+- **Pit stops:** Auto Drive can perform a complete pit stop using the
+  separate **AUTO PIT STOP** request (Q) or the optional strategy setting.
+  The manual **T** pit-stop workflow also remains available.
 - Auto Drive is a simplified circuit-following game controller; it cannot
   guarantee zero collisions, perfect lap times or competition-level AI.
 
@@ -261,7 +261,30 @@ tire lateral grip still constrains sharp high-speed turns. The car will run
 wide if you turn too sharply without slowing down.
 
 The improved Auto Drive controller targets higher straight-line speed when
-the circuit permits (up to roughly 320 km/h as a speed *target*, not a
+the circuit permits (up to about **338 km/h as an internal target**, not a
 guaranteed achievable speed). It still brakes for corners, tire grip,
 weather and traffic. Tests exercise physical steering and a complete
 driving lap on all four original circuit splines.
+
+### Auto Drive 2026-11-05 performance tuning
+
+Auto Drive now uses proportional AI throttle and brake inputs, rather than
+oscillating between all-or-nothing acceleration and braking. Driver-operated
+keyboard/pedal controls remain unchanged. It also uses a higher tire-grip
+cornering speed envelope and deploys limited ERS on appropriate straights,
+while preserving energy reserves.
+
+Measured deterministic single-lap test results, **not live website telemetry**:
+
+| Circuit | Previous lap | Updated lap | Brake transitions, before → after |
+| --- | ---: | ---: | ---: |
+| Apex | 42.8 s | 39.2 s | 174 → 51 |
+| Harbor | 42.3 s | 38.9 s | 163 → 43 |
+| Canyon | 52.8 s | 48.6 s | 243 → 39 |
+| Alpine | 45.3 s | 41.8 s | 186 → 37 |
+
+The controller completed all four dry and heavy-rain test laps without
+off-track frames or barrier impacts. The numbers are from the project's
+deterministic unit-test circuits and are not guaranteed online lap times
+against other cars or changing weather. Auto Pit retains its own low-speed
+controls and normal tire-service mechanics.
