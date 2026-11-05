@@ -1,0 +1,67 @@
+name: Deploy F1 26 live demo
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/deploy-pages.yml'
+      - 'index.html'
+      - 'src/**'
+      - 'vite.config.js'
+      - 'package.json'
+      - 'public/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: f1-26-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out game source
+        uses: actions/checkout@v4
+      - name: Use Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install game dependencies
+        run: npm install --no-audit --no-fund
+      - name: Verify game unit tests
+        run: npm test
+      - name: Compile Vite for GitHub Pages
+        env:
+          GITHUB_PAGES: 'true'
+        run: npm run build
+      - name: Check built asset paths
+        shell: bash
+        run: |
+          test -f dist/index.html
+          grep -q '/f1-26/assets/' dist/index.html
+          if grep -q 'src="/src/' dist/index.html || grep -q 'href="/src/' dist/index.html; then
+            echo "The production HTML contains an incorrect root-relative source path."
+            exit 1
+          fi
+      - name: Upload built browser game
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ./dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish live game
+        id: deployment
+        uses: actions/deploy-pages@v4

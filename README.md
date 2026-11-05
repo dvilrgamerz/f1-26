@@ -155,3 +155,24 @@ During a large incident, the game's simplified race-control state can deploy a *
 
 ### V4.1 mobile menu and Start button fix
 On touchscreen devices, the garage menu scrolls naturally even when a swipe starts on a selection button; the **START RACE** action remains pinned to the bottom. In garage mode, the scene renders only the selected car rather than constructing all 10/21 AI opponents for every team or settings tap. The AI grid is created only when racing begins. Hold-to-steer mobile driving buttons still prevent browser gestures while pressed. Real touch-tap and menu-scroll behavior are covered by the Playwright mobile browser smoke test.
+
+
+## GitHub Pages: browser-playable live demo
+
+The repository includes an automated **Deploy F1 26 live demo** workflow in
+`.github/workflows/deploy-pages.yml`. When GitHub Pages is configured for this repository,
+each change to game code on `main` builds and publishes the playable browser game.
+
+- **Expected address, once GitHub Pages is enabled and a deployment succeeds:**
+  `https://dvilrgamerz.github.io/f1-26/`
+- To finish setup, go to **GitHub repository → Settings → Pages → Build and deployment → Source → GitHub Actions**.
+  Then choose **Actions → Deploy F1 26 live demo → Run workflow** if it did not run automatically.
+- The GitHub Actions job runs `npm test`, builds with `GITHUB_PAGES=true`
+  (so asset URLs use `/f1-26/`), and deploys the generated `dist/` files.
+- You do **not** need to upload the `src/` code manually. GitHub Pages hosts the compiled static game.
+- **Privacy:** The repository is currently private. Pages from a private repository require an
+  eligible GitHub subscription. Do not make the repository public solely to enable hosting
+  without reviewing what would be exposed. A published Pages site itself may be publicly accessible.
+- **Limitations:** This is static hosting, so cloud save syncing and online multiplayer are not included.
+  The game saves championship progress in the visitor's browser when storage is permitted.
+- GitHub Pages setup reference: https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site
