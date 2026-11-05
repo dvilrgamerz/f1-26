@@ -627,6 +627,7 @@ function enterTeamGarage(){
  const driver=getTeamDriver(teamIndex,driverIndex);
  weekend=createRaceWeekend({circuitId:track.id,driverNumber:driver.number,
   teamName:TEAMS[teamIndex].name,seed:Math.floor(Math.random()*9999999)});
+ weekend.previousGridSize=selectedGridSize;
  selectedGridSize=22;selectedStartCompound='medium';
  showWeekendGarage();
 }
@@ -642,7 +643,16 @@ function driveWeekendSession(){
  startRace();
 }
 function exitWeekendToMenu(){
- weekend=null;closeSettings();goToGarage();
+ const previousGrid=weekend?.previousGridSize??11;
+ weekend=null;
+ selectedGridSize=previousGrid;
+ for(const button of document.querySelectorAll('[data-grid]')){
+  const active=Number(button.dataset.grid)===previousGrid;
+  button.classList.toggle('selected',active);
+  button.setAttribute('aria-pressed',String(active));
+ }
+ closeSettings();
+ goToGarage();
 }
 function sayEngineer(message,speaker='ENGINEER'){
  if(!message)return;
