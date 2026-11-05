@@ -75,6 +75,19 @@ try {
   await page.locator('#garage-settings-btn').click();
   assert.equal(await page.locator('#settings-overlay').isVisible(),true);
   await page.locator('#settings-close-btn').click();
+  // Session loop: start FP2 from the garage, complete it, return to the hub.
+  await page.locator('#weekend-start-btn').click();
+  await page.waitForFunction(()=>window.__pitSmoke.details().phase==='racing',null,{timeout:45000});
+  const practice=await page.evaluate(()=>window.__pitSmoke.details());
+  assert.equal(practice.mode,'practice');
+  assert.equal(practice.raceLaps,3);
+  assert.equal(practice.compound,'soft','starting tyre choice must reach the actual car');
+  assert.equal(await page.evaluate(()=>window.__pitSmoke.finishCurrentSession()),true);
+  await page.waitForFunction(()=>window.__pitSmoke.details().phase==='finished',
+    null,{timeout:30000});
+  await page.locator('#weekend-after-finish-btn').click();
+  assert.equal(await page.evaluate(()=>window.__pitSmoke.details().phase),'garage');
+  assert.equal(await page.evaluate(()=>window.__pitSmoke.details().weekendStatus.fp2),'complete');
   await page.locator('#weekend-return-btn').click();
   assert.equal(await page.evaluate(()=>window.__pitSmoke.details().phase),'menu');
   await page.locator('#quick-race-btn').click();
