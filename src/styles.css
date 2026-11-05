@@ -238,3 +238,22 @@
   #menu input{touch-action:pan-y}
   #menu .team-grid{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 }
+
+/* Choice of automatic vs user-shifted eight-speed gearbox.
+   On mobile put the manual paddles above the existing pedals, never over them. */
+#gearbox-toggle{display:block;border:1px solid #64a4c980;background:#15344fbd;
+  padding:3px 6px;border-radius:4px;color:#bceafb;font:900 9px Inter,sans-serif;
+  touch-action:manipulation;min-height:25px}
+#gearbox-toggle:focus-visible,.manual-shift-controls button:focus-visible{
+  outline:2px solid #fff;outline-offset:2px}
+.manual-shift-controls{position:absolute;z-index:8;right:12px;bottom:195px;
+  display:flex;gap:7px;pointer-events:auto}
+.manual-shift-controls button{min-width:63px;min-height:48px;
+  border:1px solid #8dd5fe9c;background:#10273ddb;color:#e6f5ff;
+  font:900 12px 'Barlow Condensed',sans-serif;border-radius:8px;
+  box-shadow:0 6px 22px #0008;touch-action:manipulation}
+.manual-shift-controls button:active{background:#2b6c98}
+@media(max-width:660px){
+ .manual-shift-controls{right:8px;bottom:170px;gap:5px}
+ .manual-shift-controls button{min-width:61px;min-height:44px;font-size:12px}
+}

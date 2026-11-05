@@ -185,3 +185,23 @@ each change to game code on `main` builds and publishes the playable browser gam
 - **Limitations:** This is static hosting, so cloud save syncing and online multiplayer are not included.
   The game saves championship progress in the visitor's browser when storage is permitted.
 - GitHub Pages setup reference: https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site
+
+## V4.6 Automatic and manual gearbox
+
+Choose **AUTOMATIC** (the default) or **MANUAL** in the garage's **GEARBOX** settings.
+Both modes keep steering, acceleration and braking entirely under your control.
+
+- **Automatic:** the car selects among eight gears as speed rises or falls.
+- **Manual:** change gears yourself with **X** (upshift) and **Z** (downshift)
+  on a keyboard; `]` / `[` work as alternatives. On mobile, floating
+  **+ GEAR** and **− GEAR** buttons appear above the pedals.
+- Press **G**, or tap **AUTO/MANUAL** beside the gear indicator, to switch
+  gearbox mode during a race.
+- Manual driving includes a gear-dependent acceleration curve, a speed
+  limiter at each gear's redline, an RPM-based engine sound and a safeguard
+  that blocks dangerously fast downshifts. The game does **not** let you
+  break the engine by downshifting.
+- Changing gearbox mode never activates steering, throttle or brake autopilot.
+  All engine/gear thresholds are **fictional game balance**, not real 2026
+  F1 gear ratios or torque specifications.
+

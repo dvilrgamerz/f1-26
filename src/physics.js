@@ -2,6 +2,7 @@ import { PIT, isPitAccess, isPitLanePosition, crossesPitWall } from './pit.js';
 import { tireGrip, getSteeringDynamics, updateTires } from './vehicle-dynamics.js';
 import {setupModifiers,applyCollisionDamage} from './car-setup.js';
 import {stepRivalAI} from './race-ai.js';
+import {stepGearbox,gearSpeedLimit,gearboxTorqueFactor,engineRpm} from './gearbox.js';
 
 /**
  * Arcade-leaning track-relative vehicle model.
@@ -37,7 +38,8 @@ export function createDriverState(distance = 0, offset = 0) {
     compound: 'medium', tireWear: 0, tireTemp: 85, brakeTemp: 315,
     yawRate: 0, slip: 0, throttleLevel: 0, overtakeActive:false,
     wetness:0, setup:null, damage:0, suspensionDamage:0, damageCooldown:0,
-    understeer:0, oversteer:0, lockup:false, penaltySeconds:0, finishTime:null
+    understeer:0, oversteer:0, lockup:false, penaltySeconds:0, finishTime:null,
+    gear:1,gearboxMode:'automatic',engineRpm:3500,revLimiter:false
   };
 }
 
@@ -48,6 +50,7 @@ export function stepPlayer(state, input, dt, track) {
   if(input.setup)state.setup=input.setup;
   state.damageCooldown=Math.max(0,(state.damageCooldown||0)-dt);
   const setup=setupModifiers(state.setup);
+  stepGearbox(state,input.gearboxMode||'automatic');
   const turn = clamp(input.steer || 0, -1, 1);
   // Smooth discrete keyboard/button presses, never steer for the driver.
   const steeringResponse = input.handling === 'precision' ? 7.8 : 5.0;
@@ -74,7 +77,8 @@ export function stepPlayer(state, input, dt, track) {
     Math.max(4.7, 14.8 - 0.061 * state.speed) *
     (state.speed < 20 ? .85 + .15*usableTraction : 1) *
     clamp(1-(state.damage||0)*.0045,.55,1)*
-    (1+Math.min(3,state.engineLevel||0)*.022);
+    (1+Math.min(3,state.engineLevel||0)*.022)*
+    gearboxTorqueFactor(state.speed,state.gear);
   const braking = input.brake ? (21 + .13*state.speed)*usableTraction*
     clamp(1-Math.max(0,state.brakeTemp-750)/800,.5,1)*
     (state.lockup?.65:1) : 0;
@@ -82,8 +86,12 @@ export function stepPlayer(state, input, dt, track) {
   const offRoadPenalty = onRoad ? 0 : 8.2;
   state.speed = clamp(
     state.speed + (engine + ersBoost - drag - braking - offRoadPenalty) * dt,
-    0, Math.min(inPitLane ? PIT.speedLimit : 98,Number.isFinite(input.speedCap)?input.speedCap:98)
+    0, Math.min(inPitLane ? PIT.speedLimit : 98,
+      Number.isFinite(input.speedCap)?input.speedCap:98,gearSpeedLimit(state))
   );
+  state.revLimiter=!!input.throttle && !input.brake &&
+    state.speed>=gearSpeedLimit(state)-.05;
+  state.engineRpm=engineRpm(state.speed,state.gear);
 
   // MANUAL DRIVING: the player's car never inherits the track's steering angle.
   // Coordinates are relative to the racing-line spline, but we subtract the

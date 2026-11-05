@@ -14,7 +14,7 @@ import {
   clamp, kmh, formatTime, raceLap, createDriverState,
   stepPlayer, stepAI, getStandings, preventOverlaps, steeringAxis
 } from './physics.js';
-import { estimateGear } from './vehicle-dynamics.js';
+import {shiftGear,stepGearbox} from './gearbox.js';
 import {normalizeSetup} from './car-setup.js';
 import {createQualifying,completeQualifyingStage,startingOrder,QUALIFYING_STAGES} from './qualifying.js';
 import {createWeather,stepWeather,weatherGrip,weatherLabel} from './weather.js';
@@ -69,6 +69,7 @@ let driverIndex = 1; // Default Ferrari / Hamilton; user may select any 2026 dri
 let selectedLaps = 3;
 let selectedDifficulty = 'pro';
 let selectedHandling = 'balanced';
+let selectedGearbox='automatic';
 let selectedGridSize=11;
 let selectedQuality=mobile?'performance':'quality';
 let selectedWeather='dry';
@@ -138,12 +139,12 @@ class EngineAudio {
     }
     this.context.resume().catch(() => {});
   }
-  update(speed, throttle) {
+  update(speed, throttle, rpm=0) {
     if (!this.context) return;
     const t = this.context.currentTime;
     const active = !audioMuted && phase === 'racing';
     this.gain.gain.setTargetAtTime(active ? 0.015 + speed / 8000 : 0, t, 0.11);
-    const rev = 70 + speed * 4.4 + (throttle ? 30 : 0);
+    const rev = rpm>0?65+rpm*.024+(throttle?12:0):70+speed*4.4+(throttle?30:0);
     for (const { osc, factor } of this.oscillators) {
       osc.frequency.setTargetAtTime(rev * factor, t, 0.04);
     }
@@ -202,6 +203,7 @@ function populateGrid() {
   }
   player = createDriverState(startDistance, startOffset);
   player.name = selectedDriver.code;
+  stepGearbox(player,selectedGearbox);
   player.fullName = selectedDriver.name;
   player.team = selected;
   player.number = selectedDriver.number;
@@ -369,9 +371,39 @@ function setGameplayHUD(visible) {
     $(id).classList.toggle('hidden', !visible);
   }
   $('touch-controls').classList.toggle('hidden', !visible || !mobile);
+  syncGearboxUI();
   $('pause-btn').disabled = !visible;
 }
 
+function syncGearboxUI(){
+  for(const button of document.querySelectorAll('[data-gearbox]')){
+    const active=button.dataset.gearbox===selectedGearbox;
+    button.classList.toggle('selected',active);
+    button.setAttribute('aria-pressed',String(active));
+  }
+  $('gearbox-toggle').textContent=selectedGearbox==='manual'?'MANUAL':'AUTO';
+  $('gearbox-toggle').setAttribute('aria-label',
+    'Gearbox '+selectedGearbox+'. Click or press G to switch.');
+  $('manual-shift-controls').classList.toggle('hidden',
+    !mobile||selectedGearbox!=='manual'||(phase!=='racing'&&phase!=='countdown'));
+}
+function setGearboxMode(mode){
+  if(!['automatic','manual'].includes(mode))return;
+  if(!['menu','racing','countdown'].includes(phase))return;
+  selectedGearbox=mode;
+  if(player)stepGearbox(player,mode);
+  syncGearboxUI();
+}
+function requestGearShift(direction){
+  if(phase!=='racing'||selectedGearbox!=='manual'||!player)return;
+  const result=shiftGear(player,direction);
+  if(!result.ok){
+    toast(result.reason.toUpperCase());
+  }else{
+    $('gear').textContent=String(player.gear);
+    $('rev-fill').style.width=Math.min(100,player.engineRpm/14700*100)+'%';
+  }
+}
 function clearInputs() {
   keys.clear();
   for (const action of Object.keys(pressed)) pressed[action] = false;
@@ -692,6 +724,13 @@ function bindControls() {
   $('sound-btn').classList.add('active');
   $('pause-btn').disabled = true;
   $('qualifying-next-btn').addEventListener('click',nextQualifyingStep);
+  $('gearbox-toggle').addEventListener('click',()=>setGearboxMode(
+    selectedGearbox==='automatic'?'manual':'automatic'));
+  for(const button of document.querySelectorAll('[data-gearbox]')){
+    button.addEventListener('click',()=>setGearboxMode(button.dataset.gearbox));
+  }
+  $('gear-up-btn').addEventListener('click',()=>requestGearShift(1));
+  $('gear-down-btn').addEventListener('click',()=>requestGearShift(-1));
   for(const button of document.querySelectorAll('[data-grid]')){
     button.addEventListener('click',()=>{
       if(phase!=='menu')return;
@@ -789,6 +828,10 @@ function bindControls() {
     if (event.code === 'KeyF') toggleAero();
     if (event.code === 'KeyR') resetToTrack();
     if (event.code === 'KeyT') requestPitStop();
+    if (event.code === 'KeyG')setGearboxMode(
+      selectedGearbox==='automatic'?'manual':'automatic');
+    if (event.code === 'KeyX'||event.code === 'BracketRight')requestGearShift(1);
+    if (event.code === 'KeyZ'||event.code === 'BracketLeft')requestGearShift(-1);
     if (['Digit1','Digit2','Digit3','Digit4','Digit5'].includes(event.code)) {
       selectCompound(PIT_COMPOUND_ORDER[Number(event.code.slice(-1))-1]);
     }
@@ -835,6 +878,7 @@ function currentInputs() {
     brake: keys.has('KeyS') || keys.has('ArrowDown') || keys.has('Space') || pressed.brake,
     steer: steeringAxis(steerLeft, steerRight),
     handling: selectedHandling,
+    gearboxMode:selectedGearbox,
     ers: keys.has('ShiftLeft') || keys.has('ShiftRight') || keys.has('KeyE') || pressed.ers,
     aero: aeroRequest,
     overtake: keys.has('KeyO') || pressed.overtake,
@@ -1132,7 +1176,8 @@ function updateHUD() {
   $('best-lap').textContent = formatTime(bestLap);
   const speed = kmh(player.speed);
   $('speed').textContent = String(speed).padStart(3, '0');
-  $('gear').textContent = speed < 2 ? 'N' : String(estimateGear(player.speed));
+  $('gear').textContent=String(player.gear||1);
+  $('gearbox-toggle').textContent=selectedGearbox==='manual'?'MANUAL':'AUTO';
   $('telemetry-grip').textContent = Math.round((player.grip||0)*100)+'%';
   $('telemetry-tire-temp').textContent = Math.round(player.tireTemp||0)+'°C';
   $('telemetry-g').textContent = (player.lateralG||0).toFixed(1)+'G';
@@ -1150,7 +1195,7 @@ function updateHUD() {
   $('race-flag').dataset.flag=raceControl.flag;
   $('race-penalty').textContent='+'+raceControl.penaltySeconds+'s';
   $('race-warnings').textContent=String(raceControl.warnings);
-  $('rev-fill').style.width = (20 + (player.speed / 98) * 80) + '%';
+  $('rev-fill').style.width=Math.min(100,(player.engineRpm||3500)/14700*100)+'%';
   $('battery-fill').style.width = player.ers.toFixed(0) + '%';
   $('ers-pct').textContent = Math.round(player.ers) + '%';
   $('overtake-indicator').textContent = player.overtakeActive ? 'DEPLOYING' :
@@ -1317,7 +1362,7 @@ function animate(stamp) {
     pitCrew.update(pit, tick);
     updateCamera(dt, tick);
   }
-  engine.update(player?.speed || 0, currentInputs().throttle);
+  engine.update(player?.speed || 0,currentInputs().throttle,player?.engineRpm||0);
   hudAccumulator += dt;
   if (hudAccumulator >= 0.1) {
     hudAccumulator = 0;
@@ -1360,6 +1405,7 @@ if(import.meta.env.DEV && new URLSearchParams(location.search).has('pitSmoke')) 
     },
     details(){return {
       phase,mode:selectedMode,selectedGridSize,rivalCount:rivals.length,
+      gearboxMode:selectedGearbox,gear:player?.gear,engineRpm:player?.engineRpm,revLimiter:player?.revLimiter,
       weather:weather.wetness,weatherMode:weather.mode,
       selectedSetup:selectedCarSetup,carSetup:player.setup,
       damage:player.damage,flag:raceControl.flag,safetyCarVisible:safetyCar.group.visible,
