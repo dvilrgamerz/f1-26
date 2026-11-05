@@ -352,7 +352,7 @@ function selectTeam(index) {
 }
 
 function hideAllOverlays() {
-  for (const id of ['menu', 'pause-overlay', 'finish-overlay', 'countdown', 'race-banner', 'track-warning']) {
+  for (const id of ['menu', 'pause-overlay', 'finish-overlay', 'qualifying-overlay', 'career-standings-overlay', 'countdown', 'race-banner', 'track-warning']) {
     $(id).classList.add('hidden');
   }
 }
@@ -655,6 +655,12 @@ function bindControls() {
   $('career-new-btn').addEventListener('click',startNewCareer);
   $('career-continue-btn').addEventListener('click',resumeCareer);
   $('career-next-btn').addEventListener('click',startCareerRound);
+  $('career-open-standings-btn').addEventListener('click',()=>{
+    if(phase==='menu')$('career-standings-overlay').classList.remove('hidden');
+  });
+  $('career-close-standings-btn').addEventListener('click',()=>{
+    $('career-standings-overlay').classList.add('hidden');
+  });
   for(const button of document.querySelectorAll('[data-career-upgrade]')){
     button.addEventListener('click',()=>buyCareerUpgradeUI(button.dataset.careerUpgrade));
   }

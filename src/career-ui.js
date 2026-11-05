@@ -46,6 +46,7 @@ export function createCareerController() {
     $('career-summary').textContent='Four original race weekends · 22 cars · garage upgrades · local save';
     $('career-driver-standings').textContent='No championship started.';
     $('career-team-standings').textContent='Select a driver and start a new season.';
+    $('career-history').textContent='No races completed.';
    }else{
     const rank=championshipStandings(saved);
     const driver=TEAMS.flatMap(t=>t.drivers).find(d=>d.number===saved.playerNumber);
@@ -57,6 +58,27 @@ export function createCareerController() {
      .map((d,i)=>(i+1)+'. '+d.code+' '+d.points+'PTS').join('  |  ');
     $('career-team-standings').textContent='CONSTRUCTORS · '+rank.teams.slice(0,3)
      .map((t,i)=>(i+1)+'. '+t.name+' '+t.points+'PTS').join('  |  ');
+    $('career-history').textContent=saved.results.length
+      ? 'RESULTS · '+saved.results.map((r,i)=>(i+1)+'. '+
+          (saved.rounds[i]?.name||r.circuitId)+' P'+r.playerPosition).join('  |  ')
+      : 'RESULTS · No races completed.';
+    const full=$('career-full-standings');
+    if(full){
+      full.replaceChildren();
+      const columns=[['DRIVERS',rank.drivers.map((d,i)=>({label:d.name+' · '+d.teamId,pts:d.points,rank:i+1}))],
+        ['CONSTRUCTORS',rank.teams.map((t,i)=>({label:t.name,pts:t.points,rank:i+1}))]];
+      for(const [title,rows] of columns){
+        const section=document.createElement('section');
+        const heading=document.createElement('h3');heading.textContent=title;section.appendChild(heading);
+        for(const row of rows){
+          const line=document.createElement('div');line.className='standings-line';
+          const label=document.createElement('span');label.textContent=row.rank+'. '+row.label;
+          const value=document.createElement('strong');value.textContent=row.pts+' PTS';
+          line.append(label,value);section.appendChild(line);
+        }
+        full.appendChild(section);
+      }
+    }
    }
    for(const button of section.querySelectorAll('[data-career-upgrade]')){
     const key=button.dataset.careerUpgrade;

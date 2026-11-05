@@ -148,3 +148,5 @@ After a race, click **NEXT CHAMPIONSHIP ROUND**, or enter the garage to spend cr
 ### Weather visuals
 
 Rain is drawn as a deterministic animated 3D streak field around the car, with progressive wet sky/fog tinting. The effect has a reduced particle count on phones. This is an original lightweight effect, not physical water simulation or high-budget volumetric weather.
+
+The **VIEW FULL DRIVERS + CONSTRUCTORS STANDINGS** menu button shows all 22 drivers and 11 teams and the garage's last four race results. Save loading rejects mismatched seasons and malformed scores/upgrades instead of crashing the game.

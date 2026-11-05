@@ -103,6 +103,8 @@
           <p id="career-summary">Four original race weekends · 22 cars · championship points</p>
           <div id="career-driver-standings" class="career-standings">No championship started</div>
           <div id="career-team-standings" class="career-standings">Select a driver and start a season</div>
+          <div id="career-history" class="career-standings">No races completed</div>
+          <button id="career-open-standings-btn" type="button" class="secondary-button">VIEW FULL DRIVERS + CONSTRUCTORS STANDINGS</button>
           <div class="upgrade-grid">
             <button type="button" data-career-upgrade="aero">AERO</button>
             <button type="button" data-career-upgrade="engine">ENGINE</button>
@@ -195,6 +197,14 @@
       <div class="dialog-panel"><div class="eyebrow">RACE CONTROL</div><h2>PAUSED</h2><p>Take a break. Your race is frozen.</p><button id="resume-btn" class="primary-button">RESUME RACE</button><button id="restart-from-pause" class="secondary-button">RESTART RACE</button><button id="garage-from-pause" class="secondary-button">TEAM SELECTION</button></div>
     </section>
 
+    <section id="career-standings-overlay" class="overlay hidden" role="dialog" aria-modal="true">
+      <div class="dialog-panel standings-dialog">
+        <div class="eyebrow">FOUR-ROUND SEASON</div>
+        <h2>CHAMPIONSHIP</h2>
+        <div id="career-full-standings" class="full-standings"></div>
+        <button id="career-close-standings-btn" class="secondary-button">CLOSE STANDINGS</button>
+      </div>
+    </section>
     <section id="qualifying-overlay" class="overlay hidden" role="dialog" aria-modal="true">
       <div class="dialog-panel qualifying-dialog">
         <div class="eyebrow">2026 · THREE-STAGE KNOCKOUT</div>

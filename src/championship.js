@@ -50,7 +50,8 @@ export function buyCareerUpgrade(state,key){
  return true;
 }
 export function saveChampionship(state,storage=globalThis?.localStorage){
- try{storage?.setItem(CAREER_KEY,JSON.stringify(state));return true;}catch{return false;}
+ if(!storage||typeof storage.setItem!=='function')return false;
+ try{storage.setItem(CAREER_KEY,JSON.stringify(state));return true;}catch{return false;}
 }
 export function loadChampionship(storage=globalThis?.localStorage){
  try{
@@ -58,7 +59,16 @@ export function loadChampionship(storage=globalThis?.localStorage){
   if(!parsed||parsed.version!==1||!driverIndex().some(d=>d.number===parsed.playerNumber)||
     !Array.isArray(parsed.results)||!Array.isArray(parsed.rounds)||
     parsed.rounds.length!==CIRCUITS.length||!Number.isInteger(parsed.round)||
-    parsed.round<0||parsed.round>parsed.rounds.length)return null;
+    parsed.round<0||parsed.round>parsed.rounds.length||
+    parsed.results.length!==parsed.round ||
+    !Number.isInteger(parsed.credits)||parsed.credits<0 ||
+    !parsed.upgrades || typeof parsed.upgrades!=='object' ||
+    !Object.keys(CAREER_UPGRADES).every(k=>Number.isInteger(parsed.upgrades[k])&&
+      parsed.upgrades[k]>=0&&parsed.upgrades[k]<=3) ||
+    !parsed.rounds.every((r,i)=>r.id===CIRCUITS[i].id) ||
+    !parsed.results.every((r,i)=>r.circuitId===CIRCUITS[i].id &&
+      Array.isArray(r.order)&&r.order.length===22&&
+      new Set(r.order).size===22))return null;
   // Avoid unexpected mutation of embedded metadata when resuming.
   return parsed;
  }catch{return null;}

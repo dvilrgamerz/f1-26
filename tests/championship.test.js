@@ -26,3 +26,10 @@ test('career saves safely and upgrades cannot overspend',()=>{
  assert.equal(loadChampionship(storage).upgrades.engine,1);
  assert.equal(loadChampionship({getItem:()=>'{broken'}),null);
 });
+
+test('career save requires working storage and rejects corrupted round data',()=>{
+ const c=createChampionship(44);
+ assert.equal(saveChampionship(c,null),false);
+ assert.equal(loadChampionship({getItem:()=>JSON.stringify({...c,round:1,results:[]})}),null);
+ assert.equal(loadChampionship({getItem:()=>JSON.stringify({...c,credits:-10})}),null);
+});
