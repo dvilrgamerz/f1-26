@@ -5,6 +5,7 @@ export const SETUP_BOUNDS=Object.freeze({
 });
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 export function normalizeSetup(input={}) {
+ input=input&&typeof input==='object'?input:{};
  const setup={};
  for(const [key,[lo,hi]] of Object.entries(SETUP_BOUNDS)){
   const num=Number(input[key]);setup[key]=clamp(Number.isFinite(num)?num:DEFAULT_SETUP[key],lo,hi);
