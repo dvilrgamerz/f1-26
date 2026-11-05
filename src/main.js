@@ -19,6 +19,7 @@ import {normalizeSetup} from './car-setup.js';
 import {createQualifying,completeQualifyingStage,startingOrder,QUALIFYING_STAGES} from './qualifying.js';
 import {createWeather,stepWeather,weatherGrip,weatherLabel} from './weather.js';
 import {createWeatherVFX} from './weather-vfx.js';
+import {createSafetyCar} from './safety-car.js';
 import {createRaceControl,stepRaceControl,reportIncident,reportTrackLimits,
   classificationWithPenalties} from './race-control.js';
 import {createCareerController} from './career-ui.js';
@@ -59,6 +60,7 @@ let trackWorld = new THREE.Group();
 scene.add(trackWorld);
 let track = createCircuit(trackWorld, 'apex');
 let pitCrew = createPitCrew(trackWorld, track);
+let safetyCar=createSafetyCar(trackWorld,track);
 const weatherVFX=createWeatherVFX(scene,{mobile});
 
 let teamIndex = 0;
@@ -291,6 +293,7 @@ function selectCircuit(id) {
   scene.add(trackWorld);
   track = createCircuit(trackWorld, selectedCircuitId);
   pitCrew = createPitCrew(trackWorld, track);
+  safetyCar=createSafetyCar(trackWorld,track);
   scene.background.set(track.profile.sky);
   scene.fog.color.set(track.profile.fog);
   sunlight.color.set(track.profile.landscape === 'desert' ? '#ffe1bf' : '#fff0cf');
@@ -1301,6 +1304,8 @@ function animate(stamp) {
     updateCars(phase === 'racing' ? dt : 0);
     trackWorld.userData.animate?.(tick);
     weatherVFX.update(tick,playerModel,track,weather.wetness);
+    const leaderDistance=Math.max(player?.distance||0,...rivals.map(ai=>ai.distance));
+    safetyCar.update(dt,raceControl.flag,leaderDistance,tick);
     pitCrew.update(pit, tick);
     updateCamera(dt, tick);
   }
@@ -1349,7 +1354,7 @@ if(import.meta.env.DEV && new URLSearchParams(location.search).has('pitSmoke')) 
       phase,mode:selectedMode,rivalCount:rivals.length,
       weather:weather.wetness,weatherMode:weather.mode,
       selectedSetup:selectedCarSetup,carSetup:player.setup,
-      damage:player.damage,flag:raceControl.flag,
+      damage:player.damage,flag:raceControl.flag,safetyCarVisible:safetyCar.group.visible,
       qualifyingStage:qualifying?.stage,qualifyingComplete:qualifying?.complete,
       careerRound:career.saved?.round??null,careerActive:career.active,
       careerCredits:career.saved?.credits??null,
