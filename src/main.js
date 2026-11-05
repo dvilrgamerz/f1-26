@@ -1576,6 +1576,25 @@ function animate(stamp) {
 // only when the explicit test query flag is present; production excludes it.
 if(import.meta.env.DEV && new URLSearchParams(location.search).has('pitSmoke')) {
   window.__pitSmoke = {
+    seedSteeringTest(){
+      if(phase!=='racing'||!player)return false;
+      let least=Infinity,straight=track.length*.15;
+      for(let i=20;i<195;i++){
+        const d=track.length*i/200,c=Math.abs(track.curvatureAt(d));
+        if(c<least){least=c;straight=d;}
+      }
+      player.distance=straight;
+      player.offset=0;
+      player.heading=0;
+      player.steer=0;
+      player.yawRate=0;
+      player.speed=32;
+      player.damage=0;
+      player.suspensionDamage=0;
+      player.contactCooldown=0;
+      player.offTrack=false;
+      return true;
+    },
     park() {
       if (phase !== 'racing') return false;
       // The real game requires driving. The test positions the car in

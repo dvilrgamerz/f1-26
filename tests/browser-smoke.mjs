@@ -140,6 +140,29 @@ try {
   assert.equal(await page.evaluate(()=>window.__pitSmoke.details().driveMode),'auto');
   await page.keyboard.press('v');
   assert.equal(await page.evaluate(()=>window.__pitSmoke.details().driveMode),'manual');
+
+  // A/D must physically change the actual player position. HUD-only tests
+  // cannot detect broken steering or a controller overriding the user.
+  assert.equal(await page.evaluate(()=>window.__pitSmoke.seedSteeringTest()),true);
+  await page.keyboard.down('d');
+  await page.waitForFunction(()=>window.__pitSmoke.details().playerOffset>.35,
+    null,{timeout:15000});
+  assert.ok((await page.evaluate(()=>window.__pitSmoke.details().playerSteer))>0);
+  await page.keyboard.up('d');
+  assert.equal(await page.evaluate(()=>window.__pitSmoke.seedSteeringTest()),true);
+  await page.keyboard.down('a');
+  await page.waitForFunction(()=>window.__pitSmoke.details().playerOffset<-.35,
+    null,{timeout:15000});
+  assert.ok((await page.evaluate(()=>window.__pitSmoke.details().playerSteer))<0);
+  await page.keyboard.up('a');
+  // Auto Pit is a separate control; it must be startable while driving
+  // manually and cancellable without accidentally triggering manual service.
+  await page.locator('#auto-pit-btn').click();
+  assert.equal(await page.evaluate(()=>window.__pitSmoke.details().autoPitPhase),'approach');
+  assert.equal(await page.locator('#auto-pit-btn').getAttribute('aria-pressed'),'true');
+  await page.locator('#auto-pit-btn').click();
+  assert.equal(await page.evaluate(()=>window.__pitSmoke.details().autoPitPhase),'idle');
+  assert.equal(await page.locator('#auto-pit-btn').getAttribute('aria-pressed'),'false');
   assert.deepEqual(errors, [], 'Browser runtime errors');
   console.log('PASS: desktop boot, teams, race countdown, acceleration, camera, pause/resume.');
   await page.close();
@@ -194,6 +217,12 @@ try {
   await phonePage.locator('[data-action="brake"]').tap();
   assert.equal(await phonePage.evaluate(()=>window.__pitSmoke.details().driveMode),'manual',
     'Human touch brake immediately overrides auto drive');
+  await phonePage.locator('#auto-pit-btn').tap();
+  assert.equal(await phonePage.evaluate(()=>window.__pitSmoke.details().autoPitPhase),'approach',
+    'Mobile Auto Pit button must queue stop');
+  await phonePage.locator('#auto-pit-btn').tap();
+  assert.equal(await phonePage.evaluate(()=>window.__pitSmoke.details().autoPitPhase),'idle',
+    'Mobile Auto Pit button must cancel queued stop');
   await phonePage.screenshot({ path: '/tmp/f1-26-mobile.png' });
   assert.deepEqual(errors, [], 'Mobile browser runtime errors');
   console.log('PASS: mobile boot, scrollable garage, real touch taps and visible Start Race.');
