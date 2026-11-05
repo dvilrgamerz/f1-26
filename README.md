@@ -1,5 +1,12 @@
 # F1 26 — 2026 Grid Edition
 
+## Play the live demo
+
+**[PLAY F1 26 ONLINE — f1-26-one.vercel.app](https://f1-26-one.vercel.app/)**
+
+Playable in a WebGL-capable desktop or mobile browser. The live deployment is hosted on Vercel and may not always match the latest commit in this GitHub repository.
+
+
 An **original, unofficial 3D open-wheel racing game** for desktop and mobile browsers.
 
 Built with [Three.js](https://threejs.org/) and [Vite](https://vite.dev/). All 3D vehicles, circuit shapes, liveries and game logic are procedurally modeled in code. No paid game assets or Formula One team logos are used.
@@ -157,7 +164,9 @@ During a large incident, the game's simplified race-control state can deploy a *
 On touchscreen devices, the garage menu scrolls naturally even when a swipe starts on a selection button; the **START RACE** action remains pinned to the bottom. In garage mode, the scene renders only the selected car rather than constructing all 10/21 AI opponents for every team or settings tap. The AI grid is created only when racing begins. Hold-to-steer mobile driving buttons still prevent browser gestures while pressed. Real touch-tap and menu-scroll behavior are covered by the Playwright mobile browser smoke test.
 
 
-## GitHub Pages: browser-playable live demo
+## Optional GitHub Pages deployment
+
+**Current Vercel demo:** [https://f1-26-one.vercel.app/](https://f1-26-one.vercel.app/). GitHub Pages is an optional alternative and is not required to use the Vercel-hosted demo.
 
 The repository includes an automated **Deploy F1 26 live demo** workflow in
 `.github/workflows/deploy-pages.yml`. When GitHub Pages is configured for this repository,
