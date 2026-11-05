@@ -152,3 +152,6 @@ Rain is drawn as a deterministic animated 3D streak field around the car, with p
 The **VIEW FULL DRIVERS + CONSTRUCTORS STANDINGS** menu button shows all 22 drivers and 11 teams and the garage's last four race results. Save loading rejects mismatched seasons and malformed scores/upgrades instead of crashing the game.
 
 During a large incident, the game's simplified race-control state can deploy a **procedural 3D safety car**, with yellow paint and flashing beacons ahead of the field. It is not a licensed real-world safety car model. The safety period temporarily caps speeds; it does not control steering or throttle.
+
+### V4.1 mobile menu and Start button fix
+On touchscreen devices, the garage menu scrolls naturally even when a swipe starts on a selection button; the **START RACE** action remains pinned to the bottom. In garage mode, the scene renders only the selected car rather than constructing all 10/21 AI opponents for every team or settings tap. The AI grid is created only when racing begins. Hold-to-steer mobile driving buttons still prevent browser gestures while pressed. Real touch-tap and menu-scroll behavior are covered by the Playwright mobile browser smoke test.

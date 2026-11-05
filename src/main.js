@@ -222,7 +222,10 @@ function populateGrid() {
 
   // Real 22-driver grid is optional to preserve mobile frame rates.
   const opponents=raceGridOpponents(teamIndex,driverIndex,selectedGridSize);
-  if (selectedMode === 'race') opponents.forEach(({team,driver}, index) => {
+  // Only the selected car is rendered in the garage/menu. Construct the
+  // expensive 10/21-car AI grid when the player actually starts a race.
+  // Otherwise tapping each team/grid option rebuilds dozens of WebGL meshes.
+  if (selectedMode === 'race' && phase !== 'menu') opponents.forEach(({team,driver}, index) => {
     const pos=qualifyingGridOrder?.indexOf(driver.number)??-1;
     const lane=pos>=0?(pos%2?4.0:-4.0):(index%2?4.5:-4.5);
     const distance=pos>=0?250-pos*10:17+(selectedGridSize===22?10.2:12.7)*index;
@@ -390,6 +393,8 @@ function startRace() {
   offTrackDuration=0;
   pitRequest = false;
   track.laps = selectedMode==='qualifying'?1:selectedLaps;
+  // Transition BEFORE spawning opponents; menu previews never spawn the grid.
+  phase = 'countdown';
   populateGrid();
   clearInputs();
   aeroRequest = false;
@@ -1354,7 +1359,7 @@ if(import.meta.env.DEV && new URLSearchParams(location.search).has('pitSmoke')) 
       return reportIncident(raceControl,raceTime,16);
     },
     details(){return {
-      phase,mode:selectedMode,rivalCount:rivals.length,
+      phase,mode:selectedMode,selectedGridSize,rivalCount:rivals.length,
       weather:weather.wetness,weatherMode:weather.mode,
       selectedSetup:selectedCarSetup,carSetup:player.setup,
       damage:player.damage,flag:raceControl.flag,safetyCarVisible:safetyCar.group.visible,

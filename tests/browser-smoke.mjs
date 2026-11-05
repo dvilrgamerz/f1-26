@@ -36,17 +36,22 @@ try {
   await page.getByRole('button', { name: 'Drive as Lewis Hamilton' }).click();
   // Exercise both race-grid sizes without running an expensive 22-car race.
   await page.getByRole('button', { name: '22 CARS' }).click();
-  assert.equal(await page.evaluate(() => window.__pitSmoke.details().rivalCount),21);
+  assert.equal(await page.evaluate(() => window.__pitSmoke.details().selectedGridSize),22);
+  assert.equal(await page.evaluate(() => window.__pitSmoke.details().rivalCount),0,
+    'Menu interaction must not spawn expensive AI grid');
   await page.getByRole('button', { name: 'PERFORMANCE' }).click();
   assert.equal(await page.evaluate(() => window.__pitSmoke.details().detailsVisible),false);
   await page.getByRole('button', { name: 'HIGH DETAIL' }).click();
   assert.equal(await page.evaluate(() => window.__pitSmoke.details().detailsVisible),true);
   await page.getByRole('button', { name: '11 CARS' }).click();
-  assert.equal(await page.evaluate(() => window.__pitSmoke.details().rivalCount),10);
+  assert.equal(await page.evaluate(() => window.__pitSmoke.details().selectedGridSize),11);
+  assert.equal(await page.evaluate(() => window.__pitSmoke.details().rivalCount),0,
+    'Opponent meshes should spawn at race start, not in menu');
   await page.getByRole('button', { name: '5 LAPS' }).click();
   await page.getByRole('button', { name: 'EXPERT' }).click();
   await page.getByRole('button', { name: 'PRECISION' }).click();
   await page.getByRole('button', { name: /START RACE/ }).click();
+  assert.equal(await page.evaluate(() => window.__pitSmoke.details().rivalCount),10);
   assert.match(await page.locator('#lap').innerText(), /5/);
   await page.locator('#menu').waitFor({ state: 'hidden' });
   assert.equal(await page.locator('#race-top').isVisible(), true);
@@ -117,7 +122,27 @@ try {
   await phonePage.goto('http://127.0.0.1:5173', { waitUntil: 'domcontentloaded', timeout: 45000 });
   await phonePage.locator('#team-grid .team-card').first().waitFor({ timeout: 45000 });
   assert.equal(await phonePage.getByRole('button', { name: 'PERFORMANCE' }).getAttribute('aria-pressed'),'true');
-  await phonePage.getByRole('button', { name: /START RACE/ }).click();
+  // Actual touch gestures (not mouse clicks): all menu buttons must respond.
+  await phonePage.getByRole('button',{name:'Select McLaren'}).tap();
+  assert.equal(await phonePage.getByRole('button',{name:'Select McLaren'}).getAttribute('aria-pressed'),'true');
+  await phonePage.locator('[data-weather="rain"]').tap();
+  assert.equal(await phonePage.locator('[data-weather="rain"]').getAttribute('aria-pressed'),'true');
+  await phonePage.locator('[data-mode="practice"]').tap();
+  assert.equal(await phonePage.locator('[data-mode="practice"]').getAttribute('aria-pressed'),'true');
+  await phonePage.locator('[data-mode="race"]').tap();
+  await phonePage.locator('[data-grid="22"]').tap();
+  assert.equal(await phonePage.evaluate(()=>window.__pitSmoke.details().rivalCount),0);
+  await phonePage.locator('[data-grid="11"]').tap();
+  const menuScroll=await phonePage.locator('#menu').evaluate(el=>{
+    el.scrollTop=el.scrollHeight/2;return el.scrollTop;
+  });
+  assert.ok(menuScroll>0,'Mobile menu must be scrollable with all options visible');
+  const startButton=await phonePage.locator('#start-btn').boundingBox();
+  assert.ok(startButton&&startButton.y>=0&&startButton.y+startButton.height<=844,
+    'START RACE must stay on-screen even after scrolling the long menu');
+  await phonePage.locator('#start-btn').tap();
+  await phonePage.waitForFunction(()=>window.__pitSmoke.details().rivalCount===10,
+    null,{timeout:45000});
   assert.equal(await phonePage.locator('#touch-controls').isVisible(), true);
   await phonePage.screenshot({ path: '/tmp/f1-26-mobile.png' });
   assert.deepEqual(errors, [], 'Mobile browser runtime errors');
