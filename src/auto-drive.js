@@ -136,7 +136,16 @@ export function computeAutoDriveInputs(player,track,traffic=[],conditions={}){
  }
  // Frenet-frame lane and heading feedback. The zero point is the circuit
  // tangent, so feedforward cancels the tangent rotation in stepPlayer().
- const desiredHeading=clamp(Math.atan2((targetLane-player.offset)*1.55,lookAhead),-.66,.66);
+ // At racing speed a lane change continues laterally while steering
+ // is correcting. Predict that motion to avoid overshooting the edge.
+ // Keep the original controller for the ordinary center racing line and
+ // the validated low-speed pit-stop positioning sequence.
+ const laneChange=!conditions.pitMode &&
+   (Math.abs(targetLane)>2 || Math.abs(player.offset)>3.1);
+ const horizon=laneChange?clamp(.19+speed*.0025,.19,.4):0;
+ const predictedOffset=player.offset+Math.sin(player.heading||0)*speed*horizon;
+ const desiredHeading=clamp(
+   Math.atan2((targetLane-predictedOffset)*1.55,lookAhead),-.66,.66);
  const headingError=angle(desiredHeading-(player.heading||0));
  const upcomingCurve=.7*curveAt(distance)+.3*curveAt(distance+lookAhead*.5);
  const desiredYaw=speed*upcomingCurve+
