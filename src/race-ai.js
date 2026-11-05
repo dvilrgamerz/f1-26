@@ -62,7 +62,7 @@ export function computeAIDecision(ai,traffic,track,conditions={}){
  }
  // Even when no slower car is directly ahead, a rival should not dive
  // back to its default lane through a side-by-side competitor.
- if(blockedMerge(target,null)){
+ if(blockedMerge(target,(mode==='overtaking'||mode==='avoiding')?ahead:null)){
    target=clamp(ai.offset??target,-half,half);
    if(!caution)mode='holding';
  }
