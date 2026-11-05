@@ -54,8 +54,34 @@ for(const profile of CIRCUITS){
      pedalChangePerSecond:(pedalChangeSum/elapsed).toFixed(2)});
    console.log('AUTO_DRIVE_METRICS '+diag);
    assert.ok(completed,'Auto Drive must complete a real circuit lap '+diag);
-   assert.ok(hits<=2,'avoid repeated barrier strikes '+diag);
-   assert.ok(offroad<200,'avoid prolonged off-track driving '+diag);
+   assert.equal(hits,0,'do not strike barriers '+diag);
+   assert.equal(offroad,0,'stay on paved circuit '+diag);
+   assert.ok(maxAbsOffset<3.0,'hold a tidy racing line '+diag);
+   assert.ok(brakeTransitions<80,'avoid rapid on/off brake chatter '+diag);
+   const baselineSeconds={apex:42.8,harbor:42.3,canyon:52.8,alpine:45.3};
+   assert.ok(elapsed<baselineSeconds[profile.id]*.97,
+     'beat measured previous controller lap time by at least 3% '+diag);
    assert.ok(maxSpeed>20,'accelerate at racing speeds '+diag);
+ });
+}
+
+for(const profile of CIRCUITS){
+ test('Auto Drive remains on-track in heavy rain at '+profile.name,()=>{
+   const track=makeTrack(profile),car=createDriverState();
+   car.compound='wet';car.wetness=.78;
+   let hits=0,offroad=0,completed=false,maxOffset=0;
+   for(let i=0;i<18000;i++){
+     const input=computeAutoDriveInputs(car,track,[],{handling:'precision',wetness:.78});
+     stepPlayer(car,{...input,handling:'precision',wetness:.78},.04,track);
+     if(car.justReset)hits++;
+     if(car.offTrack)offroad++;
+     maxOffset=Math.max(maxOffset,Math.abs(car.offset));
+     if(car.distance>=track.length){completed=true;break;}
+   }
+   const debug=JSON.stringify({id:profile.id,distance:car.distance,
+     speed:car.speed,hits,offroad,maxOffset});
+   assert.ok(completed,'finish heavy-rain lap '+debug);
+   assert.equal(hits,0,'no wall impact in rain '+debug);
+   assert.equal(offroad,0,'no off-track time in rain '+debug);
  });
 }
