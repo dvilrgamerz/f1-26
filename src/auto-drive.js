@@ -26,12 +26,12 @@ export function computeAutoDriveInputs(player,track,traffic=[],conditions={}){
  let speedCap=clamp(conditions.maxSpeed??94,0,94);
  // Predict braking from corners up to 115 metres ahead. Each future
  // curvature is converted into a lateral-acceleration-based safe speed.
- const deceleration=Math.max(4,20.0*grip);
+ const deceleration=Math.max(4,23.0*grip);
  for(const look of [0,12,24,40,60,82,110,145,175]){
   const curve=Math.max(Math.abs(curveAt(distance+look)),.00015);
   // Allow a higher but bounded corner pace. The physical tire model has
   // speed-dependent lateral grip; this remains a conservative envelope.
-  const cornerSpeed=Math.sqrt((32.0*grip)/curve);
+  const cornerSpeed=Math.sqrt((39.0*grip)/curve);
   const allowable=Math.sqrt(cornerSpeed*cornerSpeed+2*deceleration*Math.max(0,look-6));
   speedCap=Math.min(speedCap,allowable);
  }
