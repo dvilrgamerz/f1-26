@@ -87,17 +87,29 @@ for(const gridSize of [11,22]){
    return ai;
   });
   let collisions=0,barriers=0,offroad=0;
+  const events=[];
   const dt=.035;
   for(let i=0;i<3300;i++){
    const controls=computeAutoDriveInputs(player,track,opponents,{handling:'balanced'});
    stepPlayer(player,{...controls,handling:'balanced'},dt,track);
    const traffic=[player,...opponents];
    for(const car of opponents)stepAI(car,dt,track,traffic,{enablePits:false,grip:1});
-   if(preventOverlaps(player,opponents,track,dt))collisions++;
+   const contact=preventOverlaps(player,opponents,track,dt);
+   if(contact)collisions++;
    if(player.justReset)barriers++;
    if(player.offTrack)offroad++;
+   if((contact||player.justReset||player.offTrack)&&events.length<8){
+     const closest=[...opponents].sort((a,b)=>
+       Math.abs(a.distance-player.distance)-Math.abs(b.distance-player.distance))[0];
+     events.push({t:+(i*dt).toFixed(1),mode:controls.mode,
+       requested:controls.targetOffset,playerOffset:+player.offset.toFixed(2),
+       speed:+player.speed.toFixed(1),heading:+player.heading.toFixed(2),
+       pass:player.autoPass,contact,reset:player.justReset,
+       nearest:closest?{d:+(closest.distance-player.distance).toFixed(1),
+         offset:+closest.offset.toFixed(1),mode:closest.aiMode}:null});
+   }
   }
-  const metrics={gridSize,collisions,barriers,offroad,
+  const metrics={gridSize,collisions,barriers,offroad,events,
     distance:Math.round(player.distance),speed:Math.round(player.speed)};
   console.log('AUTO_TRAFFIC_METRICS '+JSON.stringify(metrics));
   assert.equal(collisions,0,'avoid player-opponent contact '+JSON.stringify(metrics));
