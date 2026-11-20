@@ -38,9 +38,21 @@ test('rival AI can service two tire sets in 20+ lap race',()=>{
  const ai=createDriverState(10000);Object.assign(ai,{number:44,skill:1,maxSpeed:60,pitTimer:0,
   pitPlanned:false,pitTaken:false,tireWear:76,pitStops:0,lane:0});
  for(let i=0;i<9000&&ai.pitStops<2;i++){
-  if(ai.pitStops===1&&!ai.pitPlanned&&!ai.pitTaken)ai.tireWear=76;
+  if(ai.pitStops===1&&ai.pitPhase==='none'&&!ai.pitPlanned)ai.tireWear=76;
   stepAI(ai,.05,track,[],{enablePits:true});
  }
  assert.equal(ai.pitStops,2);
  assert.equal(ai.pitPlanned,false);
+});
+
+test('20-lap GP schedules the AI mandatory dry-compound pit without premature wear',()=>{
+ const track={length:1500,width:18,laps:20,curvatureAt:()=>0};
+ const ai=createDriverState(9*1500);Object.assign(ai,{
+  speed:52,number:44,skill:1,maxSpeed:60,pitStops:0,compound:'medium'
+ });
+ for(let i=0;i<6500 && (ai.pitStops||0)<1;i++)
+   stepAI(ai,.05,track,[ai],{enablePits:true});
+ assert.equal(ai.pitStops,1,'AI must stop once for different dry tyres');
+ assert.equal(ai.compound,'hard');
+ assert.ok(ai.tireWear<15,'first 20-lap stop should not require 65% damage');
 });

@@ -176,14 +176,20 @@ export function stepRivalAI(ai,dt,track,traffic=[],conditions={}){
  }
  if(conditions.enablePits && laps>=3 && !ai.pitPlanned &&
      ai.distance<(laps-1.25)*length){
-  const firstStop=laps<20 && !(ai.pitStops>0);
+  // Every GP needs a first dry compound change, even if a 20-lap race
+  // finishes before the tyre set reaches its natural wear threshold.
+  // A 204-lap race pits when tyres age, then repeats on later stints.
+  const firstStop=(ai.pitStops||0)===0;
+  const shortFirst=firstStop && laps<20;
+  const scheduledLong=firstStop && laps>=20 &&
+    ai.distance/length>=Math.max(2,Math.floor(laps*.46));
   const wornOut=laps>=20 && (ai.tireWear||0)>=65;
-  if(firstStop||wornOut){
+  if(shortFirst||scheduledLong||wornOut){
    ai.pitPlanned=true;ai.pitTaken=false;
    const preferred=Math.max(1,Math.floor(laps*.40));
-   ai.pitAt=firstStop && ai.distance<preferred*length+PIT.entryStart-200?
+   ai.pitAt=shortFirst && ai.distance<preferred*length+PIT.entryStart-200?
      preferred*length+PIT.entryStart:nextRivalPitEntry(ai.distance,length);
-   ai.nextCompound=ai.compound==='medium'?'hard':'medium';
+   ai.nextCompound=ai.compound==='medium'?(laps>=20?'hard':'soft'):'medium';
   }
  }
  if(ai.pitPlanned && ai.distance>=ai.pitAt-190){

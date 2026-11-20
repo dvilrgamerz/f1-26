@@ -17,7 +17,7 @@ test('rival AI drives through the actual pit lane, services tires and rejoins',(
  for(let i=0;i<10000 && (car.pitStops||0)<1;i++)
    stepRivalAI(car,.04,track,[],{enablePits:true,grip:1});
  assert.equal(car.pitStops,1,'AI must stop at a pit box');
- assert.equal(car.compound,'hard');
+ assert.equal(car.compound,'soft');
  assert.ok(car.tireWear<10,'new tires must reset wear');
  assert.ok(car.distance<track.length*track.laps);
 });

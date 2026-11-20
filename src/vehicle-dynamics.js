@@ -72,7 +72,7 @@ export function updateTires(state,dt,{onRoad=true,throttle=false,brake=false}={}
  const perMetre=.00072+.00016*Math.min(6,lateralG)+.00035*slip;
  // Previous code charged 1.8% PER SECOND of lockup. Flat spots now cost
  // distance-based damage, max ~0.7% per 1 km of locked travel.
- const flatSpot=state.lockup?.00070:0;
+ const flatSpot=state.lockup ? .00070 : 0;
  const abrasion=distance*(perMetre*load*heat+flatSpot)*
    (onRoad?1:2.2)*(TYRE_WEAR_SCALE[state.compound]||1);
  state.tireWear=clamp((state.tireWear??0)+abrasion,0,100);
