@@ -128,8 +128,8 @@ export function createPitCrew(scene, track) {
       const running=pit.status==='servicing';
       const release=pit.status==='release';
       const elapsed=running||release?pit.elapsed:0;
-      const approach=smooth((elapsed-.18)/.65);
-      const retreat=smooth((elapsed-2.75)/.83);
+      const approach=smooth((elapsed-.09)/.38);
+      const retreat=smooth((elapsed-PIT.serviceTime*.70)/.54);
       const approachAmount=running?(approach*(1-retreat)):0;
       for(let i=0;i<mechanics.length;i++){
         const p=mechanics[i];
@@ -139,12 +139,12 @@ export function createPitCrew(scene, track) {
         p.arms[0].rotation.x= -.65*approachAmount+.12*Math.sin(elapsed*25+i)*approachAmount;
         p.arms[1].rotation.x= -.76*approachAmount-.12*Math.sin(elapsed*25+i)*approachAmount;
         const spare=spares[i];
-        const tireTravel=smooth((elapsed-.9)/1.08)*(1-smooth((elapsed-2.4)/.85));
+        const tireTravel=smooth((elapsed-.35)/.68)*(1-smooth((elapsed-PIT.serviceTime*.73)/.42));
         spare.group.position.z=p.side*(5.55-2.83*tireTravel);
         spare.group.position.y=.68-.16*tireTravel;
         spare.stripe.color.set(COMPOUNDS[pit.selectedCompound].color);
       }
-      const jackTravel=running?smooth(elapsed/.5)*(1-smooth((elapsed-3.7)/.45)):0;
+      const jackTravel=running?smooth(elapsed/.34)*(1-smooth((elapsed-PIT.serviceTime*.85)/.33)):0;
       frontJack.root.position.x=4.2-jackTravel*.8;
       rearJack.root.position.x=-4.2+jackTravel*.8;
       frontJack.arms[0].rotation.x=rearJack.arms[0].rotation.x=-.8*jackTravel;
