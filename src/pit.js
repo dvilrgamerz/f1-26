@@ -16,8 +16,8 @@ export const PIT = Object.freeze({
   laneHalfWidth: 5.1,
   outerLimit: 31,
   speedLimit: 80 / 3.6,
-  serviceTime: 4.25,
-  changeAt: 2.20
+  serviceTime: 2.85,
+  changeAt: 1.55
 });
 
 export const COMPOUNDS = Object.freeze({
