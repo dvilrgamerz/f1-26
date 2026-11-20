@@ -91,6 +91,7 @@ try {
   await page.locator('#weekend-return-btn').click();
   assert.equal(await page.evaluate(()=>window.__pitSmoke.details().phase),'menu');
   await page.locator('#quick-race-btn').click();
+  assert.equal(await page.evaluate(() => window.__pitSmoke.details().mode),'race','Quick Race must not inherit weekend practice');
   assert.equal(await page.evaluate(() => window.__pitSmoke.details().rivalCount),10);
   assert.match(await page.locator('#lap').innerText(), /5/);
   await page.locator('#menu').waitFor({ state: 'hidden' });
