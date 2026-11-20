@@ -97,7 +97,7 @@ function advancePitCar(ai,dt,targetSpeed,targetOffset,track){
  const before=ai.speed||0;
  const maxBraking=21*dt,maxAcceleration=10*dt;
  ai.speed=clamp(before+clamp(targetSpeed-before,-maxBraking,maxAcceleration),0,
-  Math.max(0,targetSpeed+1.5));
+  Math.max(before,targetSpeed+1.5));
  const distance=ai.speed*dt;
  const previous=ai.offset||0;
  const maxSide=(3.1+Math.max(0,ai.speed)*.32)*dt;
@@ -132,8 +132,8 @@ function updateRivalPit(ai,dt,track){
   const local=pitLocalDistance(ai.distance+lead,length);
   const targetOffset=toEntry>28?-9.7:pitOffsetAt(local);
   const toBox=boxDistance-ai.distance;
-  const limiter=toEntry>40?Math.min(50,Math.sqrt(Math.max(0,2*12*(toEntry+13)))):
-   PIT.speedLimit*.94;
+  const limiter=Math.min(50,Math.sqrt(PIT.speedLimit**2+
+   2*16*Math.max(0,toEntry-9)));
   // Smoothly approach the garage at a realistic limiter speed.
   const stopSpeed=Math.sqrt(Math.max(0,2*9.5*Math.max(0,toBox-.5)));
   const targetSpeed=Math.max(0,Math.min(limiter,stopSpeed));
