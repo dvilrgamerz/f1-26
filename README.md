@@ -13,6 +13,15 @@ Built with [Three.js](https://threejs.org/) and [Vite](https://vite.dev/). All 3
 
 > **Scope:** This is a playable independent *arcade racing prototype*, **not** a licensed Formula 1 game, official F1 26 product, advanced vehicle simulator, or a production-ready commercial game. It has four original procedural circuits, and unofficial in-game references to 11 genuine 2026 F1 teams and their 22 regular drivers. It does not include online multiplayer, realistic tire temperatures or fuel strategy, detailed crash damage, licensed tracks, official car liveries or branded logos.
 
+## 2026 race simulation update (in review)
+
+- **Shared tyre behavior:** Player and AI rivals use the same distance-, temperature-, compound- and corner-load-based degradation logic. Soft wears faster than medium, which wears faster than hard. This is an arcade approximation inspired by the 2026 C1–C5 Pirelli range, not measured race telemetry.
+- **AI rival pit stops:** Rivals now approach pit entry, brake for the limiter, drive into the pit box, visibly change tyres, and rejoin. They no longer jump to the garage offset. The classification HUD shows each driver's tyre compound, wear and PIT activity.
+- **Auto Drive:** Reduces unnecessary early braking when a safe overtaking lane is clear. Racing still uses the same player physics and real collision checks.
+- **Dry-only gameplay:** Dynamic weather, rain effects, weather UI, and wet/intermediate selections have been removed from the playable interface. The weather module remains for backwards-compatible isolated tests, but all actual sessions start dry.
+- **Top-three ceremony:** The race finish screen animates the three classified finishers walking to the podium; first place raises a trophy, followed by an unbranded champagne celebration. The simplified stylized characters are not photorealistic recreations of real drivers.
+- **Real-world 2026 roster:** The existing 11 teams and 22 real driver names/numbers remain as factual references; car shapes and liveries remain original, simplified game artwork. Official photogrammetry, likenesses, logos and Moët & Chandon branding are **not** added without suitable licensed assets/rights.
+
 ## Features
 
 - Controllable 3D single-seat, open-wheel racing car with moving wheels, visible steering, suspension, halo, front/rear wings, helmet, mirrors, animated active front and rear wing elements and compound-colored tire stripes.
