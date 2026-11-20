@@ -681,7 +681,7 @@ function startRadioMicrophone(){
  if(phase!=='racing')return;
  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!Recognition){
-  sayEngineer('Speech recognition unavailable. Use the TYRES, WEATHER, BOX or STATUS buttons.','RADIO');
+  sayEngineer('Speech recognition unavailable. Use the TYRES, BOX or STATUS buttons.','RADIO');
   return;
  }
  if(radioRecognition){try{radioRecognition.stop()}catch(e){}radioRecognition=null;return;}
@@ -870,7 +870,7 @@ function finishRace() {
     selectedMode === 'time-trial'?'TIME TRIAL COMPLETE':
     position===1?'RACE WINNER':'P'+position+' · FINISHED';
   $('finish-message').textContent = player.disqualified?
-    '2026-inspired dry tyre rule: two different dry compounds including mandatory MEDIUM required unless intermediate or wet tyres were used.':
+    'Dry tyre rule: two different compounds including the mandatory MEDIUM are required.':
     ['time-trial','practice'].includes(selectedMode)
     ? track.name + ': ' + track.laps + ' timed laps complete. Best: ' + formatTime(bestLap) + '.'
     : position === 1 ? 'You took the chequered flag in first place. Championship drive.'
