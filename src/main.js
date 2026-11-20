@@ -642,6 +642,13 @@ function driveWeekendSession(){
 function exitWeekendToMenu(){
  const previousGrid=weekend?.previousGridSize??11;
  weekend=null;
+ // Restore Quick Race after a weekend practice or qualifying session.
+ selectedMode='race';
+ for(const button of document.querySelectorAll('[data-mode]')){
+  const active=button.dataset.mode==='race';
+  button.classList.toggle('selected',active);
+  button.setAttribute('aria-pressed',String(active));
+ }
  selectedGridSize=previousGrid;
  for(const button of document.querySelectorAll('[data-grid]')){
   const active=Number(button.dataset.grid)===previousGrid;
