@@ -38,7 +38,7 @@ export function createDriverState(distance = 0, offset = 0) {
     lastImpactSpeed:0,lastContactRelativeSpeed:0,
     compound: 'medium', tireWear: 0, tireTemp: 85, brakeTemp: 315,
     yawRate: 0, slip: 0, throttleLevel: 0, overtakeActive:false,
-    wetness:0, setup:null, damage:0, suspensionDamage:0, damageCooldown:0,
+    setup:null, damage:0, suspensionDamage:0, damageCooldown:0,
     understeer:0, oversteer:0, lockup:false, penaltySeconds:0, finishTime:null,
     gear:1,gearboxMode:'automatic',engineRpm:3500,revLimiter:false
   };
@@ -47,7 +47,6 @@ export function createDriverState(distance = 0, offset = 0) {
 export function stepPlayer(state, input, dt, track) {
   if (state.finished) return state;
   dt = clamp(dt, 0, 0.05);
-  state.wetness=clamp(input.wetness??state.wetness??0,0,1);
   if(input.setup)state.setup=input.setup;
   state.damageCooldown=Math.max(0,(state.damageCooldown||0)-dt);
   const setup=setupModifiers(state.setup);

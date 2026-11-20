@@ -31,15 +31,14 @@ export function applyCollisionDamage(driver,relativeSpeed=0,severity=1){
  if(impact>.45)driver.suspensionDamage=clamp((driver.suspensionDamage||0)+impact*18,0,100);
  return driver.damage;
 }
-export function updateBrakeAndHandling(driver,{braking=false,turn=0,dt=.02,rain=0}={}) {
+export function updateBrakeAndHandling(driver,{braking=false,turn=0,dt=.02}={}) {
  const mods=setupModifiers(driver.setup);
  const speed=Math.max(0,driver.speed||0);
  const intensity=braking&&speed>16?Math.min(1,speed/65):0;
  const brakeTemperature=driver.brakeTemp??315;
  const heat=clamp((brakeTemperature-760)/250,0,.6);
- const lockRisk=intensity*(1-mods.brakeBalance+.13+rain*.3)*(1+heat);
+ const lockRisk=intensity*(1-mods.brakeBalance+.13)*(1+heat);
  driver.lockup=braking&&speed>23&&lockRisk>.72;
- if(driver.lockup)driver.tireWear=clamp((driver.tireWear||0)+dt*1.8,0,100);
  const slip=driver.slip||0;
  driver.understeer=clamp(slip*.54+mods.understeer+(driver.damage||0)*.002,0,1);
  driver.oversteer=clamp(Math.max(0,slip-.5)*.45+mods.oversteer+Math.max(0,turn)*.012,0,1);

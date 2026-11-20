@@ -14,8 +14,7 @@ export function computeAutoDriveInputs(player,track,traffic=[],conditions={}){
  if(!player||!track||!Number.isFinite(player.distance)||!Number.isFinite(player.offset))
   return {steer:0,throttle:false,brake:true,gearboxMode:'automatic',aero:false,ers:false,overtake:false};
  const speed=Math.max(0,player.speed||0);
- const wetness=clamp(conditions.wetness??player.wetness??0,0,1);
- const grip=clamp(tireGrip({...player,wetness},!player.offTrack),.35,1.15);
+ const grip=clamp(tireGrip(player,!player.offTrack),.35,1.15);
  const maxSide=track.width/2-3;
  const distance=player.distance;
  const curveAt=dist=>clamp(track.curvatureAt(dist)||0,-.1,.1);
