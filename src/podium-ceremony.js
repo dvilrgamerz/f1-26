@@ -61,6 +61,8 @@ export function showPodiumCeremony(container,standings){
  fountain.setAttribute('aria-hidden','true');
  for(let i=0;i<36;i++){
    const sparkle=element('i','podium-spray');
+   sparkle.style.left=(46+(i*17)%9)+'%';
+   sparkle.style.animationDelay=(5.35+i*.035).toFixed(2)+'s';
    sparkle.style.setProperty('--i',String(i));
    sparkle.style.setProperty('--angle',`${(i*137.5)%360}deg`);
    sparkle.style.setProperty('--length',`${35+(i*17)%130}px`);
