@@ -102,8 +102,14 @@ export function computeAutoDriveInputs(player,track,traffic=[],conditions={}){
      const gap=gapTo(car);
      const closing=Math.max(0,speed-(car.speed||0));
      const minGap=11+closing*.65;
-     const responseDistance=Math.max(38,closing*2.6+minGap);
-     if(gap<responseDistance){
+     // Avoid braking 100m behind a slower car when a safe pass is already
+     // committed. Retain strict collision buffering while actually alongside.
+     const responseDistance=Math.max(32,closing*1.55+minGap);
+     const safePass=mode==='passing' &&
+       Math.abs(targetLane-car.offset)>4.6 &&
+       corridorClear(targetLane,car) &&
+       gap>Math.max(21,closing*1.05);
+     if(gap<responseDistance && !safePass){
        const safeSpeed=Math.max(0,(car.speed||0)+
          clamp((gap-minGap)*.9,-24,26));
        speedCap=Math.min(speedCap,safeSpeed);
