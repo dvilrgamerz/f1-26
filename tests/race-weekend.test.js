@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {WEEKEND_SESSIONS,createRaceWeekend,selectWeekendSession,
- recordWeekendResult,getWeekendSession,weatherSeedForSession,sessionForecast} from '../src/race-weekend.js';
+ recordWeekendResult,getWeekendSession} from '../src/race-weekend.js';
 test('standard F1 weekend has three practices, qualifying and race',()=>{
  assert.deepEqual(WEEKEND_SESSIONS.map(s=>s.id),
  ['fp1','fp2','fp3','qualifying','race']);
@@ -23,9 +23,9 @@ test('driver may select any practice, qualifying or race from their team garage'
  assert.equal(w.complete,true);
  assert.equal(selectWeekendSession(w,'fp1'),false);
 });
-test('weekend forecasts use stable but session-distinct seeds',()=>{
+test('weekend sessions remain selectable without forecasts or weather seeds',()=>{
  const w=createRaceWeekend({seed:900});
- assert.equal(weatherSeedForSession(w,'fp1'),weatherSeedForSession(w,'fp1'));
- assert.notEqual(weatherSeedForSession(w,'fp1'),weatherSeedForSession(w,'fp2'));
- assert.match(sessionForecast(w,'fp3'),/DRY|RAIN|CHANGEABLE/);
+ assert.equal(getWeekendSession(w).id,'fp1');
+ assert.equal(selectWeekendSession(w,'race'),true);
+ assert.equal(getWeekendSession(w).id,'race');
 });

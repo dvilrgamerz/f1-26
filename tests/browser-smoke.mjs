@@ -38,7 +38,13 @@ try {
   await page.locator('#menu-settings-btn').click();
   assert.equal(await page.locator('#settings-overlay').isVisible(),true);
   assert.equal(await page.locator('[data-weather]').count(),0,
-    'Weather is automatic and not manually selected');
+    'All weather selectors are removed');
+  assert.equal(await page.locator('[data-start-compound="wet"]').count(),0,
+    'Rain tyres are removed from garage');
+  assert.equal(await page.locator('[data-compound="wet"]').count(),0,
+    'Rain tyres are removed from pit strategy');
+  assert.equal(await page.locator('#weather-status').count(),0,
+    'Dynamic weather indicators are removed');
   // Exercise both race-grid sizes without running an expensive 22-car race.
   await page.getByRole('button', { name: '22 CARS' }).click();
   assert.equal(await page.evaluate(() => window.__pitSmoke.details().selectedGridSize),22);

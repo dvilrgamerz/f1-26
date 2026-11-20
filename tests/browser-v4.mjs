@@ -10,7 +10,9 @@ try{
  await page.goto('http://127.0.0.1:5173/?pitSmoke=1',{waitUntil:'domcontentloaded',timeout:45000});
  await page.locator('#team-grid .team-card').first().waitFor({timeout:45000});
  await page.locator('[data-quality="performance"]').click();
- await page.locator('[data-weather="rain"]').click();
+ assert.equal(await page.locator('[data-weather]').count(),0,'weather controls are removed');
+ assert.equal(await page.locator('[data-start-compound="wet"]').count(),0);
+ assert.equal(await page.locator('[data-compound="intermediate"]').count(),0);
  await page.locator('[data-setup="brakeBias"]').evaluate(input=>{
    input.value='48';input.dispatchEvent(new Event('input',{bubbles:true}));
  });
@@ -31,8 +33,8 @@ try{
  const grid=await page.evaluate(()=>window.__pitSmoke.details());
  assert.equal(grid.rivalCount,21,'Q1-Q3 must produce 22-driver Grand Prix');
  assert.equal(grid.mode,'race');
- assert.equal(grid.weatherMode,'rain');
- assert.equal(grid.rainVisible,true,'visible 3D rain must match wet-weather physics');
+ assert.equal(grid.sunnyOnly,true);
+ assert.equal(await page.locator('#weather-status').count(),0,'no weather indicator');
  assert.equal(grid.carSetup.brakeBias,48);
  assert.ok(await page.locator('#race-control-hud').isVisible());
  await page.keyboard.press('p');
@@ -67,6 +69,6 @@ try{
  assert.equal(await page.locator('#career-continue-btn').isVisible(),true);
  assert.match(await page.locator('#career-summary').innerText(),/ROUND 1\/4/);
  assert.deepEqual(errors,[],'Browser runtime errors during V4 flow');
- console.log('PASS: three-stage qualifying, full GP grid, wet setup, saved career and resume.');
+ console.log('PASS: three-stage qualifying, full GP grid, sunny-only racing, saved career and resume.');
  await page.close();
 }finally{await browser.close();}

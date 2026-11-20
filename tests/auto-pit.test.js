@@ -64,9 +64,8 @@ test('the pit controller never auto-services an unqueued manual stop',()=>{
  assert.equal(pit.stopped,0);
 });
 
-test('automatic tire strategy chooses dry and wet compounds',()=>{
- assert.equal(autoPitSuggestedCompound('medium',0),'soft');
- assert.equal(autoPitSuggestedCompound('soft',0),'medium');
- assert.equal(autoPitSuggestedCompound('medium',.42),'intermediate');
- assert.equal(autoPitSuggestedCompound('medium',.82),'wet');
+test('auto pit offers only legal dry weather compounds',()=>{
+ assert.equal(autoPitSuggestedCompound('medium'),'soft');
+ assert.equal(autoPitSuggestedCompound('soft'),'medium');
+ assert.equal(autoPitSuggestedCompound('hard'),'medium');
 });

@@ -68,27 +68,6 @@ for(const profile of CIRCUITS){
 }
 
 for(const profile of CIRCUITS){
- test('Auto Drive remains on-track in heavy rain at '+profile.name,()=>{
-   const track=makeTrack(profile),car=createDriverState();
-   car.compound='wet';car.wetness=.78;
-   let hits=0,offroad=0,completed=false,maxOffset=0;
-   for(let i=0;i<18000;i++){
-     const input=computeAutoDriveInputs(car,track,[],{handling:'precision',wetness:.78});
-     stepPlayer(car,{...input,handling:'precision',wetness:.78},.04,track);
-     if(car.justReset)hits++;
-     if(car.offTrack)offroad++;
-     maxOffset=Math.max(maxOffset,Math.abs(car.offset));
-     if(car.distance>=track.length){completed=true;break;}
-   }
-   const debug=JSON.stringify({id:profile.id,distance:car.distance,
-     speed:car.speed,hits,offroad,maxOffset});
-   assert.ok(completed,'finish heavy-rain lap '+debug);
-   assert.equal(hits,0,'no wall impact in rain '+debug);
-   assert.equal(offroad,0,'no off-track time in rain '+debug);
- });
-}
-
-for(const profile of CIRCUITS){
  test('Auto Drive in default BALANCED handling tracks '+profile.name+' cleanly',()=>{
    const track=makeTrack(profile),car=createDriverState();
    let elapsed=0,hits=0,offroad=0,maxOffset=0,completed=false;

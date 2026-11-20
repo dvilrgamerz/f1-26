@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSportingState,recordCompoundUse,checkDryTyreRule,
  checkPitEntrySpeed,checkCautionPass,trackCautionOvertakes} from '../src/sporting-rules.js';
-test('dry GP requires two distinct dry compounds; any wet use exempts',()=>{
+test('sunny GP requires two distinct slick compounds; wet tyres are rejected',()=>{
  const s=createSportingState();
  recordCompoundUse(s,'soft');recordCompoundUse(s,'soft');
  assert.equal(checkDryTyreRule(s).ok,false);
@@ -10,8 +10,9 @@ test('dry GP requires two distinct dry compounds; any wet use exempts',()=>{
  const mandatory=createSportingState();
  recordCompoundUse(mandatory,'soft');recordCompoundUse(mandatory,'hard');
  assert.equal(checkDryTyreRule(mandatory).ok,false,'medium is mandatory on game tracks');
- const w=createSportingState();recordCompoundUse(w,'intermediate');
- assert.equal(checkDryTyreRule(w).ok,true);
+ const w=createSportingState();assert.equal(recordCompoundUse(w,'intermediate'),false);
+ assert.equal(recordCompoundUse(w,'wet'),false);
+ assert.equal(checkDryTyreRule(w).ok,false);
  assert.equal(checkDryTyreRule(createSportingState(),{isRace:false}).ok,true);
 });
 test('pit speeding only penalizes first entry measured before limiter',()=>{

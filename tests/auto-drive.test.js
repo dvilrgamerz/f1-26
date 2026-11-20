@@ -23,14 +23,14 @@ test('controller recovers lane offset without snapping the car',()=>{
  assert.ok(decision.steer<0,'positive lateral offset must steer toward center');
  assert.equal(car.offset,5,'controller must not teleport the state');
 });
-test('controller slows for sharp bends and poor wet traction',()=>{
+test('controller slows for sharp bends and worn soft tyres',()=>{
  const base=createDriverState(0,0);
  base.speed=31;
  const sharp={...track,curvatureAt:()=>.014};
- const dry=computeAutoDriveInputs(base,sharp);
- const wet=computeAutoDriveInputs({...base,wetness:.8},sharp,[],{wetness:.8});
- assert.ok(dry.targetSpeed<60);
- assert.ok(wet.targetSpeed<dry.targetSpeed);
+ const fresh=computeAutoDriveInputs(base,sharp);
+ const worn=computeAutoDriveInputs({...base,tireWear:94},sharp);
+ assert.ok(fresh.targetSpeed<60);
+ assert.ok(worn.targetSpeed<fresh.targetSpeed);
 });
 test('controller slows for nearby traffic and can change lane',()=>{
  const car=createDriverState(200,0);car.number=44;car.speed=35;
