@@ -519,3 +519,11 @@
 .leaderboard{width:250px}
 @media(max-width:980px){.leaderboard{width:212px}.driver-tyres{font-size:9px}}
 @media(max-width:660px){.leaderboard{width:176px}.driver-tyres{font-size:8px}.driver-row{gap:5px}}
+
+
+/* Keep manual-gearbox touch paddles fully tappable. The compact radio
+   formerly sat directly over the upshift paddle on 390px phones. */
+@media(max-width:660px){
+  .race-radio.compact{bottom:260px;z-index:8}
+  .manual-shift-controls{z-index:14}
+}
