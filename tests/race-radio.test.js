@@ -1,10 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRadioState,radioAnswer,engineerUpdate} from '../src/race-radio.js';
-test('engineer responds to tire, weather, pit and energy requests',()=>{
- const context={player:{tireWear:75,ers:42},weather:{wetness:.65},lap:3,laps:20};
+test('engineer responds to tires, pit and energy requests',()=>{
+ const context={player:{tireWear:75,ers:42},lap:3,laps:20};
  assert.match(radioAnswer('tyres',context),/fresh tyres/);
- assert.match(radioAnswer('what is the weather?',context),/65 percent/);
  assert.match(radioAnswer('box box',context),/Box this lap/);
  assert.match(radioAnswer('engine',context),/42 percent/);
 });

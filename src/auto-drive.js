@@ -14,8 +14,7 @@ export function computeAutoDriveInputs(player,track,traffic=[],conditions={}){
  if(!player||!track||!Number.isFinite(player.distance)||!Number.isFinite(player.offset))
   return {steer:0,throttle:false,brake:true,gearboxMode:'automatic',aero:false,ers:false,overtake:false};
  const speed=Math.max(0,player.speed||0);
- const wetness=clamp(conditions.wetness??player.wetness??0,0,1);
- const grip=clamp(tireGrip({...player,wetness},!player.offTrack),.35,1.15);
+ const grip=clamp(tireGrip(player,!player.offTrack),.35,1.15);
  const maxSide=track.width/2-3;
  const distance=player.distance;
  const curveAt=dist=>clamp(track.curvatureAt(dist)||0,-.1,.1);
@@ -102,8 +101,14 @@ export function computeAutoDriveInputs(player,track,traffic=[],conditions={}){
      const gap=gapTo(car);
      const closing=Math.max(0,speed-(car.speed||0));
      const minGap=11+closing*.65;
-     const responseDistance=Math.max(38,closing*2.6+minGap);
-     if(gap<responseDistance){
+     // Avoid braking 100m behind a slower car when a safe pass is already
+     // committed. Retain strict collision buffering while actually alongside.
+     const responseDistance=Math.max(32,closing*1.55+minGap);
+     const safePass=mode==='passing' &&
+       Math.abs(targetLane-car.offset)>4.6 &&
+       corridorClear(targetLane,car) &&
+       gap>Math.max(21,closing*1.05);
+     if(gap<responseDistance && !safePass){
        const safeSpeed=Math.max(0,(car.speed||0)+
          clamp((gap-minGap)*.9,-24,26));
        speedCap=Math.min(speedCap,safeSpeed);

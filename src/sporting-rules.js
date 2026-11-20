@@ -8,16 +8,15 @@ export function createSportingState(){
   cautionWatch:new Set(),cautionPenalized:new Set()};
 }
 export function recordCompoundUse(state,compound){
- if(!state||!['soft','medium','hard','intermediate','wet'].includes(compound))return false;
+ if(!state||!DRY_COMPOUNDS.includes(compound))return false;
  if(state.usedCompounds.includes(compound))return false;
  state.usedCompounds.push(compound);
  return true;
 }
-/** Two different dry compounds are mandatory unless either wet tyre was used. */
+/** Dry GP requires two slick compounds including the designated medium. */
 export function checkDryTyreRule(state,{isRace=true}={}){
  if(!isRace)return {ok:true,reason:null};
  const used=state?.usedCompounds||[];
- if(used.includes('wet')||used.includes('intermediate'))return {ok:true,reason:null};
  const dry=used.filter(x=>DRY_COMPOUNDS.includes(x));
  // These fictional tracks designate MEDIUM as their mandatory dry compound.
  if(new Set(dry).size>=2&&used.includes('medium'))

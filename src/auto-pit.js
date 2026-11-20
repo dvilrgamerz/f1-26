@@ -11,13 +11,10 @@ export function createAutoPitState(){
  return {phase:'idle',entryDistance:null,boxDistance:null,exitDistance:null,
    returnDriveMode:'manual',returnGearbox:'automatic',initialStops:0,reason:'requested'};
 }
-/** Weather-aware one-stop choice, deliberately simple arcade strategy. */
-export function autoPitSuggestedCompound(currentCompound='medium',wetness=0){
- const water=clamp(Number.isFinite(wetness)?wetness:0,0,1);
- if(water>.6)return 'wet';
- if(water>.18)return 'intermediate';
- // Medium is the mandatory dry compound on this game's fictional tracks.
- return currentCompound==='medium'?'soft':'medium';
+/** Use different dry compounds; prefer harder tyres in a longer race. */
+export function autoPitSuggestedCompound(currentCompound='medium',raceLaps=5){
+ if(currentCompound==='medium')return raceLaps>=20?'hard':'soft';
+ return 'medium';
 }
 export function autoPitActive(autoPit){
  return !!autoPit&&autoPit.phase!=='idle';

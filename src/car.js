@@ -313,7 +313,7 @@ export function createCar(team, number = team.drivers?.[0]?.number ?? 26, highDe
         return t*t*(3-2*t);
       };
       const extraction=status==='servicing'
-        ? smooth((elapsed-1.0)/.52)*(1-smooth((elapsed-2.35)/.72)) : 0;
+        ? smooth((elapsed-.55)/.4)*(1-smooth((elapsed-1.7)/.48)) : 0;
       for(const wheel of wheels) {
         const side=Math.sign(wheel.pivot.position.z);
         wheel.roll.position.z=side*.44*extraction;
