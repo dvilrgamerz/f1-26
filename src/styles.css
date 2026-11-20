@@ -413,3 +413,103 @@
   transform:translate(-50%,-50%);width:min(320px,92vw);max-width:none;
   background:#0c1d2bf9;border-color:#80efbe;z-index:33;padding:17px}
 }
+
+
+/* Lightweight 2026 podium show: 3 stylized drivers walk to the stage,
+   raise the trophy and perform a champagne celebration. */
+#finish-overlay .dialog-panel{width:min(920px,94vw);max-width:920px;max-height:94vh;overflow-y:auto}
+.podium-ceremony{margin:18px auto 16px;width:100%;max-width:860px;isolation:isolate}
+.podium-heading{text-align:center;margin:8px 0 12px}
+.podium-eyebrow{font-size:10px;letter-spacing:.24em;color:#aebfda;font-weight:800}
+.podium-title{font-size:clamp(17px,3vw,25px);margin:5px 0;color:#fff;letter-spacing:.055em}
+.podium-subtitle{font-size:12px;color:#ccd8e8;margin:0 auto;max-width:660px}
+.podium-stage{height:290px;display:flex;align-items:end;justify-content:center;gap:clamp(5px,2vw,28px);
+  position:relative;overflow:hidden;border:1px solid #304d6d;border-radius:15px;
+  padding:16px 10px 22px;background:
+  radial-gradient(ellipse at center 15%,#3e516e 0%,#17263c 48%,#0b1528 100%);
+  box-shadow:inset 0 16px 28px #ffffff0a,0 8px 24px #0006}
+.podium-stage:before{content:'';position:absolute;inset:12px 18px auto;height:1px;
+  background:linear-gradient(90deg,transparent,#c5d7ff6b,transparent)}
+.podium-backdrop{position:absolute;top:12px;left:0;right:0;text-align:center;
+  font-size:11px;letter-spacing:.24em;font-weight:800;color:#a6b8d6;opacity:.75}
+.podium-column{--height:72px;width:26%;max-width:198px;position:relative;display:flex;
+  flex-direction:column;align-items:center;z-index:1}
+.podium-column-1{--height:112px;order:2}
+.podium-column-2{--height:84px;order:1}
+.podium-column-3{--height:65px;order:3}
+.podium-figure{width:54px;height:112px;position:relative;transform:translateX(var(--arrival,0)) scale(.83);
+  transform-origin:center bottom;opacity:0;animation:podium-walk 1.8s cubic-bezier(.22,.61,.36,1) forwards;
+  filter:drop-shadow(0 5px 5px #0006)}
+.podium-column-2 .podium-figure{--arrival:-190px;animation-delay:.2s}
+.podium-column-1 .podium-figure{--arrival:0px;animation-delay:.85s}
+.podium-column-3 .podium-figure{--arrival:190px;animation-delay:1.5s}
+.podium-helmet{position:absolute;top:1px;left:12px;width:30px;height:31px;
+  background:linear-gradient(130deg,#fff9,var(--team-color) 43%,#111b2b);border:2px solid #f3f5fd;
+  border-radius:48% 48% 40% 40%;box-shadow:0 3px 0 #12171f}
+.podium-visor{height:9px;position:absolute;top:11px;left:2px;right:2px;
+  background:linear-gradient(100deg,#243b65,#07111e);border-radius:4px;box-shadow:inset 0 1px 2px #7ae0ff88}
+.podium-torso{position:absolute;top:34px;left:8px;width:38px;height:44px;
+  background:linear-gradient(115deg,#101722,var(--team-color) 42%,#0b121d);
+  border-radius:11px 11px 5px 5px;border:1px solid #ffffff46}
+.podium-number{text-align:center;padding-top:13px;font-size:14px;font-weight:900;color:#fff;text-shadow:0 1px 2px #000}
+.podium-arms:before,.podium-arms:after{content:'';width:11px;height:39px;background:var(--team-color);
+  position:absolute;top:2px;border-radius:7px;border:1px solid #ffffff27}
+.podium-arms:before{left:-10px;transform:rotate(8deg)}
+.podium-arms:after{right:-10px;transform:rotate(-8deg)}
+.podium-legs{position:absolute;top:75px;left:11px;width:32px;height:36px;
+  background:linear-gradient(90deg,#101621 43%,transparent 43%,transparent 57%,#101621 57%);
+  border-radius:0 0 5px 5px}
+.podium-step{height:var(--height);width:100%;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#304763,#172c47);border:2px solid #6386ab;
+  border-bottom:0;border-radius:7px 7px 0 0;box-shadow:0 -4px 12px #c8def51f, inset 0 2px 14px #e0ebff12}
+.podium-column-1 .podium-step{background:linear-gradient(135deg,#615332,#26394b);border-color:#d5b85e}
+.podium-position{font-size:clamp(31px,5vw,56px);line-height:1;color:#d6e8f7;text-shadow:0 3px 7px #0008}
+.podium-column-1 .podium-position{color:#ffdb7b}
+.podium-driver-label{position:absolute;bottom:-19px;left:50%;transform:translateX(-50%);
+ width:max-content;max-width:120%;text-align:center;display:flex;flex-direction:column;gap:0;
+ padding:4px 7px;border-radius:4px;background:#0b1426e8;box-shadow:0 1px 5px #0008}
+.podium-driver-label strong{font-size:clamp(9px,1.55vw,12px);color:#fff;white-space:nowrap}
+.podium-driver-label span{font-size:9px;color:#b7c4d8;white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis}
+.podium-trophy{position:absolute;left:12px;top:29px;width:30px;height:36px;opacity:0;
+  animation:podium-lift 1.15s ease-out 3.8s forwards}
+.podium-trophy-cup{width:25px;height:20px;background:linear-gradient(95deg,#93631e,#ffe7a4,#b57b25);
+  border-radius:2px 2px 13px 13px;position:relative}
+.podium-trophy-cup:before,.podium-trophy-cup:after{content:'';position:absolute;top:2px;
+  width:9px;height:13px;border:3px solid #e8b552;border-radius:50%}
+.podium-trophy-cup:before{left:-9px}.podium-trophy-cup:after{right:-9px}
+.podium-trophy-stem{width:5px;height:12px;background:#e4bd66;margin:auto;position:relative}
+.podium-trophy-stem:after{content:'';position:absolute;bottom:0;left:-6px;width:17px;height:4px;background:#d29a44}
+.podium-bottle{position:absolute;width:8px;height:27px;left:38px;top:45px;opacity:0;
+  border:1px solid #d0eebf;background:linear-gradient(90deg,#1f5135,#538153,#173e2a);
+  transform:rotate(-25deg);animation:podium-bottle-up .55s ease-out 5s forwards}
+.podium-bottle:before{content:'';position:absolute;left:2px;bottom:25px;width:4px;height:10px;background:#e5cf7e}
+.podium-champagne{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.podium-spray{--i:0;--angle:0deg;--length:60px;position:absolute;
+  bottom:130px;left:calc(50% + (var(--i) - 17)*2px);
+  width:4px;height:8px;border-radius:50%;opacity:0;background:#f8edb4;
+  box-shadow:0 0 6px #fff7c9;
+  animation:podium-spray 1.35s ease-out calc(5.35s + (var(--i)*.035s)) both}
+.podium-legal{font-size:10px;line-height:1.4;text-align:center;color:#93a5bd;margin:10px 0 0}
+@keyframes podium-walk{0%{opacity:0;transform:translateX(var(--arrival)) translateY(11px) scale(.76)}
+  48%{opacity:1}75%{transform:translateX(0) translateY(-5px) scale(.88)}
+  100%{opacity:1;transform:translateX(0) translateY(0) scale(1)}}
+@keyframes podium-lift{0%{opacity:0;transform:translateY(0) rotate(18deg)}
+  55%{opacity:1;transform:translateY(-43px) rotate(-12deg)}
+  100%{opacity:1;transform:translateY(-40px) rotate(0)}}
+@keyframes podium-bottle-up{to{opacity:1;transform:rotate(-50deg) translateY(-8px)}}
+@keyframes podium-spray{0%,6%{opacity:0;transform:translate(0,0) scale(.3)}
+  16%{opacity:.95}100%{opacity:0;transform:rotate(var(--angle)) translateY(calc(-1*var(--length))) scale(.6)}}
+@media(max-width:600px){
+ #finish-overlay .dialog-panel{padding:12px}
+ .podium-stage{height:245px;gap:6px;padding-bottom:23px}
+ .podium-figure{transform:scale(.8);transform-origin:center bottom}
+ .podium-driver-label span{font-size:8px}
+ .podium-backdrop{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+ .podium-figure,.podium-trophy,.podium-bottle,.podium-spray{animation:none!important}
+ .podium-figure{opacity:1;transform:none}
+ .podium-trophy{opacity:1;transform:translateY(-40px)}
+ .podium-bottle{opacity:1;transform:rotate(-50deg)}
+ .podium-spray{opacity:0}
+}
