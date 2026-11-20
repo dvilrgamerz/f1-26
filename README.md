@@ -2,7 +2,7 @@
 
 ## Play the live demo
 
-**[PLAY F1 26 ONLINE — f1-26-one.vercel.app](https://f1-26-one.vercel.app/)**
+**[PLAY F1 26 ONLINE — f1-26-seven.vercel.app](https://f1-26-seven.vercel.app/)**
 
 Playable in a WebGL-capable desktop or mobile browser. The live deployment is hosted on Vercel and may not always match the latest commit in this GitHub repository.
 
@@ -169,7 +169,7 @@ On touchscreen devices, the garage menu scrolls naturally even when a swipe star
 
 ## Optional GitHub Pages deployment
 
-**Current Vercel demo:** [https://f1-26-one.vercel.app/](https://f1-26-one.vercel.app/). GitHub Pages is an optional alternative and is not required to use the Vercel-hosted demo.
+**Current Vercel demo:** [https://f1-26-seven.vercel.app/](https://f1-26-seven.vercel.app/). GitHub Pages is an optional alternative and is not required to use the Vercel-hosted demo.
 
 The repository includes an automated **Deploy F1 26 live demo** workflow in
 `.github/workflows/deploy-pages.yml`. When GitHub Pages is configured for this repository,
