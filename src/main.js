@@ -6,6 +6,7 @@ import { readBestLap, saveBestLap } from './records.js';
 import { TEAMS, createCar } from './car.js';
 import { getTeamDriver,raceGridOpponents } from './teams.js';
 import { createPitCrew } from './pit-crew.js';
+import {showPodiumCeremony} from './podium-ceremony.js';
 import {
   PIT, COMPOUNDS, PIT_COMPOUND_ORDER, pitLocalDistance, pitOffsetAt,
   createPitState, stepPitStop, canBeginPitStop
@@ -21,15 +22,14 @@ import {createAutoPitState,queueAutoPit,cancelAutoPit,
   autoPitActive,getAutoPitGuidance,autoPitComplete,autoPitSuggestedCompound} from './auto-pit.js';
 import {normalizeSetup} from './car-setup.js';
 import {createQualifying,completeQualifyingStage,startingOrder,QUALIFYING_STAGES} from './qualifying.js';
-import {createWeather,stepWeather,weatherGrip,weatherLabel} from './weather.js';
-import {createWeatherVFX} from './weather-vfx.js';
+import {createWeather,weatherGrip} from './weather.js';
 import {createSafetyCar} from './safety-car.js';
 import {createRaceControl,stepRaceControl,reportIncident,reportTrackLimits,
   addRacePenalty,serveRacePenalty,classificationWithPenalties} from './race-control.js';
 import {createCareerController} from './career-ui.js';
 import {championshipStandings} from './championship.js';
 import {createOvertakeState,updateOvertakeStatus} from './overtake.js';
-import {WEEKEND_SESSIONS,createRaceWeekend,selectWeekendSession,recordWeekendResult,getWeekendSession,weatherSeedForSession,sessionForecast} from './race-weekend.js';
+import {WEEKEND_SESSIONS,createRaceWeekend,selectWeekendSession,recordWeekendResult,getWeekendSession} from './race-weekend.js';
 import {createRadioState,radioAnswer,engineerUpdate} from './race-radio.js';
 import {createSportingState,recordCompoundUse,checkDryTyreRule,
   checkPitEntrySpeed,trackCautionOvertakes} from './sporting-rules.js';
@@ -70,7 +70,6 @@ scene.add(trackWorld);
 let track = createCircuit(trackWorld, 'apex');
 let pitCrew = createPitCrew(trackWorld, track);
 let safetyCar=createSafetyCar(trackWorld,track);
-const weatherVFX=createWeatherVFX(scene,{mobile});
 
 let teamIndex = 0;
 let driverIndex = 1; // Default Ferrari / Hamilton; user may select any 2026 driver.
@@ -86,7 +85,6 @@ let autoPitStrategy=true;
 let autoPitStrategyTriggered=false;
 let selectedGridSize=11;
 let selectedQuality=mobile?'performance':'quality';
-let selectedWeather='dynamic';
 let selectedCarSetup=normalizeSetup();
 let selectedCircuitId = 'apex';
 let selectedMode = 'race';
@@ -115,7 +113,7 @@ let aeroRequest = false;
 let overtakeState=createOvertakeState();
 let pit = createPitState();
 let pitRequest = false;
-let weather=createWeather('dynamic',7);
+let weather=createWeather('dry',1);
 let weekend=null;
 let selectedStartCompound='medium';
 let radioState=createRadioState(),radioVoice=false,radioRecognition=null;
@@ -606,7 +604,6 @@ function updateWeekendGarage(){
   'A three-lap practice run. Test car setup and learn the circuit. Choose FP1, FP2 or FP3 in any order.':
   s.kind==='qualifying'?'Three knockout stages, Q1, Q2 and Q3. Set a lap and qualify for a better grid position.':
   'Start the Grand Prix from your qualifying position when available. Manage tyres and penalties.';
- $('garage-forecast').textContent=sessionForecast(weekend,s.id);
  $('garage-status').textContent=(weekend.status[s.id]==='complete'?'REPLAY · ':'SELECTED · ')+
   (s.kind==='race'?describeRaceLength(selectedRaceLength,track.length):
    s.kind==='practice'?'3-LAP PRACTICE RUN':'Q1 / Q2 / Q3');
@@ -707,9 +704,7 @@ function startRace() {
   autoPit=createAutoPitState();
   autoPitStrategyTriggered=false;
   overtakeState=createOvertakeState();
-  weather=createWeather('dynamic',weekend?
-    weatherSeedForSession(weekend,getWeekendSession(weekend).id):
-    Math.floor(Math.random()*999999)+1);
+  weather=createWeather('dry',1);
   raceControl=createRaceControl();
   offTrackDuration=0;
   pitRequest = false;
@@ -736,7 +731,7 @@ function startRace() {
   $('start-lights').classList.toggle('hidden',selectedMode!=='race');
   setGameplayHUD(true);
   engine.start();
-  sayEngineer('Engineer on the radio. Good luck; report tyres, weather or car condition as needed.','RACE ENGINEER');
+  sayEngineer('Engineer on the radio. Good luck; report tyres, pit strategy or car condition as needed.','RACE ENGINEER');
   updateHUD();
 }
 
@@ -765,7 +760,7 @@ function goToGarage() {
   pit = createPitState();
   overtakeState=createOvertakeState();
   raceControl=createRaceControl();
-  weather=createWeather('dynamic',Math.floor(Math.random()*999999)+1);
+  weather=createWeather('dry',1);
   offTrackDuration=0;
   setGameplayHUD(false);
   $('menu').classList.remove('hidden');
@@ -882,6 +877,8 @@ function finishRace() {
     '<div><small>TYRES</small><strong>' + (COMPOUNDS[player.compound]?.label || 'MEDIUM') + '</strong></div>'+
     '<div><small>PENALTIES</small><strong>+'+raceControl.penaltySeconds+'s</strong></div>'+
     '<div><small>CAR DAMAGE</small><strong>'+Math.round(player.damage||0)+'%</strong></div>';
+  if(selectedMode==='race')showPodiumCeremony($('podium-ceremony'),standings);
+  else {$('podium-ceremony').replaceChildren();$('podium-ceremony').classList.add('hidden');}
   $('finish-overlay').classList.remove('hidden');
   $('touch-controls').classList.add('hidden');
 }
@@ -1135,16 +1132,6 @@ function bindControls() {
       populateGrid();
     });
   }
-  for(const button of document.querySelectorAll('[data-weather]')){
-    button.addEventListener('click',()=>{
-      if(phase!=='menu'&&phase!=='garage')return;
-      selectedWeather=button.dataset.weather;
-      for(const peer of document.querySelectorAll('[data-weather]')){
-        const yes=peer.dataset.weather===selectedWeather;
-        peer.classList.toggle('selected',yes);peer.setAttribute('aria-pressed',String(yes));
-      }
-    });
-  }
   for(const slider of document.querySelectorAll('.setup-input')){
     slider.addEventListener('input',()=>{
       if(phase!=='menu'&&phase!=='garage')return;
@@ -1270,7 +1257,6 @@ function currentInputs() {
 }
 
 function raceTick(dt) {
-  stepWeather(weather,dt);
   const flagEvent=stepRaceControl(raceControl,dt);
   if(flagEvent==='green')toast('GREEN FLAG · SAFETY CAR IN · RACING RESUMED');
   const energyEvent=updateOvertakeStatus(overtakeState,player,rivals,track.length);
@@ -1452,7 +1438,18 @@ function updateCars(dt) {
   }
   for (const ai of rivals) {
     setModelPosition(ai.model, ai.distance, ai.offset);
-    ai.model.userData.update(ai.speed, track.curvatureAt(ai.distance) * 20, dt, false);
+    ai.model.userData.update(ai.speed,ai.pitPhase&&ai.pitPhase!=='none'?ai.aiSteer||0:
+      track.curvatureAt(ai.distance)*20,dt,false);
+    if(ai.model.userData.compound!==ai.compound)
+      ai.model.userData.setCompound(ai.compound);
+    const servicing=ai.pitPhase==='service';
+    ai.model.userData.setPitService(servicing?'servicing':'idle',ai.pitServiceElapsed||0);
+    if(servicing){
+      const elapsed=ai.pitServiceElapsed||0;
+      const raise=Math.min(1,elapsed/.45);
+      const lower=Math.min(1,(PIT.serviceTime-elapsed)/.5);
+      ai.model.position.y+=.15*Math.max(0,Math.min(raise,lower));
+    }
   }
 }
 
@@ -1648,7 +1645,6 @@ function updateHUD() {
   $('telemetry-g').textContent = (player.lateralG||0).toFixed(1)+'G';
   $('telemetry-slip').textContent = (player.slip||0) > .4 ? 'SLIP' : 'GRIP';
   $('telemetry-slip').classList.toggle('warning',(player.slip||0)>.4);
-  $('weather-status').textContent=weatherLabel(weather)+' · '+Math.round(weather.wetness*100)+'% WET';
   $('damage-status').textContent=Math.round(player.damage||0)+'% DAMAGE';
   $('damage-status').classList.toggle('warning',player.damage>25);
   $('handling-status').textContent=player.lockup?'FRONT LOCKUP':
@@ -1703,9 +1699,15 @@ function updateHUD() {
     row.className = 'driver-row' + (driver.isPlayer ? ' player' : '');
     const gap = index === 0 ? 'LEAD' :
       '+' + Math.max(0, (standings[0].distance - driver.distance) / Math.max(1, standings[0].speed)).toFixed(1);
+    const pitVisible=driver.isPlayer?(pit.status==='servicing'||pit.inLane):
+      (driver.pitPhase&&driver.pitPhase!=='none');
+    const tyreInfo=(COMPOUNDS[driver.compound]?.label||'MEDIUM').slice(0,3)+
+      ' '+Math.round(driver.tireWear||0)+'%';
     row.innerHTML = '<span class="driver-rank">' + (index + 1) + '</span>' +
       '<span class="driver-bar" style="background:' + driver.team.color + '"></span>' +
-      '<span class="driver-name">' + driver.name + '</span><span class="driver-gap">' + gap + '</span>';
+      '<span class="driver-name">' + driver.name + '</span>' +
+      '<span class="driver-tyres">'+(pitVisible?'PIT · ':'')+tyreInfo+'</span>' +
+      '<span class="driver-gap">' + gap + '</span>';
     list.appendChild(row);
   }
   drawMinimap();
@@ -1833,11 +1835,18 @@ function animate(stamp) {
   if (phase !== 'paused') {
     updateCars(phase === 'racing' ? dt : 0);
     trackWorld.userData.animate?.(tick);
-    weatherVFX.update(tick,playerModel,track,weather.wetness);
     let leaderDistance=player?.distance||0;
     for(const ai of rivals)leaderDistance=Math.max(leaderDistance,ai.distance);
     safetyCar.update(dt,raceControl.flag,leaderDistance,tick);
-    pitCrew.update(pit, tick);
+    // The shared animated crew serves the player's car first and the next
+    // rival in the garage second; each rival also animates its own wheels.
+    const servicingRival=rivals.find(ai=>ai.pitPhase==='service');
+    const playerCrew=pit.status==='servicing'||pit.status==='release';
+    pitCrew.setTeam(playerCrew||!servicingRival?TEAMS[teamIndex]:servicingRival.team);
+    pitCrew.update(playerCrew||!servicingRival?pit:{
+      status:'servicing',elapsed:servicingRival.pitServiceElapsed||0,
+      selectedCompound:servicingRival.nextCompound||'medium'
+    },tick);
     updateCamera(dt, tick);
   }
   engine.update(player?.speed || 0,
