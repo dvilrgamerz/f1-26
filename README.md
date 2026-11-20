@@ -1,5 +1,14 @@
 # F1 26 — 2026 Grid Edition
 
+
+### Sunny-only racing (live game)
+
+All game sessions—Quick Race, Practice, Qualifying and the Grand Prix—use bright
+sunny skies with dry track grip. The dynamic rain engine, animated rain,
+weather forecasting, weather controls and wet/intermediate tyre compounds have
+been removed. Only Soft, Medium and Hard tyres are available. This does not
+reflect real-world weather; it is a deliberate game setting.
+
 ## Play the live demo
 
 **[PLAY F1 26 ONLINE — f1-26-seven.vercel.app](https://f1-26-seven.vercel.app/)**

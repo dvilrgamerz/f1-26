@@ -160,7 +160,7 @@
 #race-flag[data-flag="safety-car"]{color:#ffbd50;animation:warningBlink 1s infinite alternate}
 .race-control-hud .warning{color:#ffc857}
 @keyframes warningBlink{from{opacity:1}to{opacity:.6}}
-.tire-dot.intermediate{background:#65c869}.tire-dot.wet{background:#528cef}
+
 .pit-compounds{flex-wrap:wrap}.pit-compounds .compound-btn{flex:1 1 28%;min-width:68px}
 @media(max-width:980px){.race-control-hud{left:12px;top:77px;width:152px;padding:7px;gap:3px;font-size:8px}#race-flag{font-size:12px}}
 @media(max-width:660px){.race-control-hud{left:7px;top:205px;max-width:127px;font-size:7px}.setup-controls{gap:7px 10px}.setup-controls label{font-size:9px}}

@@ -15,8 +15,7 @@ export function computeAIDecision(ai,traffic,track,conditions={}){
   Math.abs(track.curvatureAt(d)),Math.abs(track.curvatureAt(d+25)),
   Math.abs(track.curvatureAt(d+58)));
  const cornerSpeed=Math.sqrt(40/Math.max(curve,.0002));
- const weatherGrip=conditions.grip||1;
- const pace=Math.min(ai.maxSpeed||75,cornerSpeed*(ai.skill||1)*Math.sqrt(weatherGrip));
+ const pace=Math.min(ai.maxSpeed||75,cornerSpeed*(ai.skill||1));
  const half=track.width/2-2.9;
  // Prevent AI rivals from cutting laterally THROUGH another car, including
  // the player car in their blind spot. Check the entire lane-change corridor,

@@ -23,12 +23,10 @@ export const PIT = Object.freeze({
 export const COMPOUNDS = Object.freeze({
   soft: { label: 'SOFT', color: '#fb4051', grip: 1.08 },
   medium: { label: 'MEDIUM', color: '#ffe34b', grip: 1 },
-  hard: { label: 'HARD', color: '#f4f7fb', grip: 0.95 },
-  intermediate: { label: 'INTER', color: '#65c869', grip: 0.87 },
-  wet: { label: 'WET', color: '#528cef', grip: 0.82 }
+  hard: { label: 'HARD', color: '#f4f7fb', grip: 0.95 }
 });
 
-export const PIT_COMPOUND_ORDER = ['soft', 'medium', 'hard', 'intermediate', 'wet'];
+export const PIT_COMPOUND_ORDER = ['soft', 'medium', 'hard'];
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const smoothstep = v => v * v * (3 - 2 * v);
 

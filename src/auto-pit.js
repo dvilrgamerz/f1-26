@@ -11,12 +11,8 @@ export function createAutoPitState(){
  return {phase:'idle',entryDistance:null,boxDistance:null,exitDistance:null,
    returnDriveMode:'manual',returnGearbox:'automatic',initialStops:0,reason:'requested'};
 }
-/** Weather-aware one-stop choice, deliberately simple arcade strategy. */
-export function autoPitSuggestedCompound(currentCompound='medium',wetness=0){
- const water=clamp(Number.isFinite(wetness)?wetness:0,0,1);
- if(water>.6)return 'wet';
- if(water>.18)return 'intermediate';
- // Medium is the mandatory dry compound on this game's fictional tracks.
+/** The sunny, dry-only strategy never picks rain compounds. */
+export function autoPitSuggestedCompound(currentCompound='medium'){
  return currentCompound==='medium'?'soft':'medium';
 }
 export function autoPitActive(autoPit){

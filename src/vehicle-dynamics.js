@@ -6,7 +6,6 @@
  */
 import { COMPOUNDS } from './pit.js';
 import {setupModifiers,updateBrakeAndHandling} from './car-setup.js';
-import {weatherGrip} from './weather.js';
 const clamp = (x,min,max) => Math.max(min,Math.min(max,x));
 export const WHEELBASE = 3.4;
 
@@ -18,9 +17,8 @@ export function tireGrip(state, onRoad=true) {
   const temperatureMultiplier=clamp(1-Math.abs(temp-ideal)*.0035,.74,1);
   const wornMultiplier=clamp(1-wear*.0035,.64,1);
   const setup=setupModifiers(state.setup);
-  const wetGrip=weatherGrip({wetness:state.wetness||0},state.compound);
   const damageMultiplier=clamp(1-(state.suspensionDamage||0)*.0028,.72,1);
-  return compound.grip*temperatureMultiplier*wornMultiplier*wetGrip*damageMultiplier*
+  return compound.grip*temperatureMultiplier*wornMultiplier*damageMultiplier*
     setup.compliance*(onRoad?1:.45);
 }
 
@@ -55,7 +53,7 @@ export function updateTires(state,dt,{onRoad=true,throttle=false,brake=false}={}
     (brake?1000*dt:-(speed>10?20:12)*dt),120,920);
   const abrade=speed*dt*(.0034+.0022*lateralG+.012*(state.slip||0))*(onRoad?1:2.7);
   state.tireWear=clamp((state.tireWear??0)+abrade,0,100);
-  updateBrakeAndHandling(state,{braking:brake,turn:Math.abs(state.steer||0),dt,rain:state.wetness||0});
+  updateBrakeAndHandling(state,{braking:brake,turn:Math.abs(state.steer||0),dt});
   return state;
 }
 

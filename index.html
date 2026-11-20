@@ -85,7 +85,7 @@
         <div class="garage-heading-row"><div>
           <div class="eyebrow">RACE ENGINEERING · GAME OPTIONS</div>
           <h2>SETTINGS</h2>
-          <p>Choose who drives, handling, automatic pits, graphics, gearbox, difficulty and car setup. Weather is generated for each session.</p>
+          <p>Choose who drives, handling, automatic pits, graphics, gearbox, difficulty and car setup. All sessions have sunny, dry conditions.</p>
         </div><button id="settings-close-btn" class="secondary-button" type="button">DONE</button></div>
         <div class="settings-body">        <div class="race-options">
           <div id="settings-session-mode" class="option-set" role="group" aria-label="Session mode">
@@ -162,10 +162,6 @@
             <h2>TEAM <em>GARAGE.</em></h2>
             <p id="weekend-identity">YOUR TEAM · YOUR DRIVER · YOUR CIRCUIT</p>
           </div>
-          <div class="weekend-forecast">
-            <span>TRACK FORECAST</span><strong id="garage-forecast">CHANGEABLE</strong>
-            <small>Dynamic weather · different each session</small>
-          </div>
         </div>
         <div class="garage-section-title"><strong>WEEKEND SCHEDULE</strong><span>SELECT A SESSION TO DRIVE</span></div>
         <div id="weekend-session-grid" class="weekend-session-grid" role="group" aria-label="Choose your weekend session">
@@ -181,10 +177,8 @@
               <button type="button" data-start-compound="soft" aria-pressed="false"><i class="tire-dot soft"></i>SOFT</button>
               <button type="button" data-start-compound="medium" class="selected" aria-pressed="true"><i class="tire-dot medium"></i>MEDIUM</button>
               <button type="button" data-start-compound="hard" aria-pressed="false"><i class="tire-dot hard"></i>HARD</button>
-              <button type="button" data-start-compound="intermediate" aria-pressed="false"><i class="tire-dot intermediate"></i>INTER</button>
-              <button type="button" data-start-compound="wet" aria-pressed="false"><i class="tire-dot wet"></i>WET</button>
             </div>
-            <p class="garage-rule-note">FIA-inspired dry race rule: use two different dry compounds (including the designated mandatory MEDIUM on these fictional circuits), unless intermediates/wets are used. Otherwise the car is disqualified.</p>
+            <p class="garage-rule-note">FIA-inspired dry race rule: use two different dry compounds (including the designated mandatory MEDIUM on these fictional circuits), otherwise the car is disqualified.</p>
           </div>
         </div>
         <div class="garage-actions">
@@ -210,8 +204,6 @@
         <button type="button" class="compound-btn" data-compound="soft" aria-pressed="true"><span class="tire-dot soft"></span> SOFT <kbd>1</kbd></button>
         <button type="button" class="compound-btn" data-compound="medium" aria-pressed="false"><span class="tire-dot medium"></span> MED <kbd>2</kbd></button>
         <button type="button" class="compound-btn" data-compound="hard" aria-pressed="false"><span class="tire-dot hard"></span> HARD <kbd>3</kbd></button>
-        <button type="button" class="compound-btn" data-compound="intermediate" aria-pressed="false"><span class="tire-dot intermediate"></span> INTER <kbd>4</kbd></button>
-        <button type="button" class="compound-btn" data-compound="wet" aria-pressed="false"><span class="tire-dot wet"></span> WET <kbd>5</kbd></button>
       </div>
       <div class="pit-readouts">
         <div>CURRENT <b id="pit-current">MEDIUM</b></div>
@@ -232,18 +224,16 @@
         <button id="radio-expand-btn" type="button" aria-expanded="true" title="Expand or collapse team radio">HIDE</button>
         <button id="radio-voice-btn" type="button" aria-pressed="false" title="Enable or disable spoken engineer messages">VOICE OFF</button>
       </div>
-      <p id="radio-message" role="status" aria-live="polite">Engineer online. Ask for tyre status, weather, box strategy or car status.</p>
+      <p id="radio-message" role="status" aria-live="polite">Engineer online. Ask for tyre status, box strategy or car status.</p>
       <div class="radio-buttons">
         <button type="button" data-radio="tyres">TYRES</button>
-        <button type="button" data-radio="weather">WEATHER</button>
         <button type="button" data-radio="box">BOX?</button>
         <button type="button" data-radio="status">STATUS</button>
         <button id="radio-mic-btn" type="button" aria-label="Talk to your engineer" title="Use browser speech recognition when supported">MIC</button>
       </div>
     </aside>
-    <aside id="race-control-hud" class="race-control-hud hidden" aria-label="Weather, flag and vehicle health">
+    <aside id="race-control-hud" class="race-control-hud hidden" aria-label="Race flags and vehicle health">
       <strong id="race-flag" data-flag="green">GREEN FLAG</strong>
-      <span id="weather-status">DRY TRACK</span>
       <span id="damage-status">0% DAMAGE</span>
       <span id="handling-status">GRIP OK</span>
       <span>WARNINGS <b id="race-warnings">0</b> · PENALTY <b id="race-penalty">+0s</b> <b id="rule-status"></b></span>
