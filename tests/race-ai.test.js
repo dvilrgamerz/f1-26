@@ -9,17 +9,17 @@ test('AI plans different line around close slower opponent, rather than ghosting
  assert.ok(decision.targetSpeed<76);
  assert.ok(['overtaking','avoiding'].includes(decision.mode));
 });
-test('rival AI makes a simulated stop and can respond to yellow/safety car',()=>{
- const car={distance:200,offset:1,lane:1,speed:50,maxSpeed:75,skill:1,number:4,tireWear:20};
+test('rival AI drives through the actual pit lane, services tires and rejoins',()=>{
+ const car={distance:200,offset:1,lane:1,speed:50,maxSpeed:75,skill:1,
+   number:4,tireWear:20,tireTemp:90,compound:'medium'};
  const caution=computeAIDecision(car,[],track,{safetyCar:true});
  assert.equal(caution.targetSpeed,30);
- stepRivalAI(car,.04,track,[],{enablePits:true,grip:1});
- assert.ok(car.pitPlanned);
- car.distance=car.pitAt+.1;
- stepRivalAI(car,.04,track,[],{enablePits:true,grip:1});
- assert.ok(car.pitTimer>0);
- for(let i=0;i<350;i++)stepRivalAI(car,.04,track,[],{enablePits:true,grip:1});
- assert.ok(car.pitStops>=1);
+ for(let i=0;i<10000 && (car.pitStops||0)<1;i++)
+   stepRivalAI(car,.04,track,[],{enablePits:true,grip:1});
+ assert.equal(car.pitStops,1,'AI must stop at a pit box');
+ assert.equal(car.compound,'hard');
+ assert.ok(car.tireWear<10,'new tires must reset wear');
+ assert.ok(car.distance<track.length*track.laps);
 });
 
 test('rivals stop changing lane and limit speed during caution',()=>{
