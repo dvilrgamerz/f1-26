@@ -95,7 +95,7 @@ On touch devices, use the top-of-game **AUTO DRIVE ON / MANUAL DRIVE** toggle to
 1. Drive to the marked pit entry before the start/finish area. Move to the **garage side** of the circuit through the opening in the outside barrier, and follow the separate pit-lane surface.
 2. Observe the **80 km/h limiter**, steer to the white pit box under your team's animated crew, and brake until nearly stopped. Pit entry, positioning and pit stops remain manual even when Auto Drive is enabled.
 3. Choose **Soft (1)**, **Medium (2)** or **Hard (3)** in the pit strategy HUD. Press **T** or the **PIT** control only when the pit-box prompt shows it is ready.
-4. The car is held on the jacks for roughly **4.25 seconds**. Watch the crew move wheel guns and replacement tires. All four tire stripes change to the selected compound, and wear resets.
+4. The car is held on the jacks for roughly **2.85 seconds**. Watch the crew move wheel guns and replacement tires. All four tire stripes change to the selected compound, and wear resets.
 5. Once the release light goes green, hold **W**/THROTTLE and drive out on the marked exit. The clock and opponent cars continue running during your stop.
 
 This is a stylized interactive pit-stop simulation, not FIA-accurate real-world choreography, rules, or timing.
@@ -247,7 +247,7 @@ In the team-selection menu, **WHO DRIVES?** offers **MANUAL DRIVE** (default) or
   service begins to cancel. You can use this while driving manually.
 - The car drives into the existing pit lane using steering/throttle/brake
   controls, slows to the 80 km/h pit limit, aligns with the garage box,
-  triggers the existing 4.25-second animated tire service, and drives out
+  triggers the existing 2.85-second animated tire service, and drives out
   through the exit opening. It returns the previous drive and gearbox modes
   after rejoining.
 - **AUTO PIT STRATEGY** (ON/OFF in the pre-race garage) allows Auto Drive to
