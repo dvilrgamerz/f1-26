@@ -149,10 +149,10 @@ The game has a fictional detection point at **92% of every lap**. Cross it withi
 
 The track HUD reads each circuit's spline curvature to show the next numbered turn, its approximate distance, and a *suggested* corner speed based on current tire grip. It warns **BRAKE** when the car approaches too quickly. It is **advisory only** in Manual Drive; the separate optional Auto Drive controller performs its own corner braking and steering. The speed estimate is heuristic and not sourced from real F1 telemetry.
 
-## V4 vehicle setup, damage, race control and weather
-The pre-race engineering panel changes **aero balance, suspension compliance, brake bias and steering sensitivity**. High downforce provides corner grip with drag, while aggressive braking under heat and rain may lock a wheel. Crashes cause persistent damage to performance within that session. A live race-director overlay shows warnings, a simplified yellow/safety-car period, and five-second track-limit penalties (three warnings). The driver must still control the car: safety-car mode caps its speed but does not drive it.
+## V4 vehicle setup, damage and race control
+The pre-race engineering panel changes **aero balance, suspension compliance, brake bias and steering sensitivity**. High downforce provides corner grip with drag, while aggressive braking under heat may lock a wheel. Crashes cause persistent damage to performance within that session. A live race-director overlay shows warnings, a simplified yellow/safety-car period, and five-second track-limit penalties (three warnings). The driver must still control the car: safety-car mode caps its speed but does not drive it.
 
-Weather modes are DRY, RAIN and CHANGEABLE. Wetness interpolates over time; slick compounds lose grip and **Intermediate (4)** and **Wet (5)** can be fitted at pit stops. These mechanics are original arcade approximations, not authoritative FIA stewarding or real tire engineering.
+All sessions are sunny and dry. Only soft, medium and hard slick tyres are selectable. The vehicle physics is an original arcade approximation, not official F1 telemetry.
 
 ## V4 Practice and Qualifying + Grand Prix
 Choose **PRACTICE** for solo circuit preparation and personal records. **QUALIFY + GP** starts a staged competition: manually drive one flying lap in each Q1/Q2/Q3 stage you reach. The other 21 drivers receive deterministic simulated lap times. With the full 22-car field, **six drivers are eliminated in Q1 and six more in Q2**; Q3 determines the top ten, and the player starts the following Grand Prix at the earned grid slot. Drivers eliminated in Q1/Q2 can still start the GP. The quick Grand Prix now uses a five-red-light countdown.
@@ -163,10 +163,6 @@ Choose **PRACTICE** for solo circuit preparation and personal records. **QUALIFY
 Select any of the 2026 driver's names and choose **START NEW CHAMPIONSHIP** in the menu. Career mode races against all **21 AI rivals** over the four **original** game circuits, five laps each. The top ten earn Grand Prix points (25,18,15,12,10,8,6,4,2,1). Both driver and constructor standings accumulate across rounds. You earn fictional garage credits and can buy up to three levels of aero, engine, handling and reliability upgrades.
 
 After a race, click **NEXT CHAMPIONSHIP ROUND**, or enter the garage to spend credits before resuming with **CONTINUE SAVED SEASON**. Progress is kept in browser localStorage when enabled, not in a cloud account. Starting a new championship asks before overwriting an unfinished save. Credits are imaginary and never involve real purchases. This four-event mini-season is not the official Formula 1 calendar.
-
-### Weather visuals
-
-Rain is drawn as a deterministic animated 3D streak field around the car, with progressive wet sky/fog tinting. The effect has a reduced particle count on phones. This is an original lightweight effect, not physical water simulation or high-budget volumetric weather.
 
 The **VIEW FULL DRIVERS + CONSTRUCTORS STANDINGS** menu button shows all 22 drivers and 11 teams and the garage's last four race results. Save loading rejects mismatched seasons and malformed scores/upgrades instead of crashing the game.
 
@@ -226,7 +222,7 @@ In the team-selection menu, **WHO DRIVES?** offers **MANUAL DRIVE** (default) or
 
 - **Manual Drive:** you steer, accelerate, and brake as before.
 - **Auto Drive:** an arcade controller steers toward the race track, brakes
-  ahead of corners, accelerates on straights, adjusts to rain and tire grip,
+  ahead of corners, accelerates on straights, adjusts for tyre grip,
   and responds to nearby traffic. It controls the *same vehicle physics*
   as human driving. Auto Drive uses the automatic gearbox.
 - Tap **MANUAL DRIVE / AUTO DRIVE** in the top HUD or press **V** on
@@ -273,7 +269,7 @@ wide if you turn too sharply without slowing down.
 The improved Auto Drive controller targets higher straight-line speed when
 the circuit permits (up to about **338 km/h as an internal target**, not a
 guaranteed achievable speed). It still brakes for corners, tire grip,
-weather and traffic. Tests exercise physical steering and a complete
+and traffic. Tests exercise physical steering and a complete
 driving lap on all four original circuit splines.
 
 ### Auto Drive 2026-11-05 performance tuning
@@ -293,10 +289,10 @@ Measured deterministic single-lap test results, **not live website telemetry**:
 | Canyon | 52.8 s | 48.6 s | 243 → 39 |
 | Alpine | 45.3 s | 41.8 s | 186 → 37 |
 
-The controller completed all four dry and heavy-rain test laps without
+The controller completed four dry-circuit test laps without
 off-track frames or barrier impacts. The numbers are from the project's
 deterministic unit-test circuits and are not guaranteed online lap times
-against other cars or changing weather. Auto Pit retains its own low-speed
+against other cars. Auto Pit retains its own low-speed
 controls and normal tire-service mechanics.
 
 ## V4.8 — 29-second Apex Auto Drive tuning (November 5, 2026)
@@ -319,7 +315,7 @@ start in **PRECISION** handling with no AI traffic or scheduled pit stop:
 
 With the game's default **BALANCED** handling the corresponding results
 were **29.24 / 29.64 / 36.72 / 31.28 seconds**. All eight dry runs and
-the four heavy-rain regression laps completed without driving off the
+the dry-track regression laps completed without driving off the
 track or striking barriers under the tested conditions.
 
 Canyon is roughly 1.77 km long versus Apex's 1.50 km and contains many
@@ -386,7 +382,7 @@ it is not an accurate simulation of a specific real Formula 1 driver.
    **QUALIFYING**, or **GRAND PRIX** on the weekend schedule.
    You can play the practice sessions independently instead of requiring
    all three before qualifying.
-3. Select your starting **soft, medium, hard, intermediate, or wet tyres**
+3. Select your starting **soft, medium, or hard tyres**
    before each session. Choose **DRIVE FP1 / FP2 / FP3 / Q1–Q3 / RACE**.
 4. Practice sessions are **three-lap game runs** (the real standard format
    has one-hour sessions). Qualifying uses the existing 22-driver knockout
@@ -400,16 +396,14 @@ it is not an accurate simulation of a specific real Formula 1 driver.
    is now a separate panel; weekend mode and 22-driver count are determined
    by the weekend schedule.
 
-Weather is assigned automatically from a new random seed when the weekend
-starts; starting conditions and rain progression vary between sessions.
-The player cannot hand-select dry/rain conditions. The garage shows a
-forecast that corresponds to the generated starting weather. No licensed
-circuits, branded audio, or graphics from an official F1 game are copied.
+The weather is permanently sunny with a dry racing surface in every session.
+There is no weather selector, forecast, rain animation, or wet tyre compound.
+No licensed circuits, branded audio, or graphics from an official F1 game are copied.
 
 ### Team radio
 
 During racing, the on-screen team radio supports quick requests for
-**TYRES / WEATHER / BOX / STATUS**. Press **B** for a car status report.
+**TYRES / BOX / STATUS**. Press **B** for a car status report.
 On compatible browsers, **MIC** enables short speech-recognized requests
 following the browser's microphone permission flow. **VOICE ON/OFF**
 toggles optional synthesized English spoken engineer messages. Captions
@@ -428,10 +422,9 @@ team member voices or copyrighted radio recordings are not used.
 - Time penalties are served **before tire service** if the driver makes
   a valid pit stop, otherwise added at classification.
 - In a dry GP, use **two different dry tire compounds** including
-  the game's designated **medium** mandatory compound. Any actual
-  use of intermediate/wet tyres removes the two-dry-compound rule.
+  the game's designated **medium** mandatory compound.
   Failure results in a **disqualification** at the finish.
-- The race engineer calls out tire wear, rain, caution flags and damage.
+- The race engineer calls out tire wear, caution flags and damage.
 
 The fictional circuits' default mandatory **medium** tyre is a game-specific
 choice; FIA-mandated compounds vary by real event. This is **not a complete

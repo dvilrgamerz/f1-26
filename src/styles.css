@@ -413,3 +413,9 @@
   transform:translate(-50%,-50%);width:min(320px,92vw);max-width:none;
   background:#0c1d2bf9;border-color:#80efbe;z-index:33;padding:17px}
 }
+
+/* Mobile race radio stays clear of the manual gear-shift buttons. */
+@media(max-width:660px){
+ .race-radio.compact{bottom:260px;z-index:8}
+ .manual-shift-controls{z-index:14}
+}
