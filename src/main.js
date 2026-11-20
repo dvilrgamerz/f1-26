@@ -22,7 +22,6 @@ import {createAutoPitState,queueAutoPit,cancelAutoPit,
   autoPitActive,getAutoPitGuidance,autoPitComplete,autoPitSuggestedCompound} from './auto-pit.js';
 import {normalizeSetup} from './car-setup.js';
 import {createQualifying,completeQualifyingStage,startingOrder,QUALIFYING_STAGES} from './qualifying.js';
-import {createWeather,weatherGrip} from './weather.js';
 import {createSafetyCar} from './safety-car.js';
 import {createRaceControl,stepRaceControl,reportIncident,reportTrackLimits,
   addRacePenalty,serveRacePenalty,classificationWithPenalties} from './race-control.js';
@@ -113,7 +112,6 @@ let aeroRequest = false;
 let overtakeState=createOvertakeState();
 let pit = createPitState();
 let pitRequest = false;
-let weather=createWeather('dry',1);
 let weekend=null;
 let selectedStartCompound='medium';
 let radioState=createRadioState(),radioVoice=false,radioRecognition=null;
@@ -489,7 +487,7 @@ function requestAutoPit(reason='requested'){
   }
   autoPitStrategyTriggered=true;
   if(reason==='strategy'){
-    pit.selectedCompound=autoPitSuggestedCompound(player.compound,weather.wetness);
+    pit.selectedCompound=autoPitSuggestedCompound(player.compound,track.laps);
   }
   clearInputs();
   selectedGearbox='automatic';
@@ -673,7 +671,7 @@ function sayEngineer(message,speaker='ENGINEER'){
 }
 function askEngineer(question){
  if(!['racing','countdown'].includes(phase))return;
- const answer=radioAnswer(question,{player,weather,pit,flag:raceControl.flag,
+ const answer=radioAnswer(question,{player,pit,flag:raceControl.flag,
    lap:raceLap(player.distance,track.length,track.laps),laps:track.laps});
  sayEngineer(answer,'ENGINEER · REPLY');
 }
@@ -704,14 +702,13 @@ function startRace() {
   if(selectedMode!=='qualifying' && !qualifyingGridOrder)qualifying=null;
   hideAllOverlays();
   pit = createPitState();
-  pit.selectedCompound=selectedStartCompound==='soft'?'medium':'soft';
+  pit.selectedCompound=selectedStartCompound==='medium'?'soft':'medium';
   sporting=createSportingState();
   recordCompoundUse(sporting,selectedStartCompound);
   radioState=createRadioState();
   autoPit=createAutoPitState();
   autoPitStrategyTriggered=false;
   overtakeState=createOvertakeState();
-  weather=createWeather('dry',1);
   raceControl=createRaceControl();
   offTrackDuration=0;
   pitRequest = false;
@@ -767,7 +764,6 @@ function goToGarage() {
   pit = createPitState();
   overtakeState=createOvertakeState();
   raceControl=createRaceControl();
-  weather=createWeather('dry',1);
   offTrackDuration=0;
   setGameplayHUD(false);
   $('menu').classList.remove('hidden');
@@ -1202,7 +1198,7 @@ function bindControls() {
       selectedGearbox==='automatic'?'manual':'automatic');
     if (event.code === 'KeyX'||event.code === 'BracketRight')requestGearShift(1);
     if (event.code === 'KeyZ'||event.code === 'BracketLeft')requestGearShift(-1);
-    if (['Digit1','Digit2','Digit3','Digit4','Digit5'].includes(event.code)) {
+    if (['Digit1','Digit2','Digit3'].includes(event.code)) {
       selectCompound(PIT_COMPOUND_ORDER[Number(event.code.slice(-1))-1]);
     }
     if(event.code==='KeyB'&&phase==='racing')askEngineer('status');
@@ -1258,7 +1254,6 @@ function currentInputs() {
     overtake: keys.has('KeyO') || pressed.overtake,
     overtakeEligible: overtakeState.available,
     setup:player?.setup||selectedCarSetup,
-    wetness:weather.wetness,
     speedCap:raceControl.flag==='safety-car'?34:Infinity
   };
 }
@@ -1268,7 +1263,7 @@ function raceTick(dt) {
   if(flagEvent==='green')toast('GREEN FLAG · SAFETY CAR IN · RACING RESUMED');
   const energyEvent=updateOvertakeStatus(overtakeState,player,rivals,track.length);
   const radioLine=engineerUpdate(radioState,raceTime,{
-    player,weather,pit,flag:raceControl.flag,
+    player,pit,flag:raceControl.flag,
     lap:raceLap(player.distance,track.length,track.laps),laps:track.laps
   });
   if(radioLine)sayEngineer(radioLine);
@@ -1296,7 +1291,6 @@ function raceTick(dt) {
     lastAutoInput=computeAutoDriveInputs(player,track,[],{
       targetOffset:pitGuide.targetOffset,maxSpeed:pitGuide.targetSpeed,
       skipTraffic:true,pitMode:true,handling:'precision',
-      wetness:weather.wetness
     });
     Object.assign(input,lastAutoInput);
     input.handling='precision';
@@ -1305,7 +1299,7 @@ function raceTick(dt) {
       setDriveMode('manual');
     }else{
       lastAutoInput=computeAutoDriveInputs(player,track,rivals,{
-        handling:selectedHandling,wetness:weather.wetness,
+        handling:selectedHandling,
         safetyCar:raceControl.flag==='safety-car',
          yellowFlag:raceControl.flag==='yellow',pitLane:pit.inLane,
         overtakeEligible:overtakeState.available
@@ -1364,7 +1358,6 @@ function raceTick(dt) {
   const traffic=[player,...rivals];
   for (const ai of rivals) {
     stepAI(ai,dt,track,traffic,{
-      grip:weatherGrip(weather,ai.compound),
       safetyCar:raceControl.flag==='safety-car',
        yellowFlag:raceControl.flag==='yellow',
        enablePits: selectedMode==='race'
@@ -1930,10 +1923,9 @@ if(import.meta.env.DEV && new URLSearchParams(location.search).has('pitSmoke')) 
       autoPitPhase:autoPit.phase,autoPitEntry:autoPit.entryDistance,autoPitStrategy,
       playerDistance:player?.distance,playerOffset:player?.offset,
       playerHeading:player?.heading,playerSteer:player?.steer,playerSpeed:player?.speed,
-      weather:weather.wetness,weatherMode:weather.mode,
+      dryOnly:true,
       selectedSetup:selectedCarSetup,carSetup:player.setup,
       damage:player.damage,flag:raceControl.flag,safetyCarVisible:safetyCar.group.visible,
-      rainVisible:!!scene.getObjectByName('Animated 3D rain')?.visible,
       qualifyingStage:qualifying?.stage,qualifyingComplete:qualifying?.complete,
       careerRound:career.saved?.round??null,careerActive:career.active,
       careerCredits:career.saved?.credits??null,

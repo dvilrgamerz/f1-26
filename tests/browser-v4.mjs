@@ -31,8 +31,8 @@ try{
  const grid=await page.evaluate(()=>window.__pitSmoke.details());
  assert.equal(grid.rivalCount,21,'Q1-Q3 must produce 22-driver Grand Prix');
  assert.equal(grid.mode,'race');
- assert.equal(grid.weatherMode,'dry');
- assert.equal(grid.rainVisible,false,'rain effects are disabled');
+ assert.equal(grid.dryOnly,true);
+ assert.equal(await page.locator('#weather-status').count(),0,'weather display removed');
  assert.equal(grid.carSetup.brakeBias,48);
  assert.ok(await page.locator('#race-control-hud').isVisible());
  await page.keyboard.press('p');

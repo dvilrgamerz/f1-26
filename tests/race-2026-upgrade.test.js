@@ -16,7 +16,7 @@ test('2026-inspired soft/medium/hard compounds degrade at different rates',()=>{
  });
  assert.ok(cars[0].tireWear>cars[1].tireWear);
  assert.ok(cars[1].tireWear>cars[2].tireWear);
- assert.ok(cars[0].tireWear>5&&cars[0].tireWear<100);
+ assert.ok(cars[0].tireWear>2&&cars[0].tireWear<15);
 });
 test('tire end-of-stint performance cliff is shared by rivals and player',()=>{
  const fresh=createDriverState(),old=createDriverState();
@@ -64,4 +64,34 @@ test('top-three ceremony uses actual race order and driver names',()=>{
    'Lewis Hamilton','Max Verstappen','George Russell'
  ]);
  assert.deepEqual(finishers.map(d=>d.position),[1,2,3]);
+});
+
+test('204-lap race: first 2 of 204 laps do not burn through 44 percent tyres',()=>{
+ const lapDistance=1500,fullRaceLaps=204,totalDistance=lapDistance*fullRaceLaps;
+ assert.ok(totalDistance>=305000,'full distance is the intended Grand Prix');
+ const wearByCompound={};
+ for(const compound of ['soft','medium','hard']){
+   const car=createDriverState(0,0);
+   Object.assign(car,{compound,speed:65,lateralG:2.6,tireTemp:97});
+   let distance=0;
+   while(distance<lapDistance*2){
+     const dt=.04;
+     updateTires(car,dt,{onRoad:true,throttle:true,brake:false});
+     distance+=car.speed*dt;
+   }
+   wearByCompound[compound]=car.tireWear;
+   assert.ok(car.tireWear>1 && car.tireWear<11,
+     compound+' wear must be sensible after two laps: '+car.tireWear);
+ }
+ assert.ok(wearByCompound.soft>wearByCompound.medium);
+ assert.ok(wearByCompound.medium>wearByCompound.hard);
+});
+test('repeated wheel lockups no longer add 1.8% wear per second',()=>{
+ const car=createDriverState();
+ Object.assign(car,{speed:75,compound:'medium',lateralG:3,tireTemp:110,
+   brakeTemp:890,setup:{brakeBias:48}});
+ for(let metres=0;metres<3000;metres+=car.speed*.04)
+   updateTires(car,.04,{onRoad:true,brake:true});
+ assert.ok(car.tireWear>0&&car.tireWear<12,
+   'Even persistent lockups across 2 laps should not create 44% wear: '+car.tireWear);
 });
